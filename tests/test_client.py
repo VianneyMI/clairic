@@ -117,10 +117,10 @@ def test_extract_returns_typed_answers_and_metadata() -> None:
     result = _client(recorder).extract("Total $10.", Total)
 
     assert result.data.total.value == 10
-    assert result.usage.input_tokens == 115
+    assert result.usage.input_tokens == 110
     assert result.truncated is False
-    assert result.model == "clairic"
-    assert result.request_id == "21d0233d-a285-4f04-969e-1f63c84d097d"
+    assert result.model == "clairic-27b"
+    assert result.request_id == "c1cd5186-e636-4f83-8586-120b1d156001"
 
 
 def test_extract_accepts_list_items_without_a_span() -> None:
@@ -358,7 +358,7 @@ async def test_async_extract_returns_typed_answers() -> None:
         result = await client.extract(INVOICE_STATE, InvoiceExtraction)
 
     assert result.data.invoice_number.value == "INV-2291"
-    assert result.data.days_to_pay.p90 == 37
+    assert result.data.days_to_pay.p90 == 41
     assert len(recorder.requests) == 1
 
 

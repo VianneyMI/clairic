@@ -1,0 +1,119 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "f21a4d59-3d69-46ad-ab0c-d14c13e90193",
+    "CF-RAY": "a653475be839c72b-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "Buyer: Maya Chen, maya@example.com. Seller: Northwind Supply.",
+    "fields": {
+      "buyer": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "text"
+          },
+          "email": {
+            "type": "text"
+          },
+          "phone": {
+            "type": "text"
+          }
+        }
+      },
+      "seller": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "text"
+          },
+          "vip": {
+            "type": "boolean"
+          }
+        }
+      },
+      "carrier": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "text"
+          }
+        },
+        "instructions": "Shipping carrier"
+      }
+    }
+  },
+  "response": {
+    "result": {
+      "model": "clairic-27b",
+      "answers": {
+        "buyer": {
+          "type": "object",
+          "value": {
+            "name": "Maya Chen",
+            "email": "maya@example.com",
+            "phone": null
+          },
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 18,
+          "raw": "{\"name\":\"Maya Chen\",\"email\":\"maya@example.com\",\"phone\":null}",
+          "span": null,
+          "p_null": 5.405014820557011e-06,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.7360271837733576,
+          "log_probability": -0.306488226460651,
+          "confidence_method": "ar_sequence_probability"
+        },
+        "seller": {
+          "type": "object",
+          "value": {
+            "name": "Northwind Supply",
+            "vip": null
+          },
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 14,
+          "raw": "{\"name\": \"Northwind Supply\", \"vip\": null}",
+          "span": null,
+          "p_null": 0.0004288053199621504,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9892436578616745,
+          "log_probability": -0.010814609794344676,
+          "confidence_method": "ar_sequence_probability"
+        },
+        "carrier": {
+          "type": "object",
+          "value": null,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 2,
+          "raw": "null",
+          "span": null,
+          "p_null": 0.9999796156266157,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9999796156266157,
+          "log_probability": -2.038458114839159e-05,
+          "confidence_method": "ar_sequence_probability"
+        }
+      },
+      "truncated": false,
+      "usage": {
+        "state_tokens": 16,
+        "image_tokens": 0,
+        "schema_tokens": 323,
+        "input_tokens": 371,
+        "output_tokens": 34,
+        "passes": 18
+      }
+    },
+    "success": true,
+    "errors": [],
+    "messages": []
+  }
+}

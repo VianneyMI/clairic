@@ -1,0 +1,148 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "33dae190-d065-4236-b2a9-574f2abc3cce",
+    "CF-RAY": "a65347444e2312b2-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "Invoice INV-2207 from Acme GmbH, issued 3 Nov 2026. 4 x Widget at 12.50 EUR, 2 x Gasket at 3.20 EUR. Paid by card.",
+    "fields": {
+      "paid": {
+        "type": "boolean",
+        "instructions": "Whether the invoice is paid"
+      },
+      "refunded": {
+        "type": "boolean",
+        "instructions": "Whether the invoice was refunded"
+      },
+      "method": {
+        "type": "enum",
+        "enum": [
+          "card",
+          "transfer",
+          "cash"
+        ]
+      },
+      "currency": {
+        "type": "enum",
+        "enum": [
+          "USD",
+          "GBP"
+        ],
+        "instructions": "Currency"
+      },
+      "supplier": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "text"
+          },
+          "vat": {
+            "type": "text",
+            "instructions": "VAT number"
+          }
+        }
+      }
+    }
+  },
+  "response": {
+    "result": {
+      "model": "clairic-27b",
+      "answers": {
+        "paid": {
+          "type": "boolean",
+          "value": true,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 2,
+          "raw": "true",
+          "span": null,
+          "p_null": 0.00029591573324239194,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9995640033950071,
+          "log_probability": -0.000436091679148376,
+          "confidence_method": "ar_sequence_probability"
+        },
+        "refunded": {
+          "type": "boolean",
+          "value": null,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 2,
+          "raw": "null",
+          "span": null,
+          "p_null": 0.49994194749401594,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.49994194749401594,
+          "log_probability": -0.6932632923126221,
+          "confidence_method": "ar_sequence_probability"
+        },
+        "method": {
+          "type": "enum",
+          "value": "card",
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 4,
+          "raw": "\"card\"",
+          "span": [
+            109,
+            113
+          ],
+          "p_null": 2.382369667501818e-07,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9999952316502742,
+          "log_probability": -4.76836109442047e-06,
+          "confidence_method": "ar_sequence_probability",
+          "span_method": "unique_literal_match"
+        },
+        "currency": {
+          "type": "enum",
+          "value": null,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 2,
+          "raw": "null",
+          "span": null,
+          "p_null": 0.9992891837729633,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9992891837729633,
+          "log_probability": -0.0007110689766705036,
+          "confidence_method": "ar_sequence_probability"
+        },
+        "supplier": {
+          "type": "object",
+          "value": null,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 2,
+          "raw": "null",
+          "span": null,
+          "p_null": 0.9856890388882334,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9856890388882334,
+          "log_probability": -0.014414350502192974,
+          "confidence_method": "ar_sequence_probability"
+        }
+      },
+      "truncated": false,
+      "usage": {
+        "state_tokens": 52,
+        "image_tokens": 0,
+        "schema_tokens": 486,
+        "input_tokens": 746,
+        "output_tokens": 12,
+        "passes": 4
+      }
+    },
+    "success": true,
+    "errors": [],
+    "messages": []
+  }
+}

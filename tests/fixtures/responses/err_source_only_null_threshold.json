@@ -1,0 +1,30 @@
+{
+  "status": 422,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "33a42e5e-e42c-4689-bb5e-611add827e7f",
+    "CF-RAY": "a653476abe17eb10-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "On 2026-01-05.",
+    "fields": {
+      "f": {
+        "type": "date",
+        "source_only": true,
+        "null_threshold": 0.5
+      }
+    }
+  },
+  "response": {
+    "errors": [
+      {
+        "message": "AiError: AiError: field f: source_only does not support typed null_threshold (33a42e5e-e42c-4689-bb5e-611add827e7f)",
+        "code": 3030
+      }
+    ],
+    "success": false,
+    "result": {},
+    "messages": []
+  }
+}

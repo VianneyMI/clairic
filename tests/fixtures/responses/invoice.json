@@ -1,7 +1,9 @@
 {
   "status": 200,
   "headers": {
-    "Content-Type": "application/json"
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "36879436-a2b8-4c21-83f2-61ed1d5c194c",
+    "CF-RAY": "a6534723fcb32a46-CDG"
   },
   "request": {
     "model": "clairic",
@@ -39,32 +41,49 @@
   },
   "response": {
     "result": {
-      "model": "clairic",
+      "model": "clairic-27b",
       "answers": {
         "invoice_number": {
           "type": "text",
-          "p_null": 5.542365670407889e-06,
+          "value": "INV-2291",
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 9,
+          "raw": "\"INV-2291\"",
           "span": [
             8,
             16
           ],
-          "guess": "INV-2291",
-          "confidence": 0.9999814033508301,
-          "value": "INV-2291"
+          "grounding_method": "literal_source",
+          "span_method": "unique_literal_match",
+          "p_null": 1.1253474543245463e-07,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9999783042149456,
+          "log_probability": -2.1696020411354766e-05,
+          "confidence_method": "ar_sequence_probability"
         },
         "due_date": {
           "type": "date",
-          "p_null": 9.57318320615741e-07,
+          "p_null": 0.00528615340590477,
           "guess": "2026-10-02",
-          "confidence": 0.9999649532931155,
+          "confidence": 0.06203518608966677,
           "value": "2026-10-02"
         },
         "total": {
           "type": "number",
-          "p_null": 5.512222855941218e-07,
-          "guess": 1080,
-          "confidence": 0.9999504107534636,
-          "value": 1080
+          "value": 1080,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 5,
+          "raw": "1080",
+          "span": null,
+          "p_null": 3.688749877825313e-07,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9978193944531489,
+          "log_probability": -0.0021829865290783346,
+          "confidence_method": "ar_sequence_probability"
         },
         "contacts": {
           "type": "list",
@@ -72,6 +91,21 @@
             "Dana Ruiz",
             "Priya Shah"
           ],
+          "confidences": [
+            0.9975776121317834,
+            0.9845364345224104
+          ],
+          "confidence": 0.9819382290907238,
+          "valid": true,
+          "complete": true,
+          "p_null": 0.00033496679553263046,
+          "p_null_method": "first_item_null_probability",
+          "p_nulls": [
+            0.00033496679553263046,
+            0.0006175076226272922
+          ],
+          "log_probability": -0.01822687577242732,
+          "confidence_method": "ar_sequence_probability",
           "spans": [
             [
               120,
@@ -81,39 +115,43 @@
               131,
               141
             ]
-          ],
-          "confidence": 0.9998327756466797
+          ]
         },
         "po_number": {
           "type": "text",
-          "p_null": 0.9999994039535522,
-          "span": [
-            8,
-            16
-          ],
-          "guess": "INV-2291",
-          "confidence": 0.9992349147796631,
-          "value": null
+          "value": null,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 4,
+          "raw": "null",
+          "span": null,
+          "p_null": 0.9995610257465848,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9995610257465848,
+          "log_probability": -0.0004390706308186054,
+          "confidence_method": "ar_sequence_probability",
+          "retry_input_tokens": 196
         },
         "days_to_pay": {
           "type": "estimate",
-          "value": 31,
-          "mean": 30.936103609225793,
-          "median": 31,
-          "p10": 24,
-          "p90": 37,
-          "p_below": 2.312706328666536e-06,
-          "p_above": 5.760749445471447e-06
+          "value": 27,
+          "mean": 26.798568788767604,
+          "median": 26,
+          "p10": 10,
+          "p90": 41,
+          "p_below": 3.107184966211207e-05,
+          "p_above": 0.00014888212899677455
         }
       },
       "truncated": false,
       "usage": {
         "state_tokens": 61,
         "image_tokens": 0,
-        "schema_tokens": 472,
-        "input_tokens": 655,
-        "output_tokens": 0,
-        "passes": 3
+        "schema_tokens": 1015,
+        "input_tokens": 1808,
+        "output_tokens": 41,
+        "passes": 9
       }
     },
     "success": true,

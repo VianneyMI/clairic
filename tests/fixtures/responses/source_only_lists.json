@@ -1,0 +1,90 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "23ba15ab-8bff-464c-9152-bbfbda73b5c1",
+    "CF-RAY": "a65347574bb90b5b-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "Payments: 1,200 EUR on 2026-01-05, 300 EUR on 2026-02-05, and 99.50 EUR on Friday.",
+    "fields": {
+      "amounts": {
+        "type": "list",
+        "items": "number",
+        "source_only": true
+      },
+      "dates": {
+        "type": "list",
+        "items": "date",
+        "source_only": true
+      }
+    },
+    "reference_date": "2026-02-10"
+  },
+  "response": {
+    "result": {
+      "model": "clairic-27b",
+      "answers": {
+        "amounts": {
+          "type": "list",
+          "value": [],
+          "confidences": [],
+          "confidence": 0,
+          "valid": false,
+          "complete": false,
+          "p_null": 0.0028006254230668187,
+          "p_null_method": "first_item_null_probability",
+          "p_nulls": [],
+          "log_probability": -0.042610344205712636,
+          "confidence_method": "ar_sequence_probability",
+          "spans": []
+        },
+        "dates": {
+          "type": "list",
+          "value": [
+            "2026-01-05",
+            "2026-02-05"
+          ],
+          "confidences": [
+            0.8968262078536323,
+            0.6722567095168492
+          ],
+          "confidence": 0.5570247147511813,
+          "valid": true,
+          "complete": true,
+          "p_null": 0.09531173024014797,
+          "p_null_method": "first_item_null_probability",
+          "p_nulls": [
+            0.09531173024014797,
+            0.32071840865126594
+          ],
+          "log_probability": -0.585145668852185,
+          "confidence_method": "ar_sequence_probability",
+          "spans": [
+            [
+              23,
+              33
+            ],
+            [
+              46,
+              56
+            ]
+          ]
+        }
+      },
+      "truncated": true,
+      "usage": {
+        "state_tokens": 51,
+        "image_tokens": 0,
+        "schema_tokens": 3090,
+        "input_tokens": 3906,
+        "output_tokens": 73,
+        "passes": 13
+      }
+    },
+    "success": true,
+    "errors": [],
+    "messages": []
+  }
+}

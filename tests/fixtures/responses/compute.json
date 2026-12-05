@@ -1,0 +1,70 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "44d99688-e9ba-4faf-af41-7677d20118de",
+    "CF-RAY": "a6534746b8530255-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "Rent is 1,200 EUR per month. The lease runs 18 months.",
+    "fields": {
+      "total_rent": {
+        "type": "compute",
+        "instructions": "Total rent over the lease"
+      },
+      "total_rent_int": {
+        "type": "compute",
+        "integer": true,
+        "unit": "EUR",
+        "instructions": "Total rent over the lease"
+      },
+      "deposit": {
+        "type": "compute",
+        "decimals": 2,
+        "null_threshold": 0.5,
+        "instructions": "The deposit"
+      }
+    }
+  },
+  "response": {
+    "result": {
+      "model": "clairic-27b",
+      "answers": {
+        "total_rent": {
+          "type": "compute",
+          "p_null": 0.005217845551669598,
+          "guess": 21600,
+          "confidence": 0.7012601492161443,
+          "value": 21600
+        },
+        "total_rent_int": {
+          "type": "compute",
+          "p_null": 0.005528874229639769,
+          "guess": 21600,
+          "confidence": 0.8626883316675579,
+          "value": 21600
+        },
+        "deposit": {
+          "type": "compute",
+          "p_null": 0.04819214344024658,
+          "guess": 1200,
+          "confidence": 0.11369267560253651,
+          "value": 1200
+        }
+      },
+      "truncated": false,
+      "usage": {
+        "state_tokens": 20,
+        "image_tokens": 0,
+        "schema_tokens": 345,
+        "input_tokens": 365,
+        "output_tokens": 0,
+        "passes": 1
+      }
+    },
+    "success": true,
+    "errors": [],
+    "messages": []
+  }
+}

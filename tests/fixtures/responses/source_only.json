@@ -1,0 +1,161 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "3235bb7f-deb1-4262-b285-11201920d584",
+    "CF-RAY": "a653474d28b9d6d2-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "Order placed 3 Nov 2026 at 14:05, shipped 2026-11-05T09:30, total 129.99 USD, 7 items.",
+    "fields": {
+      "placed": {
+        "type": "date",
+        "source_only": true
+      },
+      "placed_time": {
+        "type": "time",
+        "source_only": true
+      },
+      "shipped": {
+        "type": "datetime",
+        "source_only": true
+      },
+      "total": {
+        "type": "number",
+        "source_only": true,
+        "decimals": 2
+      },
+      "items": {
+        "type": "number",
+        "source_only": true,
+        "integer": true
+      }
+    }
+  },
+  "response": {
+    "result": {
+      "model": "clairic-27b",
+      "answers": {
+        "placed": {
+          "type": "date",
+          "value": null,
+          "valid": false,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 17,
+          "raw": "\"3 Nov 2026 at 14:05\"",
+          "span": [
+            13,
+            32
+          ],
+          "grounding_method": "literal_source",
+          "span_method": "unique_literal_match",
+          "p_null": 0.0001584351834265206,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0,
+          "log_probability": -0.10509450731435521,
+          "confidence_method": "ar_sequence_probability",
+          "printed_value": "3 Nov 2026 at 14:05",
+          "failure_reason": "invalid_printed_temporal"
+        },
+        "placed_time": {
+          "type": "time",
+          "value": null,
+          "valid": false,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 17,
+          "raw": "\"3 Nov 2026 at 14:05\"",
+          "span": [
+            13,
+            32
+          ],
+          "grounding_method": "literal_source",
+          "span_method": "unique_literal_match",
+          "p_null": 0.0009110348965989471,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0,
+          "log_probability": -0.05647616681626744,
+          "confidence_method": "ar_sequence_probability",
+          "printed_value": "3 Nov 2026 at 14:05",
+          "failure_reason": "invalid_printed_temporal"
+        },
+        "shipped": {
+          "type": "datetime",
+          "value": "2026-11-05T09:30:00",
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 19,
+          "raw": "\"2026-11-05T09:30\"",
+          "span": [
+            42,
+            58
+          ],
+          "grounding_method": "literal_source",
+          "span_method": "unique_literal_match",
+          "p_null": 5.144059199392749e-05,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9995234652466521,
+          "log_probability": -0.00047664833211769064,
+          "confidence_method": "ar_sequence_probability",
+          "printed_value": "2026-11-05T09:30",
+          "normalization_method": "printed_temporal_v1"
+        },
+        "total": {
+          "type": "number",
+          "value": null,
+          "valid": false,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 10,
+          "raw": "\"129.99 USD\"",
+          "span": null,
+          "grounding_method": "literal_source",
+          "span_method": "unique_literal_match",
+          "p_null": 0.0003353458766600206,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0,
+          "log_probability": -0.0009934631202597188,
+          "confidence_method": "ar_sequence_probability",
+          "failure_reason": "invalid_printed_number"
+        },
+        "items": {
+          "type": "number",
+          "value": 7,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 4,
+          "raw": "\"7\"",
+          "span": [
+            78,
+            79
+          ],
+          "grounding_method": "literal_source",
+          "span_method": "unique_literal_match",
+          "p_null": 0.0019267250653760375,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9930717136988991,
+          "log_probability": -0.006952398311113939,
+          "confidence_method": "ar_sequence_probability",
+          "printed_value": "7",
+          "normalization_method": "printed_number_v1"
+        }
+      },
+      "truncated": true,
+      "usage": {
+        "state_tokens": 51,
+        "image_tokens": 0,
+        "schema_tokens": 564,
+        "input_tokens": 819,
+        "output_tokens": 67,
+        "passes": 19
+      }
+    },
+    "success": true,
+    "errors": [],
+    "messages": []
+  }
+}

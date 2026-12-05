@@ -59,7 +59,7 @@ def test_values_as_returns_the_plain_values() -> None:
         total=1080,
         contacts=["Dana Ruiz", "Priya Shah"],
         po_number=None,
-        days_to_pay=31,
+        days_to_pay=27,
     )
 
 

@@ -1,0 +1,230 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "b69ef47a-9014-4880-8851-6c4b7f791b0b",
+    "CF-RAY": "a653473eef1a92ce-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "Invoice INV-2207 from Acme GmbH, issued 3 Nov 2026. 4 x Widget at 12.50 EUR, 2 x Gasket at 3.20 EUR. Paid by card.",
+    "fields": {
+      "number": {
+        "type": "text",
+        "pattern": "^INV-\\d+$"
+      },
+      "issued": {
+        "type": "date",
+        "source_only": true
+      },
+      "due": {
+        "type": "date",
+        "instructions": "Issue date plus 30 days"
+      },
+      "paid": {
+        "type": "boolean"
+      },
+      "method": {
+        "type": "enum",
+        "enum": [
+          "card",
+          "transfer",
+          "cash"
+        ]
+      },
+      "total": {
+        "type": "compute",
+        "instructions": "Sum of quantity times unit price"
+      },
+      "lines": {
+        "type": "list",
+        "max_items": 50,
+        "items": {
+          "type": "object",
+          "properties": {
+            "item": {
+              "type": "text"
+            },
+            "quantity": {
+              "type": "number",
+              "integer": true
+            },
+            "unit_price": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "supplier": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "text"
+          },
+          "country": {
+            "type": "text"
+          }
+        }
+      }
+    },
+    "reference_date": "2026-11-20"
+  },
+  "response": {
+    "result": {
+      "model": "clairic-27b",
+      "answers": {
+        "number": {
+          "type": "text",
+          "value": "INV-2207",
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 9,
+          "raw": "\"INV-2207\"",
+          "span": [
+            8,
+            16
+          ],
+          "grounding_method": "literal_source",
+          "span_method": "unique_literal_match",
+          "p_null": 1.6052280551856116e-09,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9999963045208204,
+          "log_probability": -3.6954860078708407e-06,
+          "confidence_method": "ar_sequence_probability"
+        },
+        "issued": {
+          "type": "date",
+          "value": "2026-11-03",
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 10,
+          "raw": "\"3 Nov 2026\"",
+          "span": [
+            40,
+            50
+          ],
+          "grounding_method": "literal_source",
+          "span_method": "unique_literal_match",
+          "p_null": 4.539767838746634e-05,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9993662149004255,
+          "log_probability": -0.0006339860262514208,
+          "confidence_method": "ar_sequence_probability",
+          "printed_value": "3 Nov 2026",
+          "normalization_method": "printed_temporal_v1"
+        },
+        "due": {
+          "type": "date",
+          "p_null": 0.006040500942617655,
+          "guess": "2026-12-06",
+          "confidence": 0.21710834692351677,
+          "value": "2026-12-06"
+        },
+        "paid": {
+          "type": "boolean",
+          "value": true,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 2,
+          "raw": "true",
+          "span": null,
+          "p_null": 0.0010299801077461317,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9967893068544414,
+          "log_probability": -0.003215858479961753,
+          "confidence_method": "ar_sequence_probability"
+        },
+        "method": {
+          "type": "enum",
+          "value": "card",
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 4,
+          "raw": "\"card\"",
+          "span": [
+            109,
+            113
+          ],
+          "p_null": 2.382369667501818e-07,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9999952316502742,
+          "log_probability": -4.76836109442047e-06,
+          "confidence_method": "ar_sequence_probability",
+          "span_method": "unique_literal_match"
+        },
+        "total": {
+          "type": "compute",
+          "p_null": 0.0065408977679908276,
+          "guess": 56.44,
+          "confidence": 0.1916714628882239,
+          "value": 56.44
+        },
+        "lines": {
+          "type": "list",
+          "value": [
+            {
+              "item": "Widget",
+              "quantity": 4,
+              "unit_price": 12.5
+            },
+            {
+              "item": "Gasket",
+              "quantity": 2,
+              "unit_price": 3.2
+            }
+          ],
+          "confidences": [
+            0.669682461346887,
+            0.8193275274941839
+          ],
+          "confidence": 0.5486890790350545,
+          "valid": true,
+          "complete": true,
+          "p_null": 7.391581610048153e-05,
+          "p_null_method": "first_item_null_probability",
+          "p_nulls": [
+            7.391581610048153e-05,
+            0.0026684446145779903
+          ],
+          "log_probability": -0.6002233384594504,
+          "confidence_method": "ar_sequence_probability",
+          "spans": [
+            null,
+            null
+          ]
+        },
+        "supplier": {
+          "type": "object",
+          "value": null,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 2,
+          "raw": "null",
+          "span": null,
+          "p_null": 0.9992502592453504,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9992502592453504,
+          "log_probability": -0.0007500219508074224,
+          "confidence_method": "ar_sequence_probability"
+        }
+      },
+      "truncated": false,
+      "usage": {
+        "state_tokens": 52,
+        "image_tokens": 0,
+        "schema_tokens": 1879,
+        "input_tokens": 2607,
+        "output_tokens": 85,
+        "passes": 23
+      }
+    },
+    "success": true,
+    "errors": [],
+    "messages": []
+  }
+}

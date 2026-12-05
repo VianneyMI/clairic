@@ -1,0 +1,171 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "34b42425-94c9-456f-9a52-77a9c65fd266",
+    "CF-RAY": "a65347527be3d915-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "Deliveries on 2026-01-12 and 2026-02-02. Quantities: 3 chairs, 1 table, 5 lamps. Colors: red, blue.",
+    "fields": {
+      "dates": {
+        "type": "list",
+        "items": "date"
+      },
+      "quantities": {
+        "type": "list",
+        "items": "number",
+        "integer": true
+      },
+      "colors": {
+        "type": "list",
+        "items": "text"
+      },
+      "first_color": {
+        "type": "list",
+        "items": "text",
+        "max_items": 1
+      }
+    }
+  },
+  "response": {
+    "result": {
+      "model": "clairic-27b",
+      "answers": {
+        "dates": {
+          "type": "list",
+          "value": [
+            "2026-01-12",
+            "2026-02-02"
+          ],
+          "confidences": [
+            0.9491420106660473,
+            0.9361121917476538
+          ],
+          "confidence": 0.8724162930949411,
+          "valid": true,
+          "complete": true,
+          "p_null": 0.005495126824826002,
+          "p_null_method": "first_item_null_probability",
+          "p_nulls": [
+            0.005495126824826002,
+            0.004543965216726065
+          ]
+        },
+        "quantities": {
+          "type": "list",
+          "value": [
+            3,
+            1,
+            5
+          ],
+          "confidences": [
+            0.9960434961412635,
+            0.9986199501898705,
+            0.9993653742756313
+          ],
+          "confidence": 0.9939175210477372,
+          "valid": true,
+          "complete": true,
+          "p_null": 1.1433962526945734e-05,
+          "p_null_method": "first_item_null_probability",
+          "p_nulls": [
+            1.1433962526945734e-05,
+            1.1463780919701172e-05,
+            2.5851724698800688e-05
+          ],
+          "log_probability": -0.006101052581470867,
+          "confidence_method": "ar_sequence_probability",
+          "spans": [
+            [
+              53,
+              54
+            ],
+            null,
+            [
+              72,
+              73
+            ]
+          ]
+        },
+        "colors": {
+          "type": "list",
+          "value": [
+            "red",
+            "blue"
+          ],
+          "confidences": [
+            0.9999020175603688,
+            0.9999811651826154
+          ],
+          "confidence": 0.9998701924627634,
+          "valid": true,
+          "complete": true,
+          "p_null": 1.147876852587815e-05,
+          "p_null_method": "first_item_null_probability",
+          "p_nulls": [
+            1.147876852587815e-05,
+            8.939699493298122e-06
+          ],
+          "log_probability": -0.00012981596296413045,
+          "confidence_method": "ar_sequence_probability",
+          "spans": [
+            [
+              89,
+              92
+            ],
+            [
+              94,
+              98
+            ]
+          ]
+        },
+        "first_color": {
+          "type": "list",
+          "value": [
+            "red",
+            "blue"
+          ],
+          "confidences": [
+            0.9967170684012053,
+            0.9867002508851778
+          ],
+          "confidence": 0,
+          "valid": true,
+          "complete": false,
+          "p_null": 0.002182700303757266,
+          "p_null_method": "first_item_null_probability",
+          "p_nulls": [
+            0.002182700303757266,
+            0.012431558795577523
+          ],
+          "log_probability": -0.01667731509405712,
+          "confidence_method": "ar_sequence_probability",
+          "spans": [
+            [
+              89,
+              92
+            ],
+            [
+              94,
+              98
+            ]
+          ]
+        }
+      },
+      "truncated": true,
+      "usage": {
+        "state_tokens": 49,
+        "image_tokens": 0,
+        "schema_tokens": 3559,
+        "input_tokens": 4490,
+        "output_tokens": 44,
+        "passes": 4
+      }
+    },
+    "success": true,
+    "errors": [],
+    "messages": []
+  }
+}

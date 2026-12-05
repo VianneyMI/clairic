@@ -64,7 +64,7 @@ def test_single_value_answers_parse_the_recorded_values() -> None:
     """Should parse every single-value and list type from a recorded response."""
     parsed = TypesPresent.model_validate(answers("types_present"))
 
-    assert parsed.order_id.value == "#A-55120"
+    assert parsed.order_id.value == "A-55120"
     assert parsed.amount_with_tax.value == pytest.approx(140.39)
     assert parsed.item_count.value == 7
     assert parsed.delivery_date.value == dt.date(2026, 2, 20)
@@ -73,7 +73,7 @@ def test_single_value_answers_parse_the_recorded_values() -> None:
     assert parsed.rain_exposure.value == 3
     assert parsed.rain_exposure.unit == "hours"
     assert parsed.days_since_delivery.value == 11
-    assert parsed.damage.value == ["lid", "one hinge is bent"]
+    assert parsed.damage.value == ["cracked", "bent"]
     assert parsed.quantities.value == [2, 1, 4]
     assert len(parsed.quantities.confidences) == 3
     assert parsed.other_deliveries.value == [dt.date(2026, 1, 12), dt.date(2026, 2, 2)]
@@ -82,15 +82,20 @@ def test_single_value_answers_parse_the_recorded_values() -> None:
 def test_spans_slice_the_input_to_the_extracted_text() -> None:
     """Should locate text answers and text list items in the input with end-exclusive spans."""
 
+    class Invoice(BaseModel):
+        invoice_number: TextAnswer
+
+    invoice = Invoice.model_validate(answers("invoice"))
+    span = invoice.invoice_number.span
+    assert span is not None
+    assert span == Span(8, 16)
+    assert state("invoice")[span.start : span.end] == invoice.invoice_number.value
+
     text = state("types_present")
     parsed = TypesPresent.model_validate(answers("types_present"))
-
-    span = parsed.order_id.span
-    assert span is not None
-    assert span == Span(118, 126)
-    assert text[span.start : span.end] == parsed.order_id.value
     spans = [s for s in parsed.damage.spans if s is not None]
     assert [text[s.start : s.end] for s in spans] == parsed.damage.value
+    assert parsed.order_id.span is None  # "#A-55120" appears twice in the email
 
 
 class Notes(BaseModel):
@@ -118,21 +123,19 @@ def test_values_repeated_in_the_input_have_no_span() -> None:
     assert parsed.manager.span is not None
 
 
-def test_absent_values_are_none_with_a_guess() -> None:
-    """Should return None values with a guess and a high p_null when the input lacks them."""
+def test_absent_values_are_none() -> None:
+    """Should return None values with a high p_null, and a guess for typed answers only."""
     parsed = TypesAbsent.model_validate(answers("types_absent"))
 
-    for answer in (
-        parsed.order_id,
-        parsed.amount,
-        parsed.delivery_date,
-        parsed.delivery_time,
-        parsed.meeting,
-        parsed.wait,
-    ):
+    for answer in (parsed.order_id, parsed.amount):
+        assert answer.value is None
+        assert answer.guess is None
+        assert answer.p_null > 0.99
+    for answer in (parsed.delivery_date, parsed.delivery_time, parsed.meeting):
         assert answer.value is None
         assert answer.guess is not None
-        assert answer.p_null > 0.99
+        assert answer.p_null > 0.5
+    assert parsed.wait.guess is not None  # Clairic answered 15 minutes, with p_null 0.38
     assert parsed.damage.value == []
     assert parsed.damage.spans == []
     assert parsed.quantities.value == []
@@ -189,7 +192,8 @@ def test_unknown_keys_are_kept_in_model_extra() -> None:
 
     parsed = TextAnswer.model_validate(raw)
 
-    assert parsed.model_extra == {"explanation": "new upstream key"}
+    assert parsed.model_extra is not None
+    assert parsed.model_extra["explanation"] == "new upstream key"
 
 
 def test_answers_are_immutable() -> None:

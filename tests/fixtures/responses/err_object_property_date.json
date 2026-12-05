@@ -1,0 +1,33 @@
+{
+  "status": 400,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "e664c3c9-c59e-4b10-a4c9-4d446c845e25",
+    "CF-RAY": "a65347708da40f1e-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "On 2026-01-05.",
+    "fields": {
+      "f": {
+        "type": "object",
+        "properties": {
+          "d": {
+            "type": "date"
+          }
+        }
+      }
+    }
+  },
+  "response": {
+    "errors": [
+      {
+        "message": "AiError: Bad input: Error: enum date not in text,number,boolean,enum at '/d/type' (e664c3c9-c59e-4b10-a4c9-4d446c845e25)",
+        "code": 5006
+      }
+    ],
+    "success": false,
+    "result": {},
+    "messages": []
+  }
+}

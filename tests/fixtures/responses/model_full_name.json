@@ -2,8 +2,8 @@
   "status": 200,
   "headers": {
     "Content-Type": "application/json",
-    "cf-ai-req-id": "21d0233d-a285-4f04-969e-1f63c84d097d",
-    "CF-RAY": "a5029f49a969d0b3-CDG"
+    "cf-ai-req-id": "c1cd5186-e636-4f83-8586-120b1d156001",
+    "CF-RAY": "a6534739fc5e52be-CDG"
   },
   "request": {
     "model": "@cf/cloudflare/clairic",
@@ -16,24 +16,36 @@
   },
   "response": {
     "result": {
-      "model": "clairic",
+      "model": "clairic-27b",
       "answers": {
         "total": {
           "type": "number",
-          "p_null": 0.0002948440960608423,
-          "guess": 10,
-          "confidence": 0.9943033370191782,
-          "value": 10
+          "value": 10,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 3,
+          "raw": "10",
+          "span": [
+            6,
+            9
+          ],
+          "p_null": 2.4292814004924975e-05,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9994491138884064,
+          "log_probability": -0.0005510379050974734,
+          "confidence_method": "ar_sequence_probability",
+          "span_method": "unique_literal_match"
         }
       },
       "truncated": false,
       "usage": {
         "state_tokens": 5,
         "image_tokens": 0,
-        "schema_tokens": 110,
-        "input_tokens": 115,
-        "output_tokens": 0,
-        "passes": 1
+        "schema_tokens": 105,
+        "input_tokens": 110,
+        "output_tokens": 3,
+        "passes": 3
       }
     },
     "success": true,

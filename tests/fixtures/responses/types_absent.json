@@ -2,8 +2,8 @@
   "status": 200,
   "headers": {
     "Content-Type": "application/json",
-    "cf-ai-req-id": "9d64f362-a068-44f5-9bc3-d5669b29289a",
-    "CF-RAY": "a5029f3dc821bb68-CDG"
+    "cf-ai-req-id": "2e86d9bc-d2fb-408a-a1c8-b73e989d096e",
+    "CF-RAY": "a65347359ef1d093-CDG"
   },
   "request": {
     "model": "clairic",
@@ -54,82 +54,117 @@
   },
   "response": {
     "result": {
-      "model": "clairic",
+      "model": "clairic-27b",
       "answers": {
         "order_id": {
           "type": "text",
-          "p_null": 0.9999881982803345,
-          "span": [
-            32,
-            36
-          ],
-          "guess": "good",
-          "confidence": 0.4486343562602997,
-          "value": null
+          "value": null,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 4,
+          "raw": "null",
+          "span": null,
+          "p_null": 0.999876633606226,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.999876633606226,
+          "log_probability": -0.00012337400403339416,
+          "confidence_method": "ar_sequence_probability",
+          "retry_input_tokens": 146
         },
         "amount": {
           "type": "number",
-          "p_null": 0.9999980926513672,
-          "guess": 8,
-          "confidence": 0.005498562511406842,
-          "value": null
+          "value": null,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 4,
+          "raw": "null",
+          "span": null,
+          "p_null": 0.9989145866898044,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9989145866898044,
+          "log_probability": -0.001086002797819674,
+          "confidence_method": "ar_sequence_probability",
+          "retry_input_tokens": 145
         },
         "delivery_date": {
           "type": "date",
-          "p_null": 0.9999258518218994,
-          "guess": "2027-11-04",
-          "confidence": 0.0020957674376179606,
+          "p_null": 0.8533844351768494,
+          "guess": "2016-08-31",
+          "confidence": 0.0003576493818442357,
           "value": null
         },
         "delivery_time": {
           "type": "time",
-          "p_null": 0.9985406398773193,
-          "guess": "20:50:00",
-          "confidence": 0.0056097701056893505,
+          "p_null": 0.7182342410087585,
+          "guess": "19:00:00",
+          "confidence": 0.008029132106451627,
           "value": null
         },
         "meeting": {
           "type": "datetime",
-          "p_null": 0.9997876286506653,
-          "guess": "2026-11-01T19:50:00",
-          "confidence": 9.561686729059674e-06,
+          "p_null": 0.9454590082168579,
+          "guess": "2016-03-31T19:00:00",
+          "confidence": 1.4942694450983783e-06,
           "value": null
         },
         "wait": {
           "type": "duration",
-          "p_null": 0.999993085861206,
+          "p_null": 0.3792233467102051,
           "unit": "minutes",
-          "guess": 0,
-          "confidence": 0.38242113078031115,
-          "value": null
+          "guess": 15,
+          "confidence": 0.07433309874556208,
+          "value": 15
         },
         "damage": {
           "type": "list",
           "value": [],
-          "spans": [],
-          "confidence": 1
+          "confidences": [],
+          "confidence": 0.9947703632795779,
+          "valid": true,
+          "complete": true,
+          "p_null": 0.9947703632795779,
+          "p_null_method": "first_item_null_probability",
+          "p_nulls": [],
+          "log_probability": -0.005243359133601189,
+          "confidence_method": "ar_sequence_probability",
+          "spans": []
         },
         "quantities": {
           "type": "list",
           "value": [],
           "confidences": [],
-          "confidence": 0.9999886751174927
+          "confidence": 0.993726519568144,
+          "valid": true,
+          "complete": true,
+          "p_null": 0.993726519568144,
+          "p_null_method": "first_item_null_probability",
+          "p_nulls": [],
+          "log_probability": -0.006293241400271654,
+          "confidence_method": "ar_sequence_probability",
+          "spans": []
         },
         "dates": {
           "type": "list",
           "value": [],
           "confidences": [],
-          "confidence": 0.9999219179153442
+          "confidence": 0.9978221654891968,
+          "valid": true,
+          "complete": true,
+          "p_null": 0.9978221654891968,
+          "p_null_method": "first_item_null_probability",
+          "p_nulls": []
         }
       },
       "truncated": false,
       "usage": {
         "state_tokens": 12,
         "image_tokens": 0,
-        "schema_tokens": 633,
-        "input_tokens": 657,
-        "output_tokens": 0,
-        "passes": 2
+        "schema_tokens": 2608,
+        "input_tokens": 2860,
+        "output_tokens": 40,
+        "passes": 4
       }
     },
     "success": true,

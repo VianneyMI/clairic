@@ -1,0 +1,84 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "cdd4975f-1f4c-4b1a-899f-3a48cf670c8d",
+    "CF-RAY": "a653475f3a40f4f5-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "| Item | Qty | Price |\n|---|---|---|\n| Widget | 4 | 12.50 |\n| Gasket | 2 | 3.20 |\n",
+    "fields": {
+      "lines": {
+        "type": "list",
+        "items": {
+          "type": "object",
+          "properties": {
+            "item": {
+              "type": "text"
+            },
+            "qty": {
+              "type": "number"
+            },
+            "price": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    }
+  },
+  "response": {
+    "result": {
+      "model": "clairic-27b",
+      "answers": {
+        "lines": {
+          "type": "list",
+          "value": [
+            {
+              "item": "Widget",
+              "qty": 4,
+              "price": 12.5
+            },
+            {
+              "item": "Gasket",
+              "qty": 2,
+              "price": 3.2
+            }
+          ],
+          "confidences": [
+            0.8665580831279216,
+            0.9903761332092262
+          ],
+          "confidence": 0.8582184435694302,
+          "valid": true,
+          "complete": true,
+          "p_null": 8.764014191892229e-08,
+          "p_null_method": "first_item_null_probability",
+          "p_nulls": [
+            8.764014191892229e-08,
+            1.0674861285039918e-06
+          ],
+          "log_probability": -0.1528966156635292,
+          "confidence_method": "ar_sequence_probability",
+          "spans": [
+            null,
+            null
+          ]
+        }
+      },
+      "truncated": false,
+      "usage": {
+        "state_tokens": 44,
+        "image_tokens": 0,
+        "schema_tokens": 1136,
+        "input_tokens": 1488,
+        "output_tokens": 56,
+        "passes": 22
+      }
+    },
+    "success": true,
+    "errors": [],
+    "messages": []
+  }
+}
