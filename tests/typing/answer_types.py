@@ -21,11 +21,21 @@ from clairic.answers import (
     ForecastAnswer,
     ListAnswer,
     NumberAnswer,
+    ObjectAnswer,
     Span,
     TextAnswer,
 )
 from clairic.result import Result
 from clairic.specs import Estimate, Forecast
+
+
+class Line(BaseModel):
+    item: str
+    quantity: int
+
+
+class Party(BaseModel):
+    name: str | None
 
 
 class Extraction(BaseModel):
@@ -36,6 +46,8 @@ class Extraction(BaseModel):
     rent: ComputeAnswer[float]
     paid: BooleanAnswer
     method: EnumAnswer[Literal["card", "cash"]]
+    buyer: ObjectAnswer[Party]
+    lines: ListAnswer[Line]
     contacts: ListAnswer[str]
     dates: ListAnswer[dt.date]
     days_to_pay: Annotated[EstimateAnswer[int], Estimate(min=0, max=120, step=1)]
@@ -51,6 +63,9 @@ def check(data: Extraction) -> None:
     assert_type(data.rent.guess, float | None)
     assert_type(data.paid.value, bool | None)
     assert_type(data.method.value, Literal["card", "cash"] | None)
+    assert_type(data.buyer.value, Party | None)
+    assert_type(data.lines.value, list[Line])
+    assert_type(data.lines.value[0].quantity, int)
     assert_type(data.invoice_number.valid, bool)
     assert_type(data.invoice_number.raw, str)
     assert_type(data.invoice_number.failure_reason, str | None)
@@ -71,6 +86,7 @@ def check(data: Extraction) -> None:
     _ = data.items.guess  # pyright: ignore
     _ = data.wait.valid  # pyright: ignore
     _ = data.rent.raw  # pyright: ignore
+    _ = data.lines.raw  # pyright: ignore
     _ = data.days_to_pay.confidence  # pyright: ignore
     _ = data.sale.p_below  # pyright: ignore
     _ = data.invoice_numbr  # pyright: ignore
@@ -79,6 +95,7 @@ def check(data: Extraction) -> None:
 class Unsupported(BaseModel):
     blobs: ListAnswer[bytes]  # pyright: ignore
     level: EnumAnswer[Literal[1, 2]]  # pyright: ignore
+    count: ObjectAnswer[int]  # pyright: ignore
 
 
 class Values(BaseModel):

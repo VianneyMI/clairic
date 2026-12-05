@@ -38,6 +38,7 @@ __all__ = [
     "GeneratedAnswer",
     "ListAnswer",
     "NumberAnswer",
+    "ObjectAnswer",
     "Span",
     "TextAnswer",
     "TimeAnswer",
@@ -50,8 +51,11 @@ N = TypeVar("N", int, float)
 E = TypeVar("E", bound=str)
 """Allowed values of an enum answer, given as `Literal["a", "b", ...]`."""
 
-V = TypeVar("V", bound=str | int | float | dt.date)
-"""Item type of a list: `str`, `int` (sends `integer: true`), `float` or `date`."""
+M = TypeVar("M", bound=BaseModel)
+"""Plain Pydantic model describing an object: its fields are str, int, float, bool or Literal."""
+
+V = TypeVar("V", bound=str | int | float | dt.date | BaseModel)
+"""Item type of a list: `str`, `int` (sends `integer: true`), `float`, `date` or a plain model."""
 
 DurationUnit = Literal["seconds", "minutes", "hours", "days", "weeks", "months", "years"]
 """Unit in which Clairic expresses a duration."""
@@ -232,6 +236,23 @@ class EnumAnswer(_GeneratedValueAnswer, Generic[E]):
     value: E | None
 
 
+class ObjectAnswer(_GeneratedValueAnswer, Generic[M]):
+    """Answer to an `object` field: several related values read together, such as a party.
+
+    Parametrize with a plain Pydantic model whose fields are `str`, `int`, `float`, `bool` or a
+    `Literal` of strings, optionally `| None`; they become the object's properties, and a field's
+    `Field(description=...)` its instructions. Clairic returns `null` for a property the input
+    lacks: declare such fields `| None`, since a null in a non-optional field fails extraction.
+
+    Attributes:
+        value: M | None
+            The object, or `None` when the input does not determine it or the answer is invalid.
+    """
+
+    type: Literal["object"] = "object"
+    value: M | None
+
+
 class ComputeAnswer(TypedAnswer, Generic[N]):
     """Answer to a `compute` field: a number Clairic derives from the input, such as a total.
 
@@ -328,9 +349,10 @@ def _empty_if_none(value: Any) -> Any:
 class ListAnswer(GeneratedAnswer, Generic[V]):
     """Answer to a `list` field, in input order.
 
-    Parametrize with the item type: `str`, `int` (whole numbers, sends `integer: true`), `float`
-    or `date`. An empty list means nothing in the input matches, or that the answer is invalid:
-    check `valid` and `complete`.
+    Parametrize with the item type: `str`, `int` (whole numbers, sends `integer: true`), `float`,
+    `date`, or a plain Pydantic model for a list of objects (see `ObjectAnswer`). An empty list
+    means nothing in the input matches, or that the answer is invalid: check `valid` and
+    `complete`.
 
     Attributes:
         value: list[V]
@@ -342,6 +364,8 @@ class ListAnswer(GeneratedAnswer, Generic[V]):
         spans: list[Span | None] | None
             Location of each item in the input, `None` for an item that is not printed there
             exactly once. Clairic returns no spans for date lists.
+        property_spans: list[dict[str, Span | None]] | None
+            For lists of objects read from a table, the location of each property, per row.
     """
 
     type: Literal["list"] = "list"
@@ -349,6 +373,7 @@ class ListAnswer(GeneratedAnswer, Generic[V]):
     confidences: list[float]
     p_nulls: list[float]
     spans: list[Span | None] | None = None
+    property_spans: list[dict[str, Span | None]] | None = None
 
 
 class EstimateAnswer(Answer, Generic[N]):

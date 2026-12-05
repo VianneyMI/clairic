@@ -18,6 +18,7 @@ from clairic.answers import (
     ForecastAnswer,
     ListAnswer,
     NumberAnswer,
+    ObjectAnswer,
     TextAnswer,
     TimeAnswer,
 )
@@ -204,6 +205,79 @@ def test_enum_value_outside_the_literal_is_rejected() -> None:
         build_data(Payment, raw)
 
 
+class Party(BaseModel):
+    name: str | None
+    email: str | None
+    phone: str | None
+
+
+class Seller(BaseModel):
+    name: str | None
+    vip: bool | None
+
+
+class Carrier(BaseModel):
+    name: str | None
+
+
+class Parties(BaseModel):
+    buyer: ObjectAnswer[Party]
+    seller: ObjectAnswer[Seller]
+    carrier: ObjectAnswer[Carrier] = Field(description="Shipping carrier")
+
+
+def test_objects_compile_to_the_recorded_request() -> None:
+    """Should turn model fields into object properties (objects, HTTP 200)."""
+    expected = load("objects")["request"]
+    assert isinstance(expected, dict)
+
+    assert fields_payload(Parties) == expected["fields"]
+
+
+def test_objects_parse_with_null_properties() -> None:
+    """Should parse objects whose properties the input lacks as None, and absent objects."""
+    parties = build_data(Parties, answers("objects"))
+
+    assert parties.buyer.value == Party(name="Maya Chen", email="maya@example.com", phone=None)
+    assert parties.seller.value is not None
+    assert parties.seller.value.vip is None
+    assert parties.carrier.value is None
+
+
+class Line(BaseModel):
+    item: str
+    quantity: int
+    unit_price: float
+
+
+def test_lists_of_objects_compile_to_the_recorded_request() -> None:
+    """Should send object items with integer and enum properties (invoice_full, HTTP 200)."""
+
+    class Lines(BaseModel):
+        lines: Annotated[ListAnswer[Line], List(max_items=50)]
+
+    expected = load("invoice_full")["request"]
+    assert isinstance(expected, dict)
+
+    assert fields_payload(Lines)["lines"] == expected["fields"]["lines"]
+
+
+def test_property_options_follow_the_annotation() -> None:
+    """Should map Literal to enum, unwrap optional types, and use aliases and descriptions."""
+
+    class Shipment(BaseModel):
+        status: Literal["sent", "lost"] | None
+        weight: float = Field(alias="weight-kg", description="Weight in kilograms")
+
+    class Model(BaseModel):
+        shipment: ObjectAnswer[Shipment]
+
+    assert fields_payload(Model)["shipment"]["properties"] == {
+        "status": {"type": "enum", "enum": ["sent", "lost"]},
+        "weight-kg": {"type": "number", "instructions": "Weight in kilograms"},
+    }
+
+
 def test_nested_payload_values_are_copied() -> None:
     """Should not let a caller mutate a cached list option."""
 
@@ -318,6 +392,66 @@ class _UnparametrizedEnum(BaseModel):
     method: EnumAnswer  # type: ignore[type-arg]
 
 
+class _Nested(BaseModel):
+    name: str
+
+
+class _NestedProperty(BaseModel):
+    owner: _Nested
+
+
+class _ListProperty(BaseModel):
+    tags: list[str]
+
+
+class _DateProperty(BaseModel):
+    when: dt.date
+
+
+class _SpecProperty(BaseModel):
+    total: Annotated[float, Number(decimals=2)]
+
+
+class _BadPropertyName(BaseModel):
+    total: float = Field(alias="1total")
+
+
+class _NoFields(BaseModel):
+    pass
+
+
+class _ObjectOfNested(BaseModel):
+    party: ObjectAnswer[_NestedProperty]
+
+
+class _ObjectOfList(BaseModel):
+    party: ObjectAnswer[_ListProperty]
+
+
+class _ObjectOfDate(BaseModel):
+    party: ObjectAnswer[_DateProperty]
+
+
+class _ObjectWithSpecProperty(BaseModel):
+    party: ObjectAnswer[_SpecProperty]
+
+
+class _ObjectWithBadName(BaseModel):
+    party: ObjectAnswer[_BadPropertyName]
+
+
+class _EmptyObject(BaseModel):
+    party: ObjectAnswer[_NoFields]
+
+
+class _ObjectOfAnswer(BaseModel):
+    party: ObjectAnswer[TextAnswer]
+
+
+class _ObjectListUnit(BaseModel):
+    lines: Annotated[ListAnswer[_Nested], List(unit="USD")]
+
+
 class _BoolNumber(BaseModel):
     flag: NumberAnswer[bool]
 
@@ -341,11 +475,19 @@ class _BoolNumber(BaseModel):
         (_TextListDecimals, "decimals applies to number lists only"),
         (_DateListDecimals, "decimals applies to number lists only"),
         (_DateListKnowledge, "knowledge applies to text and number lists only"),
-        (_BoolList, "parametrize ListAnswer with str, int, float or date"),
-        (_DatetimeList, "parametrize ListAnswer with str, int, float or date"),
-        (_TimeList, "parametrize ListAnswer with str, int, float or date"),
-        (_BytesList, "parametrize ListAnswer with str, int, float or date"),
+        (_BoolList, "parametrize ListAnswer with str, int, float, date or a Pydantic model"),
+        (_DatetimeList, "parametrize ListAnswer with str, int, float, date or a Pydantic model"),
+        (_TimeList, "parametrize ListAnswer with str, int, float, date or a Pydantic model"),
+        (_BytesList, "parametrize ListAnswer with str, int, float, date or a Pydantic model"),
         (_NumberSpecOnCompute, "use Compute"),
+        (_ObjectOfNested, "object properties must be"),
+        (_ObjectOfList, "object properties must be"),
+        (_ObjectOfDate, "object properties must be"),
+        (_ObjectWithSpecProperty, "take no spec"),
+        (_ObjectWithBadName, "field names must match"),
+        (_EmptyObject, "an object needs one"),
+        (_ObjectOfAnswer, "Pydantic model of plain fields"),
+        (_ObjectListUnit, "take only max_items"),
         (_StrEnum, "one Literal of strings"),
         (_UnionOfLiterals, "one Literal of strings"),
         (_UnparametrizedEnum, r'EnumAnswer\[Literal\["a", "b"\]\]'),

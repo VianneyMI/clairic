@@ -63,6 +63,61 @@ def test_values_as_returns_the_plain_values() -> None:
     )
 
 
+class Line(BaseModel):
+    item: str
+    quantity: int
+    unit_price: float = Field(alias="unit_price")
+
+
+class TableLine(BaseModel):
+    item: str
+    qty: float
+    price_eur: float = Field(alias="price")
+
+
+def test_values_as_exports_lists_of_objects() -> None:
+    """Should export object items keyed by their Clairic names, aliases included."""
+
+    class Extraction(BaseModel):
+        lines: ListAnswer[Line]
+
+    class Order(BaseModel):
+        lines: list[Line]
+
+    order = _result(Extraction, "invoice_full").values_as(Order)
+
+    assert order.lines == [
+        Line(item="Widget", quantity=4, unit_price=12.5),
+        Line(item="Gasket", quantity=2, unit_price=3.2),
+    ]
+
+
+def test_values_as_exports_aliased_object_properties() -> None:
+    """Should validate aliased properties again in the target model."""
+
+    class Extraction(BaseModel):
+        lines: ListAnswer[TableLine]
+
+    class Table(BaseModel):
+        lines: list[TableLine]
+
+    table = _result(Extraction, "object_table").values_as(Table)
+
+    assert table.lines[0].price_eur == 12.5
+
+
+def test_results_with_objects_round_trip_through_json() -> None:
+    """Should keep object values when a result is stored as JSON and read back."""
+
+    class Extraction(BaseModel):
+        lines: ListAnswer[TableLine]
+
+    result = _result(Extraction, "object_table")
+    restored = Result[Extraction].model_validate_json(result.model_dump_json())
+
+    assert restored == result
+
+
 def test_values_as_rejects_none_in_a_required_field() -> None:
     """Should raise a validation error when a None value lands in a non-Optional field."""
 

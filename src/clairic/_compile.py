@@ -7,12 +7,14 @@ import datetime as dt
 import functools
 import re
 from dataclasses import dataclass
-from typing import Any, Literal, TypeVar, get_args, get_origin
+from types import UnionType
+from typing import Any, Literal, TypeVar, Union, get_args, get_origin
 
 from pydantic import BaseModel
 from pydantic.fields import FieldInfo
 
 from clairic.answers import (
+    Answer,
     BooleanAnswer,
     ComputeAnswer,
     DateAnswer,
@@ -24,6 +26,7 @@ from clairic.answers import (
     ForecastAnswer,
     ListAnswer,
     NumberAnswer,
+    ObjectAnswer,
     TextAnswer,
     TimeAnswer,
 )
@@ -39,6 +42,7 @@ from clairic.specs import (
     Forecast,
     List,
     Number,
+    Object,
     Spec,
     Text,
     Time,
@@ -64,6 +68,7 @@ _KINDS: dict[type[BaseModel], _AnswerKind] = {
     ComputeAnswer: _AnswerKind(Compute),
     BooleanAnswer: _AnswerKind(Boolean),
     EnumAnswer: _AnswerKind(Enum),
+    ObjectAnswer: _AnswerKind(Object),
     DateAnswer: _AnswerKind(Date),
     TimeAnswer: _AnswerKind(Time),
     DatetimeAnswer: _AnswerKind(Datetime),
@@ -78,6 +83,7 @@ _GENERIC: dict[type[BaseModel], str] = {
     ComputeAnswer: "ComputeAnswer[float]",
     DurationAnswer: "DurationAnswer[float]",
     EnumAnswer: 'EnumAnswer[Literal["a", "b"]]',
+    ObjectAnswer: "ObjectAnswer[YourModel]",
     ListAnswer: "ListAnswer[str]",
     EstimateAnswer: "EstimateAnswer[int]",
 }
@@ -181,10 +187,24 @@ def _check_argument(where: str, origin: type[BaseModel], argument: Any) -> None:
             f"{where}: parametrize EnumAnswer with one Literal of strings, such as "
             f'EnumAnswer[Literal["a", "b"]], got {argument!r}'
         )
-    if origin is ListAnswer and argument not in _LIST_ITEMS:
+    if origin is ObjectAnswer and not _is_plain_model(argument):
         raise ModelDefinitionError(
-            f"{where}: parametrize ListAnswer with str, int, float or date, got {argument!r}"
+            f"{where}: parametrize ObjectAnswer with a Pydantic model of plain fields, "
+            f"got {argument!r}"
         )
+    if origin is ListAnswer and argument not in _LIST_ITEMS and not _is_plain_model(argument):
+        raise ModelDefinitionError(
+            f"{where}: parametrize ListAnswer with str, int, float, date or a Pydantic model, "
+            f"got {argument!r}"
+        )
+
+
+def _is_plain_model(argument: Any) -> bool:
+    return (
+        isinstance(argument, type)
+        and issubclass(argument, BaseModel)
+        and not issubclass(argument, Answer)
+    )
 
 
 def _is_str_literal(argument: Any) -> bool:
@@ -217,7 +237,12 @@ def _type_options(where: str, origin: type[BaseModel], argument: Any, spec: Spec
         return {"integer": True} if argument is int else {}
     if origin is EnumAnswer:
         return {"enum": list(get_args(argument))}
+    if origin is ObjectAnswer:
+        return {"properties": _properties(where, argument)}
     if origin is ListAnswer:
+        if _is_plain_model(argument):
+            _check_list_options(where, spec, "object")
+            return {"items": {"type": "object", "properties": _properties(where, argument)}}
         items = _LIST_ITEMS[argument]
         _check_list_options(where, spec, items)
         return {"items": items, "integer": True} if argument is int else {"items": items}
@@ -242,6 +267,53 @@ def _check_list_options(where: str, spec: Spec, items: str) -> None:
         raise ModelDefinitionError(
             f"{where}: knowledge applies to text and number lists only, not {items} lists"
         )
+    if items == "object" and (spec.unit is not None or spec.enum is not None):
+        raise ModelDefinitionError(
+            f"{where}: lists of objects take only max_items, not unit or enum"
+        )
+
+
+_PROPERTY_TYPES: dict[Any, dict[str, Any]] = {
+    str: {"type": "text"},
+    int: {"type": "number", "integer": True},
+    float: {"type": "number"},
+    bool: {"type": "boolean"},
+}
+
+
+def _properties(where: str, model: type[BaseModel]) -> dict[str, dict[str, Any]]:
+    """Return the Clairic `properties` of an object described by a plain Pydantic model.
+
+    Properties are text, number, boolean or enum (err_object_property_date). A field's alias sets
+    the property name and its description the property's instructions.
+    """
+    if not model.model_fields:
+        raise ModelDefinitionError(f"{where}: {model.__name__} has no fields; an object needs one")
+    properties: dict[str, dict[str, Any]] = {}
+    for attribute, info in model.model_fields.items():
+        inner = f"{where} ({model.__name__}.{attribute})"
+        if any(isinstance(item, Spec) for item in info.metadata):
+            raise ModelDefinitionError(f"{inner}: object properties take no spec")
+        prop = _property_type(inner, info.annotation)
+        if info.description:
+            prop["instructions"] = info.description
+        properties[_clairic_name(inner, attribute, info)] = prop
+    return properties
+
+
+def _property_type(where: str, annotation: Any) -> dict[str, Any]:
+    if get_origin(annotation) in (Union, UnionType):
+        members = [arg for arg in get_args(annotation) if arg is not type(None)]
+        if len(members) == 1:
+            annotation = members[0]
+    if annotation in _PROPERTY_TYPES:
+        return dict(_PROPERTY_TYPES[annotation])
+    if _is_str_literal(annotation):
+        return {"type": "enum", "enum": list(get_args(annotation))}
+    raise ModelDefinitionError(
+        f"{where}: object properties must be str, int, float, bool or a Literal of strings, "
+        f"optionally | None, got {annotation!r}"
+    )
 
 
 def _check_estimate_bounds(

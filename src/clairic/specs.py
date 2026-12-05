@@ -38,6 +38,7 @@ __all__ = [
     "Interval",
     "List",
     "Number",
+    "Object",
     "Scale",
     "Spec",
     "Text",
@@ -240,6 +241,24 @@ class Enum(Spec):
     """
 
     field_type: ClassVar[str] = "enum"
+
+    nullable: bool | None = None
+
+
+@dataclasses.dataclass(frozen=True, kw_only=True)
+class Object(Spec):
+    """Options of an `object` field, answered by `ObjectAnswer`.
+
+    The properties come from the annotation: `ObjectAnswer[YourModel]`.
+
+    Attributes:
+        nullable: bool | None
+            Whether the object may be null (Clairic's default). With `False`, Clairic must
+            answer; when the input lacks the value it invents one and still marks it valid,
+            so check `confidence`.
+    """
+
+    field_type: ClassVar[str] = "object"
 
     nullable: bool | None = None
 

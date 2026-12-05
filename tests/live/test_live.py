@@ -26,6 +26,7 @@ from clairic import (
     ListAnswer,
     Number,
     NumberAnswer,
+    ObjectAnswer,
     Text,
     TextAnswer,
     TimeAnswer,
@@ -182,6 +183,36 @@ def test_boolean_and_enum_fields(clairic: Clairic) -> None:
 
     assert result.data.paid.value is True
     assert result.data.method.value == "card"
+
+
+class Line(BaseModel):
+    item: str
+    quantity: int
+    unit_price: float
+
+
+class Supplier(BaseModel):
+    name: str | None
+
+
+class Order(BaseModel):
+    supplier: ObjectAnswer[Supplier]
+    lines: ListAnswer[Line]
+
+
+class OrderValues(BaseModel):
+    lines: list[Line]
+
+
+def test_objects_and_lists_of_objects(clairic: Clairic) -> None:
+    """Should extract an object and a list of objects, and export them as plain values."""
+    text = "Invoice from Acme GmbH. 4 x Widget at 12.50 EUR, 2 x Gasket at 3.20 EUR."
+
+    result = clairic.extract(text, Order)
+
+    assert result.data.supplier.value is not None
+    assert [line.item for line in result.data.lines.value] == ["Widget", "Gasket"]
+    assert result.values_as(OrderValues).lines[0].quantity == 4
 
 
 def test_invalid_token_raises_authentication_error() -> None:
