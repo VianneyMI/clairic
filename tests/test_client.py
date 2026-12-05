@@ -4,7 +4,7 @@ import warnings
 from collections.abc import Callable
 from typing import Annotated, Any
 
-import httpx
+import httpx2
 import pytest
 from pydantic import BaseModel, Field
 from recorded import load
@@ -48,7 +48,7 @@ class InvoiceExtraction(BaseModel):
     )
 
 
-Handler = Callable[[httpx.Request], httpx.Response]
+Handler = Callable[[httpx2.Request], httpx2.Response]
 
 
 class Recorder:
@@ -62,19 +62,19 @@ class Recorder:
         if edit is not None:
             assert isinstance(self.body, dict)
             edit(self.body)
-        self.requests: list[httpx.Request] = []
+        self.requests: list[httpx2.Request] = []
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
         content = self.body if isinstance(self.body, str) else json.dumps(self.body)
-        return httpx.Response(self.status, headers=self.headers, content=content)
+        return httpx2.Response(self.status, headers=self.headers, content=content)
 
 
 def _client(handler: Handler) -> Clairic:
     return Clairic(
         account_id=ACCOUNT_ID,
         api_token=TOKEN,
-        http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+        http_client=httpx2.Client(transport=httpx2.MockTransport(handler)),
     )
 
 
@@ -82,7 +82,7 @@ def _async_client(handler: Handler) -> AsyncClairic:
     return AsyncClairic(
         account_id=ACCOUNT_ID,
         api_token=TOKEN,
-        http_client=httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+        http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(handler)),
     )
 
 
@@ -182,8 +182,8 @@ def test_error_responses_raise_typed_errors(
 def test_unknown_error_status_raises_api_error() -> None:
     """Should raise the base APIError for statuses without a dedicated exception."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(
             503, json={"success": False, "errors": [{"code": 7000, "message": "Unavailable"}]}
         )
 
@@ -197,8 +197,8 @@ def test_unknown_error_status_raises_api_error() -> None:
 def test_non_json_response_raises_api_error() -> None:
     """Should raise APIError carrying the body when the response is not JSON."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(502, text="<html>Bad gateway</html>")
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(502, text="<html>Bad gateway</html>")
 
     with pytest.raises(APIError, match="Bad gateway"):
         _client(handler).extract(INVOICE_STATE, InvoiceExtraction)
@@ -257,8 +257,8 @@ def test_untruncated_result_emits_no_warning() -> None:
 def test_timeout_raises_api_timeout_error() -> None:
     """Should raise APITimeoutError when Cloudflare does not answer in time."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        raise httpx.ReadTimeout("timed out", request=request)
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ReadTimeout("timed out", request=request)
 
     with pytest.raises(APITimeoutError):
         _client(handler).extract(INVOICE_STATE, InvoiceExtraction)
@@ -267,8 +267,8 @@ def test_timeout_raises_api_timeout_error() -> None:
 def test_connection_failure_raises_api_connection_error() -> None:
     """Should raise APIConnectionError when Cloudflare cannot be reached."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        raise httpx.ConnectError("refused", request=request)
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ConnectError("refused", request=request)
 
     with pytest.raises(APIConnectionError):
         _client(handler).extract(INVOICE_STATE, InvoiceExtraction)
@@ -303,7 +303,7 @@ def test_credentials_fall_back_to_the_environment(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setenv("CLOUDFLARE_API_TOKEN", TOKEN)
     recorder = Recorder("invoice")
 
-    Clairic(http_client=httpx.Client(transport=httpx.MockTransport(recorder))).extract(
+    Clairic(http_client=httpx2.Client(transport=httpx2.MockTransport(recorder))).extract(
         INVOICE_STATE, InvoiceExtraction
     )
 
@@ -336,7 +336,7 @@ def test_context_manager_closes_an_owned_http_client() -> None:
     """Should close the HTTP client it created, and leave a passed-in one open."""
     with Clairic(account_id=ACCOUNT_ID, api_token=TOKEN) as owned:
         pass
-    passed_in = httpx.Client()
+    passed_in = httpx2.Client()
     with Clairic(account_id=ACCOUNT_ID, api_token=TOKEN, http_client=passed_in):
         pass
 
@@ -372,8 +372,8 @@ async def test_async_error_responses_raise_typed_errors() -> None:
 async def test_async_timeout_raises_api_timeout_error() -> None:
     """Should raise APITimeoutError with the async client."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        raise httpx.ReadTimeout("timed out", request=request)
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ReadTimeout("timed out", request=request)
 
     async with _async_client(handler) as client:
         with pytest.raises(APITimeoutError):

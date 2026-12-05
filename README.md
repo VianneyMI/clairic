@@ -24,7 +24,7 @@ that model.
 pip install clairic
 ```
 
-Python 3.10 or later. The client reads `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, or takes
+Python 3.11 or later. The client reads `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, or takes
 them as arguments with `Clairic(account_id="...", api_token="...")`. Create the token in the
 Cloudflare dashboard with access to Workers AI.
 

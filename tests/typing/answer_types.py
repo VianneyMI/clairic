@@ -6,10 +6,9 @@ the line is a type error.
 # pyright: reportUnnecessaryTypeIgnoreComment=true
 
 import datetime as dt
-from typing import Annotated
+from typing import Annotated, assert_type
 
 from pydantic import BaseModel
-from typing_extensions import assert_type
 
 from clairic import AsyncClairic, Clairic
 from clairic.answers import (

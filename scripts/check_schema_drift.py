@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, cast
 
-import httpx
+import httpx2
 
 SCHEMAS = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "schemas"
 BASE_URL = "https://developers.cloudflare.com/workers-ai/models/clairic"
@@ -233,7 +233,9 @@ def main(argv: list[str]) -> int:
     sections: list[str] = []
     line_diffs: list[str] = []
     for name in NAMES:
-        published = _normalized(httpx.get(f"{BASE_URL}/{name}", timeout=30).raise_for_status().text)
+        published = _normalized(
+            httpx2.get(f"{BASE_URL}/{name}", timeout=30).raise_for_status().text
+        )
         vendored_path = SCHEMAS / name
         vendored = _normalized(vendored_path.read_text())
         if published == vendored:

@@ -6,11 +6,10 @@ import datetime as dt
 import os
 import warnings
 from types import TracebackType
-from typing import Any, TypeVar, cast
+from typing import Any, Self, TypeVar, cast
 
-import httpx
+import httpx2
 from pydantic import BaseModel, ValidationError
-from typing_extensions import Self
 
 from clairic._compile import build_data, fields_payload
 from clairic._version import __version__
@@ -74,7 +73,7 @@ class _ClientBase:
         return body
 
     @staticmethod
-    def _parse(response: httpx.Response, model: type[M]) -> Result[M]:
+    def _parse(response: httpx2.Response, model: type[M]) -> Result[M]:
         status_code = response.status_code
         request_id = response.headers.get("cf-ai-req-id")
         try:
@@ -180,9 +179,9 @@ class Clairic(_ClientBase):
             Cloudflare API token.
         base_url: str
             Cloudflare API root, to route requests through a proxy.
-        timeout: float | httpx.Timeout
+        timeout: float | httpx2.Timeout
             Seconds to wait for a response. Ignored when `http_client` is given.
-        http_client: httpx.Client | None
+        http_client: httpx2.Client | None
             HTTP client to send requests with, for custom transports or proxies. The caller
             closes it.
 
@@ -197,12 +196,12 @@ class Clairic(_ClientBase):
         account_id: str | None = None,
         api_token: str | None = None,
         base_url: str = DEFAULT_BASE_URL,
-        timeout: float | httpx.Timeout = DEFAULT_TIMEOUT,
-        http_client: httpx.Client | None = None,
+        timeout: float | httpx2.Timeout = DEFAULT_TIMEOUT,
+        http_client: httpx2.Client | None = None,
     ) -> None:
         super().__init__(account_id=account_id, api_token=api_token, base_url=base_url)
         self._owns_http_client = http_client is None
-        self._http_client = http_client or httpx.Client(timeout=timeout)
+        self._http_client = http_client or httpx2.Client(timeout=timeout)
 
     def extract(
         self, state: str, model: type[M], *, reference_date: dt.date | None = None
@@ -243,9 +242,9 @@ class Clairic(_ClientBase):
         body = self._body(state, model, reference_date)
         try:
             response = self._http_client.post(self._url, json=body, headers=self._headers())
-        except httpx.TimeoutException as error:
+        except httpx2.TimeoutException as error:
             raise APITimeoutError(f"Clairic did not answer in time: {error}") from error
-        except httpx.TransportError as error:
+        except httpx2.TransportError as error:
             raise APIConnectionError(f"Could not reach Cloudflare: {error}") from error
         return self._parse(response, model)
 
@@ -283,9 +282,9 @@ class AsyncClairic(_ClientBase):
             Cloudflare API token.
         base_url: str
             Cloudflare API root, to route requests through a proxy.
-        timeout: float | httpx.Timeout
+        timeout: float | httpx2.Timeout
             Seconds to wait for a response. Ignored when `http_client` is given.
-        http_client: httpx.AsyncClient | None
+        http_client: httpx2.AsyncClient | None
             HTTP client to send requests with. The caller closes it.
 
     Raises:
@@ -299,12 +298,12 @@ class AsyncClairic(_ClientBase):
         account_id: str | None = None,
         api_token: str | None = None,
         base_url: str = DEFAULT_BASE_URL,
-        timeout: float | httpx.Timeout = DEFAULT_TIMEOUT,
-        http_client: httpx.AsyncClient | None = None,
+        timeout: float | httpx2.Timeout = DEFAULT_TIMEOUT,
+        http_client: httpx2.AsyncClient | None = None,
     ) -> None:
         super().__init__(account_id=account_id, api_token=api_token, base_url=base_url)
         self._owns_http_client = http_client is None
-        self._http_client = http_client or httpx.AsyncClient(timeout=timeout)
+        self._http_client = http_client or httpx2.AsyncClient(timeout=timeout)
 
     async def extract(
         self, state: str, model: type[M], *, reference_date: dt.date | None = None
@@ -313,9 +312,9 @@ class AsyncClairic(_ClientBase):
         body = self._body(state, model, reference_date)
         try:
             response = await self._http_client.post(self._url, json=body, headers=self._headers())
-        except httpx.TimeoutException as error:
+        except httpx2.TimeoutException as error:
             raise APITimeoutError(f"Clairic did not answer in time: {error}") from error
-        except httpx.TransportError as error:
+        except httpx2.TransportError as error:
             raise APIConnectionError(f"Could not reach Cloudflare: {error}") from error
         return self._parse(response, model)
 
