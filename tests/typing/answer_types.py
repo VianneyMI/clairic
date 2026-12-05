@@ -6,24 +6,38 @@ the line is a type error.
 # pyright: reportUnnecessaryTypeIgnoreComment=true
 
 import datetime as dt
-from typing import Annotated, assert_type
+from typing import Annotated, Literal, assert_type
 
 from pydantic import BaseModel
 
 from clairic import AsyncClairic, Clairic
 from clairic.answers import (
+    BooleanAnswer,
+    ComputeAnswer,
     DateEstimateAnswer,
     DurationAnswer,
+    EnumAnswer,
     EstimateAnswer,
     ForecastAnswer,
     ListAnswer,
     NumberAnswer,
+    ObjectAnswer,
+    SourceOnlyAnswer,
+    SourceOnlyListAnswer,
     Span,
     TextAnswer,
-    TextListAnswer,
 )
 from clairic.result import Result
 from clairic.specs import Estimate, Forecast
+
+
+class Line(BaseModel):
+    item: str
+    quantity: int
+
+
+class Party(BaseModel):
+    name: str | None
 
 
 class Extraction(BaseModel):
@@ -31,7 +45,15 @@ class Extraction(BaseModel):
     total: NumberAnswer[float]
     items: NumberAnswer[int]
     wait: DurationAnswer[int]
-    contacts: TextListAnswer
+    rent: ComputeAnswer[float]
+    paid: BooleanAnswer
+    method: EnumAnswer[Literal["card", "cash"]]
+    buyer: ObjectAnswer[Party]
+    lines: ListAnswer[Line]
+    issued: SourceOnlyAnswer[dt.date]
+    shipped: SourceOnlyAnswer[dt.datetime]
+    amounts: SourceOnlyListAnswer[float]
+    contacts: ListAnswer[str]
     dates: ListAnswer[dt.date]
     days_to_pay: Annotated[EstimateAnswer[int], Estimate(min=0, max=120, step=1)]
     sale: Annotated[DateEstimateAnswer, Estimate(min=dt.date(2026, 1, 1), max=dt.date(2027, 1, 1))]
@@ -42,9 +64,26 @@ def check(data: Extraction) -> None:
     assert_type(data.invoice_number.value, str | None)
     assert_type(data.invoice_number.span, Span | None)
     assert_type(data.total.value, float | None)
-    assert_type(data.items.guess, int | None)
+    assert_type(data.wait.guess, int | None)
+    assert_type(data.rent.guess, float | None)
+    assert_type(data.paid.value, bool | None)
+    assert_type(data.method.value, Literal["card", "cash"] | None)
+    assert_type(data.buyer.value, Party | None)
+    assert_type(data.lines.value, list[Line])
+    assert_type(data.lines.value[0].quantity, int)
+    assert_type(data.issued.value, dt.date | None)
+    assert_type(data.shipped.value, dt.datetime | None)
+    assert_type(data.issued.printed_value, str | None)
+    assert_type(data.amounts.value, list[float])
+    assert_type(data.invoice_number.valid, bool)
+    assert_type(data.invoice_number.raw, str)
+    assert_type(data.invoice_number.failure_reason, str | None)
+    assert_type(data.invoice_number.span_method, str | None)
+    assert_type(data.total.span, Span | None)
+    assert_type(data.dates.p_nulls, list[float])
     assert_type(data.wait.value, int | None)
-    assert_type(data.contacts.spans, list[Span | None])
+    assert_type(data.contacts.value, list[str])
+    assert_type(data.contacts.spans, list[Span | None] | None)
     assert_type(data.dates.value, list[dt.date])
     assert_type(data.dates.confidences, list[float])
     assert_type(data.days_to_pay.p90, int)
@@ -52,11 +91,22 @@ def check(data: Extraction) -> None:
     assert_type(data.sale.median, dt.date)
     assert_type(data.visitors.steps[0].p10, float)
 
-    _ = data.total.span  # pyright: ignore
+    _ = data.invoice_number.guess  # pyright: ignore
+    _ = data.items.guess  # pyright: ignore
+    _ = data.wait.valid  # pyright: ignore
+    _ = data.rent.raw  # pyright: ignore
+    _ = data.lines.raw  # pyright: ignore
+    _ = data.total.printed_value  # pyright: ignore
     _ = data.days_to_pay.confidence  # pyright: ignore
     _ = data.sale.p_below  # pyright: ignore
-    _ = data.dates.spans  # pyright: ignore
     _ = data.invoice_numbr  # pyright: ignore
+
+
+class Unsupported(BaseModel):
+    blobs: ListAnswer[bytes]  # pyright: ignore
+    level: EnumAnswer[Literal[1, 2]]  # pyright: ignore
+    count: ObjectAnswer[int]  # pyright: ignore
+    name: SourceOnlyAnswer[str]  # pyright: ignore
 
 
 class Values(BaseModel):

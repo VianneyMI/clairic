@@ -1,7 +1,7 @@
 """Extractions against the real Cloudflare API. Run with `uv run pytest -m live`."""
 
 import datetime as dt
-from typing import Annotated
+from typing import Annotated, Literal
 
 import pytest
 from pydantic import BaseModel, Field
@@ -9,21 +9,27 @@ from pydantic import BaseModel, Field
 from clairic import (
     AsyncClairic,
     AuthenticationError,
+    BooleanAnswer,
     Clairic,
+    ComputeAnswer,
     DateAnswer,
     DateEstimateAnswer,
     DatetimeAnswer,
     Duration,
     DurationAnswer,
+    EnumAnswer,
     Estimate,
     EstimateAnswer,
     Forecast,
     ForecastAnswer,
+    List,
     ListAnswer,
     Number,
     NumberAnswer,
+    ObjectAnswer,
+    SourceOnlyAnswer,
+    Text,
     TextAnswer,
-    TextListAnswer,
     TimeAnswer,
 )
 
@@ -49,7 +55,7 @@ class Claim(BaseModel):
     rain_exposure: Annotated[DurationAnswer[float], Duration(unit="hours")] = Field(
         description="How long the parcel sat outside"
     )
-    damage: TextListAnswer = Field(description="Each kind of damage described")
+    damage: ListAnswer[str] = Field(description="Each kind of damage described")
     quantities: ListAnswer[int] = Field(description="Quantities of each product ordered")
     other_deliveries: ListAnswer[dt.date] = Field(description="Dates of other deliveries")
     tracking_number: TextAnswer = Field(description="Parcel tracking number")
@@ -121,7 +127,7 @@ def test_forecast(clairic: Clairic) -> None:
 
 
 class Meeting(BaseModel):
-    attendees: TextListAnswer = Field(description="Everyone who attended")
+    attendees: ListAnswer[str] = Field(description="Everyone who attended")
 
 
 def test_text_list_with_repeated_items(clairic: Clairic) -> None:
@@ -132,7 +138,104 @@ def test_text_list_with_repeated_items(clairic: Clairic) -> None:
     result = clairic.extract(notes, Meeting)
 
     assert set(result.data.attendees.value) >= {"Alice", "Bob"}
+    assert result.data.attendees.spans is not None
     assert len(result.data.attendees.spans) == len(result.data.attendees.value)
+
+
+class Ticket(BaseModel):
+    ticket: Annotated[
+        TextAnswer, Text(pattern=r"^T-\d+$", min_length=1, max_length=10, knowledge=False)
+    ]
+    amount: Annotated[
+        NumberAnswer[float],
+        Number(unit="USD", decimals=2, minimum=0, maximum=1000, exclusive_minimum=-1),
+    ]
+    flags: Annotated[ListAnswer[str], List(max_items=3, knowledge=False)]
+
+
+def test_text_number_and_list_options_are_accepted(clairic: Clairic) -> None:
+    """Should send every text, number and list option without an InvalidRequestError."""
+
+    result = clairic.extract("Ticket T-42 opened by Ana. Amount 250.00 USD.", Ticket)
+
+    assert result.data.ticket.value == "T-42"
+    assert result.data.amount.value == pytest.approx(250)
+
+
+class Lease(BaseModel):
+    total: ComputeAnswer[int] = Field(description="Total rent over the lease")
+
+
+def test_compute_field(clairic: Clairic) -> None:
+    """Should answer a compute field with a typed answer."""
+
+    result = clairic.extract("Rent is 1,200 EUR per month. The lease runs 18 months.", Lease)
+
+    assert result.data.total.guess is not None
+    assert 0 <= result.data.total.confidence <= 1
+
+
+class Payment(BaseModel):
+    paid: BooleanAnswer = Field(description="Whether the invoice is paid")
+    method: EnumAnswer[Literal["card", "transfer", "cash"]]
+
+
+def test_boolean_and_enum_fields(clairic: Clairic) -> None:
+    """Should answer boolean and enum fields."""
+
+    result = clairic.extract("Invoice INV-2207, 56.40 EUR. Paid by card.", Payment)
+
+    assert result.data.paid.value is True
+    assert result.data.method.value == "card"
+
+
+class Line(BaseModel):
+    item: str
+    quantity: int
+    unit_price: float
+
+
+class Supplier(BaseModel):
+    name: str | None
+
+
+class Order(BaseModel):
+    supplier: ObjectAnswer[Supplier]
+    lines: ListAnswer[Line]
+
+
+class OrderValues(BaseModel):
+    lines: list[Line]
+
+
+def test_objects_and_lists_of_objects(clairic: Clairic) -> None:
+    """Should extract an object and a list of objects, and export them as plain values."""
+
+    text = "Invoice from Acme GmbH. 4 x Widget at 12.50 EUR, 2 x Gasket at 3.20 EUR."
+
+    result = clairic.extract(text, Order)
+
+    assert result.data.supplier.value is not None
+    assert [line.item for line in result.data.lines.value] == ["Widget", "Gasket"]
+    assert result.values_as(OrderValues).lines[0].quantity == 4
+
+
+class Shipment(BaseModel):
+    shipped: SourceOnlyAnswer[dt.datetime] = Field(description="When the order shipped")
+    items: SourceOnlyAnswer[int] = Field(description="Number of items")
+
+
+def test_source_only_fields(clairic: Clairic) -> None:
+    """Should answer source-only fields: a valid answer has a value and its printed text."""
+
+    result = clairic.extract("Shipped 2026-11-05T09:30, 7 items.", Shipment)
+
+    for answer in (result.data.shipped, result.data.items):
+        if answer.valid:
+            assert answer.value is not None
+            assert answer.printed_value is not None
+        else:
+            assert answer.value is None
 
 
 def test_invalid_token_raises_authentication_error() -> None:

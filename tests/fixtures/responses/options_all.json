@@ -1,0 +1,112 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "f86a2575-6070-406e-ab48-2bdb53791815",
+    "CF-RAY": "a653476608409e8b-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "Ticket T-42 opened by Ana. Amount 250.00 USD.",
+    "fields": {
+      "ticket": {
+        "type": "text",
+        "nullable": true,
+        "pattern": "^T-\\d+$",
+        "minLength": 1,
+        "maxLength": 10,
+        "knowledge": false
+      },
+      "amount": {
+        "type": "number",
+        "unit": "USD",
+        "decimals": 2,
+        "nullable": true,
+        "knowledge": false,
+        "minimum": 0,
+        "maximum": 1000,
+        "exclusiveMinimum": -1,
+        "exclusiveMaximum": 1001
+      },
+      "flags": {
+        "type": "list",
+        "items": "text",
+        "max_items": 3,
+        "unit": "flag",
+        "knowledge": false
+      }
+    }
+  },
+  "response": {
+    "result": {
+      "model": "clairic-27b",
+      "answers": {
+        "ticket": {
+          "type": "text",
+          "value": "T-42",
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 6,
+          "raw": "\"T-42\"",
+          "span": [
+            7,
+            11
+          ],
+          "grounding_method": "literal_source",
+          "span_method": "unique_literal_match",
+          "p_null": 8.151600909149676e-09,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9999475506126874,
+          "log_probability": -5.245076282989203e-05,
+          "confidence_method": "ar_sequence_probability"
+        },
+        "amount": {
+          "type": "number",
+          "value": 250,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 4,
+          "raw": "250",
+          "span": [
+            34,
+            40
+          ],
+          "p_null": 6.961873151736542e-06,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9989924152924727,
+          "log_probability": -0.0010080926622322295,
+          "confidence_method": "ar_sequence_probability",
+          "span_method": "unique_literal_match"
+        },
+        "flags": {
+          "type": "list",
+          "value": [],
+          "confidences": [],
+          "confidence": 0.9785122016794789,
+          "valid": true,
+          "complete": true,
+          "p_null": 0.9785122016794789,
+          "p_null_method": "first_item_null_probability",
+          "p_nulls": [],
+          "log_probability": -0.02172202244400978,
+          "confidence_method": "ar_sequence_probability",
+          "spans": []
+        }
+      },
+      "truncated": false,
+      "usage": {
+        "state_tokens": 19,
+        "image_tokens": 0,
+        "schema_tokens": 416,
+        "input_tokens": 530,
+        "output_tokens": 18,
+        "passes": 6
+      }
+    },
+    "success": true,
+    "errors": [],
+    "messages": []
+  }
+}

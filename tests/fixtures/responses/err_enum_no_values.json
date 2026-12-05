@@ -1,0 +1,28 @@
+{
+  "status": 422,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "bce30bba-d95e-4cb9-b571-96f268707313",
+    "CF-RAY": "a653476f3b0ad09f-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "Shipped.",
+    "fields": {
+      "f": {
+        "type": "enum"
+      }
+    }
+  },
+  "response": {
+    "errors": [
+      {
+        "message": "AiError: AiError: field f: enum values are required (bce30bba-d95e-4cb9-b571-96f268707313)",
+        "code": 3030
+      }
+    ],
+    "success": false,
+    "result": {},
+    "messages": []
+  }
+}

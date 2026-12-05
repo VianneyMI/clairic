@@ -1,0 +1,129 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "d1d3db2f-9ba9-4e62-98ce-687d22a57973",
+    "CF-RAY": "a65347630d25f174-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "Status: shipped. Priority 2. Tags: urgent, fragile.",
+    "fields": {
+      "status": {
+        "type": "text",
+        "enum": [
+          "pending",
+          "shipped",
+          "delivered"
+        ]
+      },
+      "priority": {
+        "type": "number",
+        "enum": [
+          1,
+          2,
+          3
+        ]
+      },
+      "tags": {
+        "type": "list",
+        "items": "text",
+        "enum": [
+          "urgent",
+          "fragile",
+          "heavy"
+        ]
+      }
+    }
+  },
+  "response": {
+    "result": {
+      "model": "clairic-27b",
+      "answers": {
+        "status": {
+          "type": "text",
+          "value": "shipped",
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 5,
+          "raw": "\"shipped\"",
+          "span": [
+            8,
+            15
+          ],
+          "grounding_method": "literal_source",
+          "span_method": "unique_literal_match",
+          "p_null": 0,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 1,
+          "log_probability": 0,
+          "confidence_method": "ar_sequence_probability"
+        },
+        "priority": {
+          "type": "number",
+          "value": 2,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 2,
+          "raw": "2",
+          "span": [
+            26,
+            27
+          ],
+          "p_null": 0,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9999955892755635,
+          "log_probability": -4.410734163684538e-06,
+          "confidence_method": "ar_sequence_probability",
+          "span_method": "unique_literal_match"
+        },
+        "tags": {
+          "type": "list",
+          "value": [
+            "urgent",
+            "fragile"
+          ],
+          "confidences": [
+            0.9999983310723053,
+            0.9999959468968029
+          ],
+          "confidence": 0.9999486231619006,
+          "valid": true,
+          "complete": true,
+          "p_null": 3.059023205018258e-07,
+          "p_null_method": "first_item_null_probability",
+          "p_nulls": [
+            3.059023205018258e-07,
+            1.0677029917933763e-06
+          ],
+          "log_probability": -5.13781579343231e-05,
+          "confidence_method": "ar_sequence_probability",
+          "spans": [
+            [
+              35,
+              41
+            ],
+            [
+              43,
+              50
+            ]
+          ]
+        }
+      },
+      "truncated": false,
+      "usage": {
+        "state_tokens": 14,
+        "image_tokens": 0,
+        "schema_tokens": 704,
+        "input_tokens": 844,
+        "output_tokens": 28,
+        "passes": 5
+      }
+    },
+    "success": true,
+    "errors": [],
+    "messages": []
+  }
+}

@@ -2,8 +2,8 @@
   "status": 200,
   "headers": {
     "Content-Type": "application/json",
-    "cf-ai-req-id": "88afe26d-2e2a-4e99-b8a2-dcd81dead4b8",
-    "CF-RAY": "a5029f4799c7d87e-CDG"
+    "cf-ai-req-id": "970c3f2d-1a4c-43d0-947a-ed25244e00c6",
+    "CF-RAY": "a653473c0ff6eb10-CDG"
   },
   "request": {
     "model": "clairic",
@@ -15,15 +15,10 @@
       "total-usd": {
         "type": "number"
       },
-      "po": {
-        "type": "text",
+      "due": {
+        "type": "date",
         "null_threshold": 0.999999,
-        "instructions": "Purchase order number"
-      },
-      "po_strict": {
-        "type": "text",
-        "null_threshold": 0.01,
-        "instructions": "Invoice number"
+        "instructions": "Due date"
       }
     },
     "options": {
@@ -32,57 +27,63 @@
   },
   "response": {
     "result": {
-      "model": "clairic",
+      "model": "clairic-27b",
       "answers": {
         "invoice.number": {
           "type": "text",
-          "p_null": 0.0012405809247866273,
+          "value": "INV-9",
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 6,
+          "raw": "\"INV-9\"",
           "span": [
             12,
             17
           ],
-          "guess": "INV-9",
-          "confidence": 0.9999991655349731,
-          "value": "INV-9"
+          "grounding_method": "literal_source",
+          "span_method": "unique_literal_match",
+          "p_null": 8.481038937903707e-05,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9997138311824365,
+          "log_probability": -0.0002862097716729295,
+          "confidence_method": "ar_sequence_probability"
         },
         "total-usd": {
           "type": "number",
-          "p_null": 0.11725785583257675,
-          "guess": 10,
-          "confidence": 0.883769606479079,
-          "value": 10
-        },
-        "po": {
-          "type": "text",
-          "p_null": 0.9997339844703674,
+          "value": 10,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 3,
+          "raw": "10",
           "span": [
-            12,
-            17
+            26,
+            29
           ],
-          "guess": "INV-9",
-          "confidence": 0.9633628129959106,
-          "value": "INV-9"
+          "p_null": 5.141901119065851e-05,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9990608938029737,
+          "log_probability": -0.0009395474335178733,
+          "confidence_method": "ar_sequence_probability",
+          "span_method": "unique_literal_match"
         },
-        "po_strict": {
-          "type": "text",
-          "p_null": 0.008373584598302841,
-          "span": [
-            12,
-            17
-          ],
-          "guess": "INV-9",
-          "confidence": 0.9999922513961792,
-          "value": "INV-9"
+        "due": {
+          "type": "date",
+          "p_null": 0.49565136432647705,
+          "guess": "2016-08-31",
+          "confidence": 0.0004837307719390897,
+          "value": "2016-08-31"
         }
       },
       "truncated": false,
       "usage": {
         "state_tokens": 13,
         "image_tokens": 0,
-        "schema_tokens": 460,
-        "input_tokens": 512,
-        "output_tokens": 0,
-        "passes": 4
+        "schema_tokens": 302,
+        "input_tokens": 341,
+        "output_tokens": 9,
+        "passes": 6
       },
       "state_text": "  Invoice   INV-9   total $10.  "
     },

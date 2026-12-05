@@ -1,0 +1,30 @@
+{
+  "status": 422,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "205078a0-f31a-4605-93be-8f4025a59fb6",
+    "CF-RAY": "a653476ceccc7010-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "On 2026-01-05.",
+    "fields": {
+      "f": {
+        "type": "list",
+        "items": "date",
+        "decimals": 1
+      }
+    }
+  },
+  "response": {
+    "errors": [
+      {
+        "message": "AiError: AiError: field f: integer and decimals apply to numbers and durations only (205078a0-f31a-4605-93be-8f4025a59fb6)",
+        "code": 3030
+      }
+    ],
+    "success": false,
+    "result": {},
+    "messages": []
+  }
+}

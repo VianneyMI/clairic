@@ -1,0 +1,53 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "f247f18a-dd29-4e59-802d-618a08096aa8",
+    "CF-RAY": "a6534912aee42741-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "Ticket T-42 opened by Ana on 2026-01-05. Amount 250.00 USD. Status shipped. Urgent: yes.",
+    "fields": {
+      "ticket": {
+        "type": "text",
+        "pattern": "^INV-\\d{6}$"
+      }
+    }
+  },
+  "response": {
+    "result": {
+      "model": "clairic-27b",
+      "answers": {
+        "ticket": {
+          "type": "text",
+          "value": null,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 4,
+          "raw": "null",
+          "span": null,
+          "p_null": 0.9999809268774651,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9999809268774651,
+          "log_probability": -1.9073304429184645e-05,
+          "confidence_method": "ar_sequence_probability",
+          "retry_input_tokens": 181
+        }
+      },
+      "truncated": false,
+      "usage": {
+        "state_tokens": 39,
+        "image_tokens": 0,
+        "schema_tokens": 255,
+        "input_tokens": 333,
+        "output_tokens": 4,
+        "passes": 4
+      }
+    },
+    "success": true,
+    "errors": [],
+    "messages": []
+  }
+}

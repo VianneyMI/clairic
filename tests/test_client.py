@@ -23,11 +23,12 @@ from clairic import (
     Estimate,
     EstimateAnswer,
     InvalidRequestError,
+    ListAnswer,
     ModelDefinitionError,
     Number,
     NumberAnswer,
+    SourceOnlyAnswer,
     TextAnswer,
-    TextListAnswer,
 )
 
 ACCOUNT_ID = "0123456789abcdef0123456789abcdef"
@@ -41,7 +42,7 @@ class InvoiceExtraction(BaseModel):
     total: Annotated[NumberAnswer[float], Number(decimals=2, unit="USD")] = Field(
         description="Amount due including shipping"
     )
-    contacts: TextListAnswer
+    contacts: ListAnswer[str]
     po_number: TextAnswer = Field(description="Purchase order number")
     days_to_pay: Annotated[EstimateAnswer[int], Estimate(min=0, max=120, step=1)] = Field(
         description="Days after issue until this invoice is paid"
@@ -109,6 +110,7 @@ def test_extract_sends_the_documented_request() -> None:
 
 def test_extract_returns_typed_answers_and_metadata() -> None:
     """Should return the answers in the model with usage and request id."""
+
     recorder = Recorder("model_full_name")
 
     class Total(BaseModel):
@@ -117,10 +119,10 @@ def test_extract_returns_typed_answers_and_metadata() -> None:
     result = _client(recorder).extract("Total $10.", Total)
 
     assert result.data.total.value == 10
-    assert result.usage.input_tokens == 115
+    assert result.usage.input_tokens == 110
     assert result.truncated is False
-    assert result.model == "clairic"
-    assert result.request_id == "21d0233d-a285-4f04-969e-1f63c84d097d"
+    assert result.model == "clairic-27b"
+    assert result.request_id == "c1cd5186-e636-4f83-8586-120b1d156001"
 
 
 def test_extract_accepts_list_items_without_a_span() -> None:
@@ -129,11 +131,12 @@ def test_extract_accepts_list_items_without_a_span() -> None:
     recorder = Recorder("list_repeated_items")
 
     class Attendees(BaseModel):
-        attendees: TextListAnswer = Field(description="Everyone who attended")
+        attendees: ListAnswer[str] = Field(description="Everyone who attended")
 
     result = _client(recorder).extract("Meeting notes.", Attendees)
 
     assert result.data.attendees.value == ["Alice", "Bob", "Carol"]
+    assert result.data.attendees.spans is not None
     assert result.data.attendees.spans[0] is None
 
 
@@ -237,6 +240,19 @@ def test_invalid_answers_emit_a_warning_naming_them() -> None:
     assert result.data.budget.value is None
     assert result.data.owner.value == "Alice"
     assert caught[0].filename == __file__
+
+
+def test_invalid_source_only_answers_are_named_in_the_warning() -> None:
+    """Should name invalid source-only fields when they set truncated (source_only_invalid)."""
+
+    class Budget(BaseModel):
+        budget: SourceOnlyAnswer[float] = Field(description="The budget")
+        due: SourceOnlyAnswer[dt.date] = Field(description="When the report is due")
+
+    with pytest.warns(ClairicInvalidAnswerWarning, match="2 invalid answers: budget, due"):
+        result = _client(Recorder("source_only_invalid")).extract("Budget notes.", Budget)
+
+    assert result.data.budget.failure_reason == "invalid_printed_number"
 
 
 def test_truncated_result_without_invalid_answers_still_warns() -> None:
@@ -352,13 +368,14 @@ def test_context_manager_closes_an_owned_http_client() -> None:
 @pytest.mark.anyio
 async def test_async_extract_returns_typed_answers() -> None:
     """Should extract with the async client like with the sync one."""
+
     recorder = Recorder("invoice")
 
     async with _async_client(recorder) as client:
         result = await client.extract(INVOICE_STATE, InvoiceExtraction)
 
     assert result.data.invoice_number.value == "INV-2291"
-    assert result.data.days_to_pay.p90 == 37
+    assert result.data.days_to_pay.p90 == 41
     assert len(recorder.requests) == 1
 
 

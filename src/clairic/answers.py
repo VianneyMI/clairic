@@ -1,16 +1,18 @@
 """Typed answers returned by Clairic, one class per response shape.
 
 Declare an extraction model by annotating each field with one of these classes. The class
-chooses the Clairic field type, and after extraction the field holds the answer: the value and
-the metadata Clairic attaches to it.
+chooses the Clairic field type and the shape of the answer, and after extraction the field holds
+the answer: the value and the metadata Clairic attaches to it.
 
-Clairic answers a field with `value = None` when the input does not determine it. Single-value
-answers carry a confidence score and the probability that the value is absent (`p_null`).
-Text, number and list answers are generated: Clairic writes the value, then checks it against the
-field's options, so they carry no `guess`. Date, time, datetime and duration answers are scored
-and keep a `guess`. Estimates and forecasts carry a distribution. Typed output constrains the
-shape of an answer, not its correctness: use `confidence`, `p_null` and the percentile range to
-decide which answers to act on and which to review.
+Clairic answers in two ways. `GeneratedAnswer` subclasses (text, number, boolean, enum, object,
+lists and source-only fields) are written by Clairic as JSON, then checked against the field's
+options: they report `valid`, `complete` and the raw output, and an invalid answer has no value.
+`TypedAnswer` subclasses (date, time, datetime, duration, compute) are scored: Clairic reports its
+best candidate as `guess`. Estimates and forecasts carry a distribution.
+
+Clairic answers with `value = None` when the input does not determine the value. Typed output
+constrains the shape of an answer, not its correctness: use `confidence`, `p_null`, `valid` and
+the percentile range to decide which answers to act on and which to review.
 
 Source: https://developers.cloudflare.com/workers-ai/concepts/extraction-models/
 """
@@ -18,33 +20,52 @@ Source: https://developers.cloudflare.com/workers-ai/concepts/extraction-models/
 from __future__ import annotations
 
 import datetime as dt
-from typing import Generic, Literal, NamedTuple, TypeVar
+from typing import Annotated, Any, Generic, Literal, NamedTuple, TypeVar
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, BeforeValidator, ConfigDict
 
 __all__ = [
     "Answer",
+    "BooleanAnswer",
+    "ComputeAnswer",
     "DateAnswer",
     "DateEstimateAnswer",
     "DatetimeAnswer",
     "DurationAnswer",
     "DurationUnit",
+    "EnumAnswer",
     "EstimateAnswer",
     "ForecastAnswer",
     "ForecastStep",
+    "GeneratedAnswer",
     "ListAnswer",
     "NumberAnswer",
+    "ObjectAnswer",
+    "SourceOnlyAnswer",
+    "SourceOnlyListAnswer",
     "Span",
     "TextAnswer",
-    "TextListAnswer",
     "TimeAnswer",
+    "TypedAnswer",
 ]
 
 N = TypeVar("N", int, float)
 """Numeric value type of an answer: `int` sends `integer: true` to Clairic."""
 
-V = TypeVar("V", int, float, dt.date)
-"""Item type of a number or date list."""
+E = TypeVar("E", bound=str)
+"""Allowed values of an enum answer, given as `Literal["a", "b", ...]`."""
+
+M = TypeVar("M", bound=BaseModel)
+"""Plain Pydantic model describing an object: its fields are str, int, float, bool or Literal."""
+
+S = TypeVar("S", int, float, dt.date, dt.time, dt.datetime)
+"""Value type of a source-only answer."""
+
+L = TypeVar("L", int, float, dt.date)
+"""Item type of a source-only list."""
+
+V = TypeVar("V", bound=str | int | float | dt.date | BaseModel)
+"""Item type of a list: `str`, `int` (sends `integer: true`), `float`, `date` or a plain model."""
 
 DurationUnit = Literal["seconds", "minutes", "hours", "days", "weeks", "months", "years"]
 """Unit in which Clairic expresses a duration."""
@@ -76,47 +97,111 @@ class Answer(BaseModel):
     model_config = ConfigDict(frozen=True, extra="allow")
 
 
-class _SingleValueAnswer(Answer):
-    """Answer to a field with a single value: text, number, date, time, datetime, duration.
+class TypedAnswer(Answer):
+    """Answer Clairic scores rather than writes: date, time, datetime, duration and compute fields.
+
+    Clairic ranks the candidate values of the field type and reports the best one as `guess`, with
+    the probability that the input determines no value at all. `value` is `guess`, or `None` when
+    that probability exceeds the field's `null_threshold`.
 
     Attributes:
         p_null: float
-            Probability that the input does not contain or determine the value. For dates,
-            times, datetimes and durations, `value` is `None` when it exceeds the field's
-            `null_threshold` (default 0.5).
+            Probability that the input does not determine the value. `value` is `None` when it
+            exceeds the field's `null_threshold` (default 0.5).
         confidence: float
-            For text and number answers, the probability of the returned value, null included,
-            and 0 when Clairic marks the answer invalid. For dates, times, datetimes and
-            durations, the probability that `guess` is the correct value.
+            Probability that `guess` is the correct value, given that a value exists.
     """
 
     p_null: float
     confidence: float
 
 
-class TextAnswer(_SingleValueAnswer):
+class GeneratedAnswer(Answer):
+    """Answer Clairic writes as JSON and checks against the field's options.
+
+    Text, number, boolean, enum, object, list and source-only fields are generated. When the
+    written value breaks the field's options, for example a source-only value Clairic cannot
+    normalize, the answer is invalid: `valid` is `False`, `value` is `None` (an empty list for
+    lists) and `failure_reason` says why. Any invalid or incomplete answer also sets
+    `Result.truncated`.
+
+    Attributes:
+        valid: bool
+            Whether the written value satisfied the field's options.
+        complete: bool
+            Whether generation ended normally. A list cut short by `max_items` is incomplete.
+        p_null: float
+            Probability that the input does not determine the value: the probability Clairic gave
+            to writing `null`. It is 0 when the field forbids null (`nullable=False`).
+        confidence: float
+            Probability of the returned value, `null` included; 0 when the answer is invalid.
+        log_probability: float | None
+            Log probability of the generated sequence.
+        failure_reason: str | None
+            Why the answer is invalid, such as `invalid_printed_number`.
+        retry_input_tokens: int | None
+            Input tokens Clairic spent retrying this field.
+        null_recovered: bool | None
+            Flag Clairic sets without documenting it.
+        p_null_method: str | None
+            How Clairic computed `p_null`, such as `ar_first_token_null_probability`.
+        confidence_method: str | None
+            How Clairic computed `confidence`, such as `ar_sequence_probability`.
+    """
+
+    valid: bool
+    complete: bool
+    p_null: float
+    confidence: float
+    log_probability: float | None = None
+    failure_reason: str | None = None
+    retry_input_tokens: int | None = None
+    null_recovered: bool | None = None
+    p_null_method: str | None = None
+    confidence_method: str | None = None
+
+
+class _GeneratedValueAnswer(GeneratedAnswer):
+    """Generated answer holding one value: text, number, boolean, enum, object, source-only.
+
+    Attributes:
+        decoder: str
+            Decoder that produced the value, such as `parallel-ar-json-scalar-v1`.
+        raw: str
+            The JSON Clairic wrote, before validation.
+        tokens: int
+            Tokens Clairic generated for this answer, retries included.
+        span: Span | None
+            Location of the value in the input, or `None` when the value is not printed there
+            exactly once. Always `None` for booleans and objects.
+        grounding_method: str | None
+            How Clairic grounded the value in the input, such as `literal_source`.
+        span_method: str | None
+            How Clairic located the span, such as `unique_literal_match`.
+    """
+
+    decoder: str
+    raw: str
+    tokens: int
+    span: Span | None = None
+    grounding_method: str | None = None
+    span_method: str | None = None
+
+
+class TextAnswer(_GeneratedValueAnswer):
     """Answer to a `text` field.
 
     Attributes:
         value: str | None
-            The extracted text, or `None` when the input does not contain it.
-        guess: str | None
-            Always `None`. Until Cloudflare's November 2026 update, Clairic returned the best
-            candidate text here, even when `value` was `None`; it no longer returns one for text
-            answers.
-        span: Span | None
-            Location of `value` in the input, or `None` when the value occurs more than once in
-            the input or is not printed in it. Before the November 2026 update, it located
-            `guess`.
+            The extracted text, or `None` when the input does not contain it or the answer is
+            invalid.
     """
 
     type: Literal["text"] = "text"
     value: str | None
-    guess: str | None = None
-    span: Span | None = None
 
 
-class NumberAnswer(_SingleValueAnswer, Generic[N]):
+class NumberAnswer(_GeneratedValueAnswer, Generic[N]):
     """Answer to a `number` field, read from the input or computed from it.
 
     Parametrize with `int` for whole numbers (`NumberAnswer[int]` sends `integer: true`) or with
@@ -126,19 +211,106 @@ class NumberAnswer(_SingleValueAnswer, Generic[N]):
 
     Attributes:
         value: N | None
-            The number, or `None` when the input does not determine it.
-        guess: N | None
-            Always `None`. Until Cloudflare's November 2026 update, Clairic returned the best
-            candidate number here, even when `value` was `None`; it no longer returns one for
-            number answers.
+            The number, or `None` when the input does not determine it or the answer is invalid.
     """
 
     type: Literal["number"] = "number"
     value: N | None
+
+
+class BooleanAnswer(_GeneratedValueAnswer):
+    """Answer to a `boolean` field: a yes or no question about the input.
+
+    Attributes:
+        value: bool | None
+            The answer, or `None` when the input does not determine it or the answer is invalid.
+    """
+
+    type: Literal["boolean"] = "boolean"
+    value: bool | None
+
+
+class EnumAnswer(_GeneratedValueAnswer, Generic[E]):
+    """Answer to an `enum` field: one value from a closed set.
+
+    Parametrize with the allowed values, as in `EnumAnswer[Literal["card", "transfer", "cash"]]`;
+    they are sent as the field's `enum`.
+
+    Attributes:
+        value: E | None
+            One of the allowed values, or `None` when the input does not determine it or the
+            answer is invalid.
+    """
+
+    type: Literal["enum"] = "enum"
+    value: E | None
+
+
+class ObjectAnswer(_GeneratedValueAnswer, Generic[M]):
+    """Answer to an `object` field: several related values read together, such as a party.
+
+    Parametrize with a plain Pydantic model whose fields are `str`, `int`, `float`, `bool` or a
+    `Literal` of strings, optionally `| None`; they become the object's properties, and a field's
+    `Field(description=...)` its instructions. Clairic returns `null` for a property the input
+    lacks: declare such fields `| None`, since a null in a non-optional field fails extraction.
+
+    Attributes:
+        value: M | None
+            The object, or `None` when the input does not determine it or the answer is invalid.
+    """
+
+    type: Literal["object"] = "object"
+    value: M | None
+
+
+class SourceOnlyAnswer(_GeneratedValueAnswer, Generic[S]):
+    """Answer to a source-only field: a number, date, time or datetime printed in the input.
+
+    Parametrize with `int`, `float`, `date`, `time` or `datetime`. The field is sent with
+    `source_only: true` and the matching type, and its answer is generated even for dates:
+    Clairic copies the value as printed (`printed_value`) and normalizes it. When the printed text
+    cannot be normalized, such as "1,200 EUR" or "Friday", the answer is invalid: `value` is
+    `None` and `failure_reason` says why.
+
+    Attributes:
+        type: str
+            Clairic field type: `number`, `date`, `time` or `datetime`.
+        value: S | None
+            The normalized value, or `None` when the input does not print it or the answer is
+            invalid.
+        printed_value: str | None
+            The value as printed in the input.
+        normalization_method: str | None
+            How Clairic normalized the printed text, such as `printed_temporal_v1`.
+    """
+
+    type: Literal["number", "date", "time", "datetime"]
+    value: S | None
+    printed_value: str | None = None
+    normalization_method: str | None = None
+
+
+class ComputeAnswer(TypedAnswer, Generic[N]):
+    """Answer to a `compute` field: a number Clairic derives from the input, such as a total.
+
+    Parametrize with `int` for whole numbers (`ComputeAnswer[int]` sends `integer: true`) or with
+    `float`. Clairic scores the result instead of writing it, so the answer carries a `guess`.
+    Probes in December 2026 got a simple invoice total wrong with a confidence of 0.45: read
+    `confidence`, or extract the operands and compute in code when it matters.
+
+    Attributes:
+        value: N | None
+            The computed number, or `None` when the input does not determine it.
+        guess: N | None
+            The best candidate result, reported even when `value` is `None`.
+    """
+
+    type: Literal["compute"] = "compute"
+    value: N | None
     guess: N | None = None
 
 
-class DateAnswer(_SingleValueAnswer):
+class DateAnswer(TypedAnswer):
     """Answer to a `date` field, read from the input or worked out from it.
 
     Pass `reference_date` when extracting to anchor dates written without a year and relative
@@ -156,7 +328,7 @@ class DateAnswer(_SingleValueAnswer):
     guess: dt.date | None = None
 
 
-class TimeAnswer(_SingleValueAnswer):
+class TimeAnswer(TypedAnswer):
     """Answer to a `time` field: a time of day, without time zone.
 
     Attributes:
@@ -171,7 +343,7 @@ class TimeAnswer(_SingleValueAnswer):
     guess: dt.time | None = None
 
 
-class DatetimeAnswer(_SingleValueAnswer):
+class DatetimeAnswer(TypedAnswer):
     """Answer to a `datetime` field: a date and time of day, without time zone.
 
     Attributes:
@@ -186,7 +358,7 @@ class DatetimeAnswer(_SingleValueAnswer):
     guess: dt.datetime | None = None
 
 
-class DurationAnswer(_SingleValueAnswer, Generic[N]):
+class DurationAnswer(TypedAnswer, Generic[N]):
     """Answer to a `duration` field: a length of time expressed in `unit`.
 
     Parametrize with `int` for whole units (`DurationAnswer[int]` sends `integer: true`) or with
@@ -207,46 +379,61 @@ class DurationAnswer(_SingleValueAnswer, Generic[N]):
     unit: DurationUnit
 
 
-class TextListAnswer(Answer):
-    """Answer to a `list` field of text items, in input order.
+def _empty_if_none(value: Any) -> Any:
+    return [] if value is None else value
 
-    An empty list means nothing in the input matches.
+
+class _GeneratedListAnswer(GeneratedAnswer):
+    """Generated answer holding a list.
 
     Attributes:
-        value: list[str]
-            The extracted texts, in input order.
-        spans: list[Span | None]
-            Location of each item of `value` in the input. An item's span is `None` when the item
-            occurs more than once in the input, since Clairic cannot tell which occurrence it read.
-        confidence: float
-            Confidence in the list as a whole.
+        confidences: list[float]
+            Confidence in each item of `value`.
+        p_nulls: list[float]
+            Probability that each item is absent.
+        spans: list[Span | None] | None
+            Location of each item in the input, `None` for an item that is not printed there
+            exactly once. Clairic returns no spans for date lists.
     """
 
     type: Literal["list"] = "list"
-    value: list[str]
-    spans: list[Span | None]
-    confidence: float
+    confidences: list[float]
+    p_nulls: list[float]
+    spans: list[Span | None] | None = None
 
 
-class ListAnswer(Answer, Generic[V]):
-    """Answer to a `list` field of numbers or dates, in input order.
+class ListAnswer(_GeneratedListAnswer, Generic[V]):
+    """Answer to a `list` field, in input order.
 
-    Parametrize with `int`, `float` or `date`. For a list of text, use `TextListAnswer`. An
-    empty list means nothing in the input matches.
+    Parametrize with the item type: `str`, `int` (whole numbers, sends `integer: true`), `float`,
+    `date`, or a plain Pydantic model for a list of objects (see `ObjectAnswer`). An empty list
+    means nothing in the input matches, or that the answer is invalid: check `valid` and
+    `complete`.
 
     Attributes:
         value: list[V]
-            The extracted items, in input order.
-        confidences: list[float]
-            Confidence in each item of `value`.
-        confidence: float
-            Confidence in the list as a whole.
+            The extracted items, in input order. Empty when the answer is invalid.
+        property_spans: list[dict[str, Span | None]] | None
+            For lists of objects read from a table, the location of each property, per row.
     """
 
-    type: Literal["list"] = "list"
-    value: list[V]
-    confidences: list[float]
-    confidence: float
+    value: Annotated[list[V], BeforeValidator(_empty_if_none)]
+    property_spans: list[dict[str, Span | None]] | None = None
+
+
+class SourceOnlyListAnswer(_GeneratedListAnswer, Generic[L]):
+    """Answer to a source-only `list` field: numbers or dates printed in the input.
+
+    Parametrize with `int`, `float` or `date`; the field is sent with `source_only: true`. Clairic
+    keeps only items printed in the input and normalizes them from the printed text. When it
+    cannot normalize them, the list is invalid and empty: check `valid`.
+
+    Attributes:
+        value: list[L]
+            The items, in input order. Empty when the answer is invalid.
+    """
+
+    value: Annotated[list[L], BeforeValidator(_empty_if_none)]
 
 
 class EstimateAnswer(Answer, Generic[N]):

@@ -1,0 +1,73 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "a5a84415-fdf7-499c-ad15-bd06a61cf6f1",
+    "CF-RAY": "a653474bbf25d482-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "Invoice from Siemens Healthineers AG for 2 MRI coils, shipped from the Erlangen plant.",
+    "fields": {
+      "country": {
+        "type": "text",
+        "knowledge": true,
+        "instructions": "Country where the supplier is headquartered"
+      },
+      "employees": {
+        "type": "number",
+        "knowledge": true,
+        "instructions": "Approximate number of employees of the supplier"
+      }
+    }
+  },
+  "response": {
+    "result": {
+      "model": "clairic-27b",
+      "answers": {
+        "country": {
+          "type": "text",
+          "value": null,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 2,
+          "raw": "null",
+          "span": null,
+          "p_null": 0.7534546721673119,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.7534546721673119,
+          "log_probability": -0.2830864191055298,
+          "confidence_method": "ar_sequence_probability"
+        },
+        "employees": {
+          "type": "number",
+          "value": null,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 2,
+          "raw": "null",
+          "span": null,
+          "p_null": 0.9610437736400492,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9610437736400492,
+          "log_probability": -0.03973532095551491,
+          "confidence_method": "ar_sequence_probability"
+        }
+      },
+      "truncated": false,
+      "usage": {
+        "state_tokens": 20,
+        "image_tokens": 0,
+        "schema_tokens": 197,
+        "input_tokens": 237,
+        "output_tokens": 4,
+        "passes": 2
+      }
+    },
+    "success": true,
+    "errors": [],
+    "messages": []
+  }
+}

@@ -5,14 +5,19 @@ test (tests/fixtures/responses/err_*.json).
 """
 
 import datetime as dt
+import json
 import math
+from pathlib import Path
 
 import pytest
 
 from clairic.specs import (
+    Boolean,
+    Compute,
     Date,
     Datetime,
     Duration,
+    Enum,
     Estimate,
     Forecast,
     List,
@@ -23,38 +28,94 @@ from clairic.specs import (
 )
 
 # Keys the live API accepts per field type, besides `type` and `instructions`, limited to the
-# options the specs can send. Source: the field option descriptions of the published input schema
-# (tests/fixtures/schemas/schema-input.json, 2026-11-24). Text rejects unit (err_text_unit) and
-# null_threshold (err_text_null_threshold).
+# options the published input schema documents (tests/fixtures/schemas/schema-input.json,
+# 2026-11-24). Checked by sending each option alone to each type in December 2026 (probe P7).
+# Text rejects unit (err_text_unit) and null_threshold (err_text_null_threshold).
 ACCEPTED_KEYS = {
-    "text": set[str](),
-    "number": {"unit", "integer", "decimals"},
+    "text": {"nullable", "knowledge", "enum", "pattern", "minLength", "maxLength"},
+    "number": {
+        "unit",
+        "integer",
+        "decimals",
+        "nullable",
+        "knowledge",
+        "enum",
+        "minimum",
+        "maximum",
+        "exclusiveMinimum",
+        "exclusiveMaximum",
+    },
+    "compute": {"unit", "integer", "decimals", "null_threshold"},
+    "boolean": {"nullable"},
+    "enum": {"nullable", "enum"},
     "date": {"null_threshold"},
     "time": {"null_threshold"},
     "datetime": {"null_threshold"},
     "duration": {"unit", "null_threshold", "integer", "decimals"},
-    "list": {"unit", "items", "integer", "decimals"},
+    "list": {"unit", "items", "integer", "decimals", "max_items", "knowledge", "enum"},
     "estimate": {"unit", "min", "max", "scale", "step"},
     "forecast": {"unit", "min", "max", "scale", "step", "horizon", "interval"},
 }
 
 FULLY_SET: list[Spec] = [
-    Text(),
-    Number(unit="USD", decimals=2),
+    Text(nullable=False, knowledge=True, enum=("a",), pattern="^a$", min_length=1, max_length=5),
+    Number(
+        unit="USD",
+        decimals=2,
+        nullable=False,
+        knowledge=True,
+        enum=(1, 2),
+        minimum=0,
+        maximum=10,
+        exclusive_minimum=-1,
+        exclusive_maximum=11,
+    ),
+    Compute(unit="EUR", decimals=2, null_threshold=0.9),
+    Boolean(nullable=False),
+    Enum(nullable=False),
     Date(null_threshold=0.9),
     Time(null_threshold=0.9),
     Datetime(null_threshold=0.9),
     Duration(unit="days", null_threshold=0.9, decimals=1),
-    List(unit="USD", decimals=2),
+    List(unit="USD", decimals=2, max_items=3, knowledge=True, enum=("a", 1)),
     Estimate(min=1, max=10, step=1, scale="log", unit="USD"),
     Forecast(min=1, max=10, horizon=3, interval="day", step=1, scale="log", unit="visitors"),
 ]
+
+SCHEMA_FIELD_KEYS = set(
+    json.loads((Path(__file__).parent / "fixtures" / "schemas" / "schema-input.json").read_text())[
+        "properties"
+    ]["fields"]["additionalProperties"]["properties"]
+)
 
 
 @pytest.mark.parametrize("spec", FULLY_SET, ids=lambda spec: spec.field_type)
 def test_payload_only_uses_keys_the_api_accepts(spec: Spec) -> None:
     """Should send only keys the Clairic API accepts for the spec's field type."""
     assert set(spec.to_payload()) <= ACCEPTED_KEYS[spec.field_type]
+
+
+@pytest.mark.parametrize("spec", FULLY_SET, ids=lambda spec: spec.field_type)
+def test_payload_keys_exist_in_the_published_schema(spec: Spec) -> None:
+    """Should only send keys the vendored Clairic input schema defines, so drift shows up here."""
+
+    assert set(spec.to_payload()) <= SCHEMA_FIELD_KEYS
+
+
+def test_snake_case_options_are_sent_in_camel_case() -> None:
+    """Should send the schema's camelCase keys for length and exclusive-bound options."""
+
+    assert Text(min_length=1, max_length=5).to_payload() == {"minLength": 1, "maxLength": 5}
+    assert Number(exclusive_minimum=0, exclusive_maximum=9).to_payload() == {
+        "exclusiveMinimum": 0,
+        "exclusiveMaximum": 9,
+    }
+
+
+def test_enum_values_are_sent_as_a_list() -> None:
+    """Should send tuple options as JSON arrays."""
+
+    assert Text(enum=("a", "b")).to_payload() == {"enum": ["a", "b"]}
 
 
 def test_payload_leaves_out_unset_options() -> None:
@@ -86,8 +147,18 @@ def test_null_threshold_outside_zero_one_is_rejected(null_threshold: float) -> N
 @pytest.mark.parametrize("decimals", [-1, 7])
 def test_decimals_outside_zero_six_are_rejected(decimals: int) -> None:
     """Should reject decimals outside 0 to 6 (err_decimals_7)."""
+
     with pytest.raises(ValueError, match="decimals"):
         Number(decimals=decimals)
+    with pytest.raises(ValueError, match="decimals"):
+        Compute(decimals=decimals)
+
+
+def test_compute_null_threshold_outside_zero_one_is_rejected() -> None:
+    """Should check a compute field's null_threshold like the other typed fields."""
+
+    with pytest.raises(ValueError, match="null_threshold"):
+        Compute(null_threshold=0)
 
 
 @pytest.mark.parametrize("horizon", [0, 65])

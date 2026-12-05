@@ -1,0 +1,34 @@
+{
+  "status": 422,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "f6f1f884-734a-483b-ad89-0ec4c758bd19",
+    "CF-RAY": "a6534771cd6dd097-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "Ana.",
+    "fields": {
+      "f": {
+        "type": "object",
+        "properties": {
+          "n": {
+            "type": "text",
+            "foo": 1
+          }
+        }
+      }
+    }
+  },
+  "response": {
+    "errors": [
+      {
+        "message": "AiError: AiError: field n: unknown options ['foo'] (f6f1f884-734a-483b-ad89-0ec4c758bd19)",
+        "code": 3030
+      }
+    ],
+    "success": false,
+    "result": {},
+    "messages": []
+  }
+}

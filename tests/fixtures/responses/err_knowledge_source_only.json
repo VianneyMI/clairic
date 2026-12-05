@@ -1,0 +1,30 @@
+{
+  "status": 422,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "3a3e9949-6504-45f2-9c1d-42d69fbd0c2b",
+    "CF-RAY": "a6534769eb45730a-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "Total 10.",
+    "fields": {
+      "f": {
+        "type": "number",
+        "knowledge": true,
+        "source_only": true
+      }
+    }
+  },
+  "response": {
+    "errors": [
+      {
+        "message": "AiError: AiError: field f: source_only cannot permit knowledge answers (3a3e9949-6504-45f2-9c1d-42d69fbd0c2b)",
+        "code": 3030
+      }
+    ],
+    "success": false,
+    "result": {},
+    "messages": []
+  }
+}
