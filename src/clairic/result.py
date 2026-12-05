@@ -21,11 +21,10 @@ P = TypeVar("P", bound=BaseModel)
 
 
 class Usage(BaseModel):
-    """Token counts of an extraction. Clairic bills input tokens only.
+    """Token counts of an extraction.
 
-    Fields that do not fit next to the input in one 8,192-token pass are split across parallel
-    passes, and every pass reads the whole input: `input_tokens` counts the state once per pass.
-    Fewer fields, or a shorter input, lower the number of passes.
+    Cloudflare prices Clairic per input token. Each prompt holds the input and field definitions
+    and must fit in 65,273 tokens; larger requests are rejected, never truncated.
 
     Attributes:
         state_tokens: int
@@ -35,11 +34,11 @@ class Usage(BaseModel):
         schema_tokens: int
             Tokens of the field definitions.
         input_tokens: int
-            Billed input tokens, across all passes.
+            All prompt tokens, including those spent on retries.
         output_tokens: int
-            Generated tokens, always 0: Clairic answers without generating text.
+            Tokens Clairic generated for text, number and list answers.
         passes: int
-            Number of parallel passes the fields were split into.
+            Sequential decode steps Clairic ran to answer the fields.
     """
 
     model_config = ConfigDict(frozen=True, extra="allow")

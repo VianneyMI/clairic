@@ -6,9 +6,11 @@ the metadata Clairic attaches to it.
 
 Clairic answers a field with `value = None` when the input does not determine it. Single-value
 answers carry a confidence score and the probability that the value is absent (`p_null`).
-Estimates and forecasts carry a distribution. Typed output constrains the shape of an answer,
-not its correctness: use `confidence`, `p_null` and the percentile range to decide which
-answers to act on and which to review.
+Text, number and list answers are generated: Clairic writes the value, then checks it against the
+field's options, so they carry no `guess`. Date, time, datetime and duration answers are scored
+and keep a `guess`. Estimates and forecasts carry a distribution. Typed output constrains the
+shape of an answer, not its correctness: use `confidence`, `p_null` and the percentile range to
+decide which answers to act on and which to review.
 
 Source: https://developers.cloudflare.com/workers-ai/concepts/extraction-models/
 """
@@ -79,10 +81,13 @@ class _SingleValueAnswer(Answer):
 
     Attributes:
         p_null: float
-            Probability that the input does not contain or determine the value. `value` is
-            `None` when it exceeds the field's `null_threshold` (default 0.5).
+            Probability that the input does not contain or determine the value. For dates,
+            times, datetimes and durations, `value` is `None` when it exceeds the field's
+            `null_threshold` (default 0.5).
         confidence: float
-            Probability that `guess` is the correct value, given that a value exists.
+            For text and number answers, the probability of the returned value, null included,
+            and 0 when Clairic marks the answer invalid. For dates, times, datetimes and
+            durations, the probability that `guess` is the correct value.
     """
 
     p_null: float
@@ -90,18 +95,16 @@ class _SingleValueAnswer(Answer):
 
 
 class TextAnswer(_SingleValueAnswer):
-    """Answer to a `text` field: an exact span of the input.
-
-    `guess` and `span` describe the best candidate even when `value` is `None`, which lets you
-    show a reviewer what Clairic considered before deciding the value was absent.
+    """Answer to a `text` field.
 
     Attributes:
         value: str | None
             The extracted text, or `None` when the input does not contain it.
         guess: str | None
-            The best candidate text, reported even when `value` is `None`.
+            Always `None`: Clairic no longer returns a best candidate for text answers.
         span: Span | None
-            Location of `guess` in the input.
+            Location of `value` in the input, or `None` when the value occurs more than once in
+            the input or is not printed in it.
     """
 
     type: Literal["text"] = "text"
@@ -122,7 +125,7 @@ class NumberAnswer(_SingleValueAnswer, Generic[N]):
         value: N | None
             The number, or `None` when the input does not determine it.
         guess: N | None
-            The best candidate number, reported even when `value` is `None`.
+            Always `None`: Clairic no longer returns a best candidate for number answers.
     """
 
     type: Literal["number"] = "number"

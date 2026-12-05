@@ -78,7 +78,9 @@ class InvalidRequestError(APIError):
 
 
 class ContextWindowExceededError(APIError):
-    """Raised on HTTP 413: the input is estimated to exceed Clairic's 65,536-token context window.
+    """Raised on HTTP 413: the input is estimated to exceed Clairic's context window.
+
+    Each prompt, the input plus the field definitions, must fit in 65,273 tokens.
 
     Cloudflare estimates the input size from its length in characters before tokenizing it.
     """

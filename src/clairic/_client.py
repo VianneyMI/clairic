@@ -209,14 +209,14 @@ class Clairic(_ClientBase):
     ) -> Result[M]:
         """Extract the fields of `model` from `state`.
 
-        Clairic answers every field in a single pass without generating text, usually in under
-        a second. Each field of `model` declares its Clairic type through its answer type, its
+        Each field of `model` declares its Clairic type through its answer type, its
         options through an `Annotated` spec, and its instructions through
         `Field(description=...)`.
 
         Args:
             state: str
-                Text to read, up to Clairic's 65,536-token context window.
+                Text to read. With the field definitions, each prompt must fit in 65,273
+                tokens.
             model: type[M]
                 Extraction model whose fields are answer types.
             reference_date: date | None

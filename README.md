@@ -71,8 +71,7 @@ invoice.total.confidence  # 0.99995
 invoice.contacts.value  # ['Dana Ruiz', 'Priya Shah']
 
 invoice.po_number.value  # None
-invoice.po_number.p_null  # 0.9999994, the probability that the PO number is absent
-invoice.po_number.guess  # 'INV-2291', the best candidate
+invoice.po_number.p_null  # 0.9996, the probability that the PO number is absent
 ```
 
 ### Estimates
@@ -161,16 +160,16 @@ Every answer holds a `value` and the metadata Clairic attaches to it, all typed 
 
 | Answers | Attributes |
 |---|---|
-| Single values (`text`, `number`, `date`, `time`, `datetime`, `duration`) | `value`, `guess`, `confidence`, `p_null` |
+| Single values (`text`, `number`, `date`, `time`, `datetime`, `duration`) | `value`, `confidence`, `p_null`. Dates, times, datetimes and durations also carry `guess` |
 | Text | `span`, end-exclusive offsets into the input (`text[span.start:span.end]`). Text lists carry `spans`. A span is `None` when the value occurs more than once in the input |
 | Number and date lists | `confidences`, one per item |
 | Estimates | `value` (the mean rounded to the `step` grid), `mean`, `median`, `p10`, `p90`. With number bounds, `p_below` and `p_above` hold the probability mass below `min` and above `max` |
 | Forecasts | Per-step lists `value`, `median`, `p10`, `p90`, and `steps` with the full estimate of each step |
 
-`value` turns to `None` when `p_null` exceeds the field's `null_threshold`, 0.5 by default, and
-`guess` keeps the best candidate. On "can be reached at +33 6 12 34 56 78 or at
-firstname.name@gmail.com", Clairic returned the phone number with a confidence of 1.0, and for the
-email a `p_null` of 0.66 with the address in `guess`.
+Text and number answers are generated: Clairic writes the value, or null when the input does not
+determine it, and `confidence` is the probability of what it wrote. Date, time, datetime and
+duration answers are scored: `value` turns to `None` when `p_null` exceeds the field's
+`null_threshold`, 0.5 by default, and `guess` keeps the best candidate.
 
 The p10 to p90 range is an 80% interval. Cloudflare publishes calibration measurements, and
 intervals can come out too narrow on new kinds of data.
@@ -201,7 +200,7 @@ async with AsyncClairic() as clairic:
 | `ClairicConfigurationError` | The account id or token is missing. |
 | `AuthenticationError` | HTTP 401: invalid token or unknown account. |
 | `InvalidRequestError` | HTTP 400 or 422: Cloudflare rejected the request content. |
-| `ContextWindowExceededError` | HTTP 413: the input exceeds the 65,536-token context window. |
+| `ContextWindowExceededError` | HTTP 413: the input and field definitions exceed Clairic's 65,273-token limit. |
 | `APIError` | Any other error response, or answers outside the model's shape. Base class of the API errors. |
 | `APIConnectionError`, `APITimeoutError` | Cloudflare was unreachable, or the timeout expired (30 seconds by default). |
 
@@ -214,10 +213,10 @@ emits `ClairicInvalidAnswerWarning` naming the fields. Turn it into an error wit
 
 ## Cost
 
-Clairic bills input tokens, at $0.10 per million at the time of writing. It packs fields next to
-the input in 8,192-token passes and runs extra passes in parallel when they overflow. Each pass
-reads the whole input, and `result.usage.input_tokens` counts it once per pass. The full invoice
-extraction above took 655 input tokens over 3 passes.
+Cloudflare prices Clairic per input token, at $0.10 per million at the time of writing.
+`result.usage.input_tokens` counts every prompt token, retries included, and `output_tokens` the
+tokens Clairic generates for text, number and list answers. In December 2026 the full invoice
+extraction above took 1,823 input tokens over 9 decode steps (`usage.passes`).
 
 ## Preview status
 
