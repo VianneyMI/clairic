@@ -17,7 +17,7 @@ from clairic import (
     AuthenticationError,
     Clairic,
     ClairicConfigurationError,
-    ClairicTruncationWarning,
+    ClairicInvalidAnswerWarning,
     ContextWindowExceededError,
     DateAnswer,
     Estimate,
@@ -214,17 +214,37 @@ def test_answers_that_do_not_fit_the_model_raise_api_error() -> None:
         _client(Recorder("types_present")).extract("Total $140.39", WholeTotal)
 
 
-def test_truncated_result_emits_a_warning() -> None:
-    """Should warn, pointing at the caller, when Clairic reports a truncated input."""
+class Report(BaseModel):
+    budget: NumberAnswer[float] = Field(description="The budget")
+    due: DateAnswer = Field(description="When the report is due")
+    owner: TextAnswer = Field(description="Who will send the report")
+
+
+def test_invalid_answers_emit_a_warning_naming_them() -> None:
+    """Should warn, pointing at the caller, naming the answers Clairic marks invalid.
+
+    Recorded in truncated_invalid_answers: two source-only fields read "1,200 EUR" and "Friday",
+    which Clairic could not normalize, so it reported truncated: true.
+    """
+    with pytest.warns(
+        ClairicInvalidAnswerWarning, match="2 invalid answers: budget, due"
+    ) as caught:
+        result = _client(Recorder("truncated_invalid_answers")).extract("Meeting notes.", Report)
+
+    assert result.truncated is True
+    assert result.data.budget.value is None
+    assert result.data.owner.value == "Alice"
+    assert caught[0].filename == __file__
+
+
+def test_truncated_result_without_invalid_answers_still_warns() -> None:
+    """Should warn with a generic message when no answer is marked invalid."""
 
     def truncate(body: dict[str, Any]) -> None:
         body["result"]["truncated"] = True
 
-    with pytest.warns(ClairicTruncationWarning) as caught:
-        result = _client(Recorder("invoice", truncate)).extract(INVOICE_STATE, InvoiceExtraction)
-
-    assert result.truncated is True
-    assert caught[0].filename == __file__
+    with pytest.warns(ClairicInvalidAnswerWarning, match="reported truncated: true"):
+        _client(Recorder("invoice", truncate)).extract(INVOICE_STATE, InvoiceExtraction)
 
 
 def test_untruncated_result_emits_no_warning() -> None:
@@ -361,14 +381,10 @@ async def test_async_timeout_raises_api_timeout_error() -> None:
 
 
 @pytest.mark.anyio
-async def test_async_truncated_result_emits_a_warning() -> None:
+async def test_async_invalid_answers_emit_a_warning() -> None:
     """Should warn, pointing at the caller, with the async client."""
-
-    def truncate(body: dict[str, Any]) -> None:
-        body["result"]["truncated"] = True
-
-    async with _async_client(Recorder("invoice", truncate)) as client:
-        with pytest.warns(ClairicTruncationWarning) as caught:
-            await client.extract(INVOICE_STATE, InvoiceExtraction)
+    async with _async_client(Recorder("truncated_invalid_answers")) as client:
+        with pytest.warns(ClairicInvalidAnswerWarning, match="budget, due") as caught:
+            await client.extract("Meeting notes.", Report)
 
     assert caught[0].filename == __file__

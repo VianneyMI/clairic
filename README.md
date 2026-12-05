@@ -205,9 +205,12 @@ async with AsyncClairic() as clairic:
 | `APIError` | Any other error response, or answers outside the model's shape. Base class of the API errors. |
 | `APIConnectionError`, `APITimeoutError` | Cloudflare was unreachable, or the timeout expired (30 seconds by default). |
 
-API errors carry `status_code`, the Cloudflare error `code`, `message` and `request_id`. When
-Clairic reports a truncated input, the client emits `ClairicTruncationWarning` and sets
-`result.truncated`.
+API errors carry `status_code`, the Cloudflare error `code`, `message` and `request_id`.
+
+When a generated answer comes back invalid, for example a value Clairic could not normalize, its
+`value` is `None` and Clairic reports `truncated: true`. The client then sets `result.truncated` and
+emits `ClairicInvalidAnswerWarning` naming the fields. Turn it into an error with
+`warnings.simplefilter("error", ClairicInvalidAnswerWarning)`.
 
 ## Cost
 
@@ -219,9 +222,8 @@ extraction above took 655 input tokens over 3 passes.
 ## Preview status
 
 Clairic is a preview model. Cloudflare provides it as is and may withdraw it at any time. Field
-options can change too, and a weekly CI job compares Cloudflare's published schemas with the ones
-vendored here. The cause of `truncated: true` is under investigation in
-[#15](https://github.com/VianneyMI/clairic/issues/15).
+options and answers can change too, as they did in November 2026, and a weekly CI job compares
+Cloudflare's published schemas with the ones vendored here.
 
 ## Going further
 

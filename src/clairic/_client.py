@@ -6,7 +6,7 @@ import datetime as dt
 import os
 import warnings
 from types import TracebackType
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 
 import httpx
 from pydantic import BaseModel, ValidationError
@@ -20,7 +20,7 @@ from clairic.errors import (
     APITimeoutError,
     AuthenticationError,
     ClairicConfigurationError,
-    ClairicTruncationWarning,
+    ClairicInvalidAnswerWarning,
     ContextWindowExceededError,
     InvalidRequestError,
 )
@@ -99,9 +99,7 @@ class _ClientBase:
             ) from error
         if result.truncated:
             warnings.warn(
-                "Clairic truncated the input: the answers were computed on part of it",
-                ClairicTruncationWarning,
-                stacklevel=3,
+                _invalid_answers_message(result.answers), ClairicInvalidAnswerWarning, stacklevel=3
             )
         return Result[model](
             data=data,
@@ -132,6 +130,22 @@ class _ResultBody(BaseModel):
     truncated: bool
     usage: Usage
     model: str
+
+
+def _invalid_answers_message(answers: dict[str, Any]) -> str:
+    """Name the fields whose raw answer Clairic marks invalid or incomplete."""
+    invalid = [name for name, answer in answers.items() if _is_invalid(answer)]
+    if not invalid:
+        return "Clairic reported truncated: true"
+    noun = "answer" if len(invalid) == 1 else "answers"
+    return f"Clairic returned {len(invalid)} invalid {noun}: {', '.join(invalid)}"
+
+
+def _is_invalid(answer: Any) -> bool:
+    if not isinstance(answer, dict):
+        return False
+    fields = cast("dict[str, Any]", answer)
+    return fields.get("valid") is False or fields.get("complete") is False
 
 
 def _api_error(status_code: int, envelope: _Envelope, request_id: str | None) -> APIError:

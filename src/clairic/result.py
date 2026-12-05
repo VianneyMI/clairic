@@ -69,7 +69,9 @@ class Result(BaseModel, Generic[M]):
         usage: Usage
             Token counts of the request.
         truncated: bool
-            True when Clairic computed the answers on part of the input only.
+            True when some generated answers are invalid or incomplete; their `value` is `None`.
+            Clairic never truncates the input. The client also emits
+            `ClairicInvalidAnswerWarning` naming those fields.
         model: str
             Clairic model that answered.
         request_id: str | None
