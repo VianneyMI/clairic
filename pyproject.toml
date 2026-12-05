@@ -74,7 +74,8 @@ convention = "google"
 include = ["src", "tests", "scripts", "examples"]
 pythonVersion = "3.11"
 typeCheckingMode = "strict"
-extraPaths = ["scripts"]
+venv = ".venv"
+extraPaths = ["src", "scripts"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "src"]
