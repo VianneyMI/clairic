@@ -19,9 +19,11 @@ from clairic import (
     EstimateAnswer,
     Forecast,
     ForecastAnswer,
+    List,
     ListAnswer,
     Number,
     NumberAnswer,
+    Text,
     TextAnswer,
     TimeAnswer,
 )
@@ -133,6 +135,25 @@ def test_text_list_with_repeated_items(clairic: Clairic) -> None:
     assert set(result.data.attendees.value) >= {"Alice", "Bob"}
     assert result.data.attendees.spans is not None
     assert len(result.data.attendees.spans) == len(result.data.attendees.value)
+
+
+class Ticket(BaseModel):
+    ticket: Annotated[
+        TextAnswer, Text(pattern=r"^T-\d+$", min_length=1, max_length=10, knowledge=False)
+    ]
+    amount: Annotated[
+        NumberAnswer[float],
+        Number(unit="USD", decimals=2, minimum=0, maximum=1000, exclusive_minimum=-1),
+    ]
+    flags: Annotated[ListAnswer[str], List(max_items=3, knowledge=False)]
+
+
+def test_text_number_and_list_options_are_accepted(clairic: Clairic) -> None:
+    """Should send every text, number and list option without an InvalidRequestError."""
+    result = clairic.extract("Ticket T-42 opened by Ana. Amount 250.00 USD.", Ticket)
+
+    assert result.data.ticket.value == "T-42"
+    assert result.data.amount.value == pytest.approx(250)
 
 
 def test_invalid_token_raises_authentication_error() -> None:

@@ -22,7 +22,7 @@ from __future__ import annotations
 import dataclasses
 import datetime as dt
 import math
-from typing import Any, ClassVar, Literal, get_args
+from typing import Any, ClassVar, Literal, cast, get_args
 
 from clairic.answers import DurationUnit
 
@@ -74,7 +74,11 @@ class Spec:
             value = getattr(self, field.name)
             if value is None:
                 continue
-            payload[field.name] = value.isoformat() if isinstance(value, dt.date) else value
+            if isinstance(value, dt.date):
+                value = value.isoformat()
+            elif isinstance(value, tuple):
+                value = list(cast("tuple[Any, ...]", value))
+            payload[field.metadata.get("key", field.name)] = value
         return payload
 
 
@@ -124,12 +128,33 @@ def _check_bounds(
 class Text(Spec):
     """Options of a `text` field, answered by `TextAnswer`.
 
-    Clairic accepts no option on text fields besides the instructions, which come from
-    `Field(description=...)`; it rejects `unit` and `null_threshold`. `Text()` stays valid so
-    declarations that attach it keep working.
+    Attributes:
+        nullable: bool | None
+            Whether the answer may be null (Clairic's default). With `False`, Clairic must
+            answer; when the input lacks the value it invents one and still marks it valid,
+            so check `confidence`.
+        knowledge: bool | None
+            Allow answers from prior knowledge that do not appear in the input. Probes in
+            December 2026 saw no effect: answers missing from the input stayed null.
+        enum: tuple[str, ...] | None
+            Allowed values. For a closed set of choices, prefer `EnumAnswer`.
+        pattern: str | None
+            Regular expression the answer must match. When nothing in the input matches,
+            Clairic answers null.
+        min_length: int | None
+            Minimum length of the answer, sent as `minLength`.
+        max_length: int | None
+            Maximum length of the answer, sent as `maxLength`.
     """
 
     field_type: ClassVar[str] = "text"
+
+    nullable: bool | None = None
+    knowledge: bool | None = None
+    enum: tuple[str, ...] | None = None
+    pattern: str | None = None
+    min_length: int | None = dataclasses.field(default=None, metadata={"key": "minLength"})
+    max_length: int | None = dataclasses.field(default=None, metadata={"key": "maxLength"})
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -142,13 +167,41 @@ class Number(Spec):
         unit: str | None
             Unit label, such as `"USD"`.
         decimals: int | None
-            Number of decimals to round to, between 0 and 6.
+            Number of decimals to round to, between 0 and 6. Values are rounded half-up.
+        nullable: bool | None
+            Whether the answer may be null (Clairic's default). With `False`, Clairic must
+            answer; when the input lacks the value it invents one and still marks it valid,
+            so check `confidence`.
+        knowledge: bool | None
+            Allow answers from prior knowledge that do not appear in the input. Probes in
+            December 2026 saw no effect: answers missing from the input stayed null.
+        enum: tuple[float, ...] | None
+            Allowed values.
+        minimum: float | None
+            Smallest allowed value.
+        maximum: float | None
+            Largest allowed value.
+        exclusive_minimum: float | None
+            Value the answer must exceed, sent as `exclusiveMinimum`.
+        exclusive_maximum: float | None
+            Value the answer must stay below, sent as `exclusiveMaximum`.
     """
 
     field_type: ClassVar[str] = "number"
 
     unit: str | None = None
     decimals: int | None = None
+    nullable: bool | None = None
+    knowledge: bool | None = None
+    enum: tuple[float, ...] | None = None
+    minimum: float | None = None
+    maximum: float | None = None
+    exclusive_minimum: float | None = dataclasses.field(
+        default=None, metadata={"key": "exclusiveMinimum"}
+    )
+    exclusive_maximum: float | None = dataclasses.field(
+        default=None, metadata={"key": "exclusiveMaximum"}
+    )
 
     def __post_init__(self) -> None:
         _check_decimals(self.decimals)
@@ -243,13 +296,23 @@ class List(Spec):
         unit: str | None
             Unit label of the items.
         decimals: int | None
-            Number of decimals to round number items to, between 0 and 6.
+            Number of decimals to round number items to, between 0 and 6. Number items only.
+        max_items: int | None
+            Maximum number of items. A longer list comes back with `complete=False`.
+        knowledge: bool | None
+            Allow items from prior knowledge that do not appear in the input. Text and number
+            items only. Probes in December 2026 saw no effect.
+        enum: tuple[str | float, ...] | None
+            Allowed item values.
     """
 
     field_type: ClassVar[str] = "list"
 
     unit: str | None = None
     decimals: int | None = None
+    max_items: int | None = None
+    knowledge: bool | None = None
+    enum: tuple[str | float, ...] | None = None
 
     def __post_init__(self) -> None:
         _check_decimals(self.decimals)

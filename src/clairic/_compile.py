@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import datetime as dt
 import functools
 import re
@@ -76,7 +77,7 @@ def fields_payload(model: type[BaseModel]) -> dict[str, dict[str, Any]]:
         ModelDefinitionError:
             When a field of `model` cannot be sent to Clairic. The message names the field.
     """
-    return {name: dict(spec) for name, spec in _compile(model)}
+    return {name: copy.deepcopy(spec) for name, spec in _compile(model)}
 
 
 def build_data(model: type[M], answers: dict[str, Any]) -> M:
@@ -198,10 +199,20 @@ def _type_options(where: str, origin: type[BaseModel], argument: Any, spec: Spec
 
 
 def _check_list_options(where: str, spec: Spec, items: str) -> None:
-    """Reject list options Clairic applies to number items only (err_text_list_decimals)."""
-    if isinstance(spec, List) and spec.decimals is not None and items != "number":
+    """Reject list options that do not apply to the item type, as the live API does.
+
+    decimals applies to number items (err_text_list_decimals, err_list_date_decimals);
+    knowledge applies to text and number items.
+    """
+    if not isinstance(spec, List):
+        return
+    if spec.decimals is not None and items != "number":
         raise ModelDefinitionError(
             f"{where}: decimals applies to number lists only, not {items} lists"
+        )
+    if spec.knowledge is not None and items not in ("text", "number"):
+        raise ModelDefinitionError(
+            f"{where}: knowledge applies to text and number lists only, not {items} lists"
         )
 
 

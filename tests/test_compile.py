@@ -104,6 +104,46 @@ def test_aliased_answers_are_read_back_into_the_model() -> None:
     assert data.total_usd.value == 10
 
 
+class OptionsAll(BaseModel):
+    ticket: Annotated[
+        TextAnswer,
+        Text(nullable=True, pattern=r"^T-\d+$", min_length=1, max_length=10, knowledge=False),
+    ]
+    amount: Annotated[
+        NumberAnswer[float],
+        Number(
+            unit="USD",
+            decimals=2,
+            nullable=True,
+            knowledge=False,
+            minimum=0,
+            maximum=1000,
+            exclusive_minimum=-1,
+            exclusive_maximum=1001,
+        ),
+    ]
+    flags: Annotated[ListAnswer[str], List(max_items=3, unit="flag", knowledge=False)]
+
+
+def test_text_number_and_list_options_compile_to_the_recorded_request() -> None:
+    """Should compile every text, number and list option as sent in options_all (HTTP 200)."""
+    expected = load("options_all")["request"]
+    assert isinstance(expected, dict)
+
+    assert fields_payload(OptionsAll) == expected["fields"]
+
+
+def test_nested_payload_values_are_copied() -> None:
+    """Should not let a caller mutate a cached list option."""
+
+    class Status(BaseModel):
+        status: Annotated[TextAnswer, Text(enum=("open", "closed"))]
+
+    fields_payload(Status)["status"]["enum"].append("lost")
+
+    assert fields_payload(Status)["status"]["enum"] == ["open", "closed"]
+
+
 def test_payload_is_a_fresh_copy_on_every_call() -> None:
     """Should not let a caller mutate the cached compilation."""
     fields_payload(Invoice)["total"]["decimals"] = 6
@@ -171,6 +211,10 @@ class _DateListDecimals(BaseModel):
     dates: Annotated[ListAnswer[dt.date], List(decimals=2)]
 
 
+class _DateListKnowledge(BaseModel):
+    dates: Annotated[ListAnswer[dt.date], List(knowledge=True)]
+
+
 class _BoolList(BaseModel):
     flags: ListAnswer[bool]
 
@@ -209,6 +253,7 @@ class _BoolNumber(BaseModel):
         (_Empty, "no fields"),
         (_TextListDecimals, "decimals applies to number lists only"),
         (_DateListDecimals, "decimals applies to number lists only"),
+        (_DateListKnowledge, "knowledge applies to text and number lists only"),
         (_BoolList, "parametrize ListAnswer with str, int, float or date"),
         (_DatetimeList, "parametrize ListAnswer with str, int, float or date"),
         (_TimeList, "parametrize ListAnswer with str, int, float or date"),
