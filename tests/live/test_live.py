@@ -126,6 +126,7 @@ class Meeting(BaseModel):
 
 def test_text_list_with_repeated_items(clairic: Clairic) -> None:
     """Should extract a text list whose items occur more than once in the input."""
+
     notes = "Attendees: Alice, Bob and Alice's manager Carol. Alice sends the report, Bob approves."
 
     result = clairic.extract(notes, Meeting)

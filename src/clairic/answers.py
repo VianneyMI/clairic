@@ -101,10 +101,13 @@ class TextAnswer(_SingleValueAnswer):
         value: str | None
             The extracted text, or `None` when the input does not contain it.
         guess: str | None
-            Always `None`: Clairic no longer returns a best candidate for text answers.
+            Always `None`. Until Cloudflare's November 2026 update, Clairic returned the best
+            candidate text here, even when `value` was `None`; it no longer returns one for text
+            answers.
         span: Span | None
             Location of `value` in the input, or `None` when the value occurs more than once in
-            the input or is not printed in it.
+            the input or is not printed in it. Before the November 2026 update, it located
+            `guess`.
     """
 
     type: Literal["text"] = "text"
@@ -125,7 +128,9 @@ class NumberAnswer(_SingleValueAnswer, Generic[N]):
         value: N | None
             The number, or `None` when the input does not determine it.
         guess: N | None
-            Always `None`: Clairic no longer returns a best candidate for number answers.
+            Always `None`. Until Cloudflare's November 2026 update, Clairic returned the best
+            candidate number here, even when `value` was `None`; it no longer returns one for
+            number answers.
     """
 
     type: Literal["number"] = "number"

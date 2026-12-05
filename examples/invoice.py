@@ -65,7 +65,8 @@ def main() -> None:
     print(f"Total:          {data.total.value} USD")
     print(f"PO number:      {po.value} (p_null {po.p_null:.4f})")
     print(f"Days to pay:    {estimate.value} (80% interval {estimate.p10} to {estimate.p90})")
-    print(f"Input tokens:   {result.usage.input_tokens} over {result.usage.passes} decode steps")
+    usage = result.usage
+    print(f"Input tokens:   {usage.input_tokens} over {usage.passes} passes (decode steps)")
     print()
     print(result.values_as(Invoice))
 
