@@ -7,6 +7,7 @@ from recorded import answers, load
 
 from clairic._compile import build_data, fields_payload
 from clairic.answers import (
+    ComputeAnswer,
     DateAnswer,
     DateEstimateAnswer,
     DatetimeAnswer,
@@ -19,7 +20,7 @@ from clairic.answers import (
     TimeAnswer,
 )
 from clairic.errors import ModelDefinitionError
-from clairic.specs import Duration, Estimate, Forecast, List, Number, Text
+from clairic.specs import Compute, Duration, Estimate, Forecast, List, Number, Text
 
 
 class Invoice(BaseModel):
@@ -133,6 +134,34 @@ def test_text_number_and_list_options_compile_to_the_recorded_request() -> None:
     assert fields_payload(OptionsAll) == expected["fields"]
 
 
+class Rent(BaseModel):
+    total_rent: ComputeAnswer[float] = Field(description="Total rent over the lease")
+    total_rent_int: Annotated[ComputeAnswer[int], Compute(unit="EUR")] = Field(
+        description="Total rent over the lease"
+    )
+    deposit: Annotated[ComputeAnswer[float], Compute(decimals=2, null_threshold=0.5)] = Field(
+        description="The deposit"
+    )
+
+
+def test_compute_fields_compile_to_the_recorded_request() -> None:
+    """Should send compute fields, with integer for ComputeAnswer[int] (compute, HTTP 200)."""
+    expected = load("compute")["request"]
+    assert isinstance(expected, dict)
+
+    assert fields_payload(Rent) == expected["fields"]
+
+
+def test_compute_answers_are_typed_with_a_guess() -> None:
+    """Should parse compute answers as typed answers carrying a guess."""
+    rent = build_data(Rent, answers("compute"))
+
+    assert rent.total_rent.value == 21600
+    assert rent.total_rent.guess == 21600
+    assert rent.total_rent_int.value == 21600
+    assert 0 <= rent.deposit.confidence <= 1
+
+
 def test_nested_payload_values_are_copied() -> None:
     """Should not let a caller mutate a cached list option."""
 
@@ -231,6 +260,10 @@ class _BytesList(BaseModel):
     blobs: ListAnswer[bytes]  # pyright: ignore[reportInvalidTypeArguments]
 
 
+class _NumberSpecOnCompute(BaseModel):
+    total: Annotated[ComputeAnswer[float], Number(decimals=2)]
+
+
 class _BoolNumber(BaseModel):
     flag: NumberAnswer[bool]
 
@@ -258,6 +291,7 @@ class _BoolNumber(BaseModel):
         (_DatetimeList, "parametrize ListAnswer with str, int, float or date"),
         (_TimeList, "parametrize ListAnswer with str, int, float or date"),
         (_BytesList, "parametrize ListAnswer with str, int, float or date"),
+        (_NumberSpecOnCompute, "use Compute"),
         (_BoolNumber, "parametrize NumberAnswer with int or float"),
     ],
 )

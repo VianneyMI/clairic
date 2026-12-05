@@ -11,6 +11,7 @@ from clairic._client import AsyncClairic, Clairic
 from clairic._version import __version__
 from clairic.answers import (
     Answer,
+    ComputeAnswer,
     DateAnswer,
     DateEstimateAnswer,
     DatetimeAnswer,
@@ -41,6 +42,7 @@ from clairic.errors import (
 )
 from clairic.result import Result, Usage
 from clairic.specs import (
+    Compute,
     Date,
     Datetime,
     Duration,
@@ -66,6 +68,8 @@ __all__ = [
     "ClairicConfigurationError",
     "ClairicError",
     "ClairicInvalidAnswerWarning",
+    "Compute",
+    "ComputeAnswer",
     "ContextWindowExceededError",
     "Date",
     "DateAnswer",

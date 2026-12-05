@@ -27,6 +27,7 @@ from typing import Any, ClassVar, Literal, cast, get_args
 from clairic.answers import DurationUnit
 
 __all__ = [
+    "Compute",
     "Date",
     "Datetime",
     "Duration",
@@ -205,6 +206,33 @@ class Number(Spec):
 
     def __post_init__(self) -> None:
         _check_decimals(self.decimals)
+
+
+@dataclasses.dataclass(frozen=True, kw_only=True)
+class Compute(Spec):
+    """Options of a `compute` field, answered by `ComputeAnswer`.
+
+    Whole numbers are requested by annotating `ComputeAnswer[int]`. Compute answers may always be
+    null, so there is no `nullable` option.
+
+    Attributes:
+        unit: str | None
+            Unit label of the result, such as `"EUR"`.
+        decimals: int | None
+            Number of decimals to round to, between 0 and 6. Values are rounded half-up.
+        null_threshold: float | None
+            Probability of absence above which the value is `None`, in (0, 1]. Defaults to 0.5.
+    """
+
+    field_type: ClassVar[str] = "compute"
+
+    unit: str | None = None
+    decimals: int | None = None
+    null_threshold: float | None = None
+
+    def __post_init__(self) -> None:
+        _check_decimals(self.decimals)
+        _check_null_threshold(self.null_threshold)
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)

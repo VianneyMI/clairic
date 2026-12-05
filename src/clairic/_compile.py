@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from pydantic.fields import FieldInfo
 
 from clairic.answers import (
+    ComputeAnswer,
     DateAnswer,
     DateEstimateAnswer,
     DatetimeAnswer,
@@ -26,6 +27,7 @@ from clairic.answers import (
 )
 from clairic.errors import ModelDefinitionError
 from clairic.specs import (
+    Compute,
     Date,
     Datetime,
     Duration,
@@ -55,6 +57,7 @@ class _AnswerKind:
 _KINDS: dict[type[BaseModel], _AnswerKind] = {
     TextAnswer: _AnswerKind(Text),
     NumberAnswer: _AnswerKind(Number),
+    ComputeAnswer: _AnswerKind(Compute),
     DateAnswer: _AnswerKind(Date),
     TimeAnswer: _AnswerKind(Time),
     DatetimeAnswer: _AnswerKind(Datetime),
@@ -64,7 +67,7 @@ _KINDS: dict[type[BaseModel], _AnswerKind] = {
     DateEstimateAnswer: _AnswerKind(Estimate, spec_required=True),
     ForecastAnswer: _AnswerKind(Forecast, spec_required=True),
 }
-_GENERIC = (NumberAnswer, DurationAnswer, ListAnswer, EstimateAnswer)
+_GENERIC = (NumberAnswer, ComputeAnswer, DurationAnswer, ListAnswer, EstimateAnswer)
 _SUPPORTED = ", ".join(
     f"{answer.__name__}[...]" if answer in _GENERIC else answer.__name__ for answer in _KINDS
 )
@@ -146,6 +149,7 @@ def _answer_class(where: str, annotation: Any) -> tuple[type[BaseModel], Any]:
 
 
 _NUMBERS = (int, float)
+_NUMERIC = (NumberAnswer, ComputeAnswer, DurationAnswer, EstimateAnswer)
 _LIST_ITEMS: dict[Any, str] = {str: "text", int: "number", float: "number", dt.date: "date"}
 
 
@@ -155,7 +159,7 @@ def _check_argument(where: str, origin: type[BaseModel], argument: Any) -> None:
     Pydantic does not check a generic's type argument against the TypeVar's constraints or bound,
     and pyright maps `bool` to `int` for constrained TypeVars, so the compiler checks it.
     """
-    if origin in (NumberAnswer, DurationAnswer, EstimateAnswer) and argument not in _NUMBERS:
+    if origin in _NUMERIC and argument not in _NUMBERS:
         raise ModelDefinitionError(
             f"{where}: parametrize {origin.__name__} with int or float, got {argument!r}"
         )
@@ -187,7 +191,7 @@ def _spec(where: str, info: FieldInfo, kind: _AnswerKind) -> Spec:
 
 def _type_options(where: str, origin: type[BaseModel], argument: Any, spec: Spec) -> dict[str, Any]:
     """Return the options implied by the answer type: `integer` and list `items`."""
-    if origin in (NumberAnswer, DurationAnswer):
+    if origin in (NumberAnswer, ComputeAnswer, DurationAnswer):
         return {"integer": True} if argument is int else {}
     if origin is ListAnswer:
         items = _LIST_ITEMS[argument]

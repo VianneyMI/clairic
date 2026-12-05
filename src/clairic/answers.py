@@ -24,6 +24,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict
 
 __all__ = [
     "Answer",
+    "ComputeAnswer",
     "DateAnswer",
     "DateEstimateAnswer",
     "DatetimeAnswer",
@@ -196,6 +197,26 @@ class NumberAnswer(_GeneratedValueAnswer, Generic[N]):
 
     type: Literal["number"] = "number"
     value: N | None
+
+
+class ComputeAnswer(TypedAnswer, Generic[N]):
+    """Answer to a `compute` field: a number Clairic derives from the input, such as a total.
+
+    Parametrize with `int` for whole numbers (`ComputeAnswer[int]` sends `integer: true`) or with
+    `float`. Clairic scores the result instead of writing it, so the answer carries a `guess`.
+    Probes in December 2026 got a simple invoice total wrong with a confidence of 0.45: read
+    `confidence`, or extract the operands and compute in code when it matters.
+
+    Attributes:
+        value: N | None
+            The computed number, or `None` when the input does not determine it.
+        guess: N | None
+            The best candidate result, reported even when `value` is `None`.
+    """
+
+    type: Literal["compute"] = "compute"
+    value: N | None
+    guess: N | None = None
 
 
 class DateAnswer(TypedAnswer):

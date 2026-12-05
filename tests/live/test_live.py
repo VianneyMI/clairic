@@ -10,6 +10,7 @@ from clairic import (
     AsyncClairic,
     AuthenticationError,
     Clairic,
+    ComputeAnswer,
     DateAnswer,
     DateEstimateAnswer,
     DatetimeAnswer,
@@ -154,6 +155,18 @@ def test_text_number_and_list_options_are_accepted(clairic: Clairic) -> None:
 
     assert result.data.ticket.value == "T-42"
     assert result.data.amount.value == pytest.approx(250)
+
+
+class Lease(BaseModel):
+    total: ComputeAnswer[int] = Field(description="Total rent over the lease")
+
+
+def test_compute_field(clairic: Clairic) -> None:
+    """Should answer a compute field with a typed answer."""
+    result = clairic.extract("Rent is 1,200 EUR per month. The lease runs 18 months.", Lease)
+
+    assert result.data.total.guess is not None
+    assert 0 <= result.data.total.confidence <= 1
 
 
 def test_invalid_token_raises_authentication_error() -> None:

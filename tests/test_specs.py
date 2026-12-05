@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from clairic.specs import (
+    Compute,
     Date,
     Datetime,
     Duration,
@@ -42,6 +43,7 @@ ACCEPTED_KEYS = {
         "exclusiveMinimum",
         "exclusiveMaximum",
     },
+    "compute": {"unit", "integer", "decimals", "null_threshold"},
     "date": {"null_threshold"},
     "time": {"null_threshold"},
     "datetime": {"null_threshold"},
@@ -64,6 +66,7 @@ FULLY_SET: list[Spec] = [
         exclusive_minimum=-1,
         exclusive_maximum=11,
     ),
+    Compute(unit="EUR", decimals=2, null_threshold=0.9),
     Date(null_threshold=0.9),
     Time(null_threshold=0.9),
     Datetime(null_threshold=0.9),
@@ -137,6 +140,14 @@ def test_decimals_outside_zero_six_are_rejected(decimals: int) -> None:
     """Should reject decimals outside 0 to 6 (err_decimals_7)."""
     with pytest.raises(ValueError, match="decimals"):
         Number(decimals=decimals)
+    with pytest.raises(ValueError, match="decimals"):
+        Compute(decimals=decimals)
+
+
+def test_compute_null_threshold_outside_zero_one_is_rejected() -> None:
+    """Should check a compute field's null_threshold like the other typed fields."""
+    with pytest.raises(ValueError, match="null_threshold"):
+        Compute(null_threshold=0)
 
 
 @pytest.mark.parametrize("horizon", [0, 65])

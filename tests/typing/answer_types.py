@@ -12,6 +12,7 @@ from pydantic import BaseModel
 
 from clairic import AsyncClairic, Clairic
 from clairic.answers import (
+    ComputeAnswer,
     DateEstimateAnswer,
     DurationAnswer,
     EstimateAnswer,
@@ -30,6 +31,7 @@ class Extraction(BaseModel):
     total: NumberAnswer[float]
     items: NumberAnswer[int]
     wait: DurationAnswer[int]
+    rent: ComputeAnswer[float]
     contacts: ListAnswer[str]
     dates: ListAnswer[dt.date]
     days_to_pay: Annotated[EstimateAnswer[int], Estimate(min=0, max=120, step=1)]
@@ -42,6 +44,7 @@ def check(data: Extraction) -> None:
     assert_type(data.invoice_number.span, Span | None)
     assert_type(data.total.value, float | None)
     assert_type(data.wait.guess, int | None)
+    assert_type(data.rent.guess, float | None)
     assert_type(data.invoice_number.valid, bool)
     assert_type(data.invoice_number.raw, str)
     assert_type(data.invoice_number.failure_reason, str | None)
@@ -61,6 +64,7 @@ def check(data: Extraction) -> None:
     _ = data.invoice_number.guess  # pyright: ignore
     _ = data.items.guess  # pyright: ignore
     _ = data.wait.valid  # pyright: ignore
+    _ = data.rent.raw  # pyright: ignore
     _ = data.days_to_pay.confidence  # pyright: ignore
     _ = data.sale.p_below  # pyright: ignore
     _ = data.invoice_numbr  # pyright: ignore
