@@ -1,7 +1,7 @@
 """Spec payloads and constructor rules.
 
-Every rejected value below was rejected by the live API on 2026-10-25; the recorded response is
-named in each test (tests/fixtures/responses/err_*.json).
+Every rejected value below was rejected by the live API; the recorded response is named in each
+test (tests/fixtures/responses/err_*.json).
 """
 
 import datetime as dt
@@ -22,14 +22,16 @@ from clairic.specs import (
     Time,
 )
 
-# Keys the live API accepts per field type, besides `type` and `instructions`, as listed in its
-# error messages (err_unknown_field_key and the keys_* probes).
+# Keys the live API accepts per field type, besides `type` and `instructions`, limited to the
+# options the specs can send. Source: the field option descriptions of the published input schema
+# (tests/fixtures/schemas/schema-input.json, 2026-11-24). Text rejects unit (err_text_unit) and
+# null_threshold (err_text_null_threshold).
 ACCEPTED_KEYS = {
-    "text": {"unit", "null_threshold"},
-    "number": {"unit", "null_threshold", "integer", "decimals"},
-    "date": {"unit", "null_threshold"},
-    "time": {"unit", "null_threshold"},
-    "datetime": {"unit", "null_threshold"},
+    "text": set[str](),
+    "number": {"unit", "integer", "decimals"},
+    "date": {"null_threshold"},
+    "time": {"null_threshold"},
+    "datetime": {"null_threshold"},
     "duration": {"unit", "null_threshold", "integer", "decimals"},
     "list": {"unit", "items", "integer", "decimals"},
     "estimate": {"unit", "min", "max", "scale", "step"},
@@ -37,8 +39,8 @@ ACCEPTED_KEYS = {
 }
 
 FULLY_SET: list[Spec] = [
-    Text(unit="ref", null_threshold=0.9),
-    Number(unit="USD", null_threshold=0.9, decimals=2),
+    Text(),
+    Number(unit="USD", decimals=2),
     Date(null_threshold=0.9),
     Time(null_threshold=0.9),
     Datetime(null_threshold=0.9),
@@ -76,8 +78,9 @@ def test_date_bounds_are_sent_as_iso_dates() -> None:
 @pytest.mark.parametrize("null_threshold", [0, -0.1, 1.5])
 def test_null_threshold_outside_zero_one_is_rejected(null_threshold: float) -> None:
     """Should reject a null_threshold outside (0, 1] (err_null_threshold_zero)."""
+
     with pytest.raises(ValueError, match="null_threshold"):
-        Text(null_threshold=null_threshold)
+        Date(null_threshold=null_threshold)
 
 
 @pytest.mark.parametrize("decimals", [-1, 7])

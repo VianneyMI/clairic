@@ -122,12 +122,14 @@ def test_result_with_aliases_round_trips_through_json() -> None:
     assert restored == result
 
 
-def test_usage_counts_the_state_once_per_pass() -> None:
-    """Should report billed input tokens covering every pass (recorded 9k-token state)."""
-    response = load("trunc_10k")["response"]
+def test_usage_reports_decode_steps_and_generated_tokens() -> None:
+    """Should read the usage of a current response, where generated answers produce tokens."""
+
+    response = load("list_repeated_items")["response"]
     assert isinstance(response, dict)
 
     usage = Usage.model_validate(response["result"]["usage"])
 
-    assert usage.passes == 2
-    assert usage.input_tokens == 2 * usage.state_tokens + usage.schema_tokens
+    assert usage.passes >= 1
+    assert usage.output_tokens > 0
+    assert usage.input_tokens >= usage.state_tokens + usage.schema_tokens

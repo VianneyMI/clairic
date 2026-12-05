@@ -4,7 +4,7 @@ import warnings
 from collections.abc import Callable
 from typing import Annotated, Any
 
-import httpx
+import httpx2
 import pytest
 from pydantic import BaseModel, Field
 from recorded import load
@@ -17,7 +17,7 @@ from clairic import (
     AuthenticationError,
     Clairic,
     ClairicConfigurationError,
-    ClairicTruncationWarning,
+    ClairicInvalidAnswerWarning,
     ContextWindowExceededError,
     DateAnswer,
     Estimate,
@@ -48,7 +48,7 @@ class InvoiceExtraction(BaseModel):
     )
 
 
-Handler = Callable[[httpx.Request], httpx.Response]
+Handler = Callable[[httpx2.Request], httpx2.Response]
 
 
 class Recorder:
@@ -62,19 +62,19 @@ class Recorder:
         if edit is not None:
             assert isinstance(self.body, dict)
             edit(self.body)
-        self.requests: list[httpx.Request] = []
+        self.requests: list[httpx2.Request] = []
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
         content = self.body if isinstance(self.body, str) else json.dumps(self.body)
-        return httpx.Response(self.status, headers=self.headers, content=content)
+        return httpx2.Response(self.status, headers=self.headers, content=content)
 
 
 def _client(handler: Handler) -> Clairic:
     return Clairic(
         account_id=ACCOUNT_ID,
         api_token=TOKEN,
-        http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+        http_client=httpx2.Client(transport=httpx2.MockTransport(handler)),
     )
 
 
@@ -82,7 +82,7 @@ def _async_client(handler: Handler) -> AsyncClairic:
     return AsyncClairic(
         account_id=ACCOUNT_ID,
         api_token=TOKEN,
-        http_client=httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+        http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(handler)),
     )
 
 
@@ -121,6 +121,20 @@ def test_extract_returns_typed_answers_and_metadata() -> None:
     assert result.truncated is False
     assert result.model == "clairic"
     assert result.request_id == "21d0233d-a285-4f04-969e-1f63c84d097d"
+
+
+def test_extract_accepts_list_items_without_a_span() -> None:
+    """Should return a text list whose repeated items have no span instead of failing."""
+
+    recorder = Recorder("list_repeated_items")
+
+    class Attendees(BaseModel):
+        attendees: TextListAnswer = Field(description="Everyone who attended")
+
+    result = _client(recorder).extract("Meeting notes.", Attendees)
+
+    assert result.data.attendees.value == ["Alice", "Bob", "Carol"]
+    assert result.data.attendees.spans[0] is None
 
 
 def test_datetime_reference_date_is_sent_as_a_date() -> None:
@@ -169,8 +183,8 @@ def test_error_responses_raise_typed_errors(
 def test_unknown_error_status_raises_api_error() -> None:
     """Should raise the base APIError for statuses without a dedicated exception."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(
             503, json={"success": False, "errors": [{"code": 7000, "message": "Unavailable"}]}
         )
 
@@ -184,8 +198,8 @@ def test_unknown_error_status_raises_api_error() -> None:
 def test_non_json_response_raises_api_error() -> None:
     """Should raise APIError carrying the body when the response is not JSON."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(502, text="<html>Bad gateway</html>")
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(502, text="<html>Bad gateway</html>")
 
     with pytest.raises(APIError, match="Bad gateway"):
         _client(handler).extract(INVOICE_STATE, InvoiceExtraction)
@@ -201,17 +215,38 @@ def test_answers_that_do_not_fit_the_model_raise_api_error() -> None:
         _client(Recorder("types_present")).extract("Total $140.39", WholeTotal)
 
 
-def test_truncated_result_emits_a_warning() -> None:
-    """Should warn, pointing at the caller, when Clairic reports a truncated input."""
+class Report(BaseModel):
+    budget: NumberAnswer[float] = Field(description="The budget")
+    due: DateAnswer = Field(description="When the report is due")
+    owner: TextAnswer = Field(description="Who will send the report")
+
+
+def test_invalid_answers_emit_a_warning_naming_them() -> None:
+    """Should warn, pointing at the caller, naming the answers Clairic marks invalid.
+
+    Recorded in truncated_invalid_answers: two source-only fields read "1,200 EUR" and "Friday",
+    which Clairic could not normalize, so it reported truncated: true.
+    """
+
+    with pytest.warns(
+        ClairicInvalidAnswerWarning, match="2 invalid answers: budget, due"
+    ) as caught:
+        result = _client(Recorder("truncated_invalid_answers")).extract("Meeting notes.", Report)
+
+    assert result.truncated is True
+    assert result.data.budget.value is None
+    assert result.data.owner.value == "Alice"
+    assert caught[0].filename == __file__
+
+
+def test_truncated_result_without_invalid_answers_still_warns() -> None:
+    """Should warn with a generic message when no answer is marked invalid."""
 
     def truncate(body: dict[str, Any]) -> None:
         body["result"]["truncated"] = True
 
-    with pytest.warns(ClairicTruncationWarning) as caught:
-        result = _client(Recorder("invoice", truncate)).extract(INVOICE_STATE, InvoiceExtraction)
-
-    assert result.truncated is True
-    assert caught[0].filename == __file__
+    with pytest.warns(ClairicInvalidAnswerWarning, match="reported truncated: true"):
+        _client(Recorder("invoice", truncate)).extract(INVOICE_STATE, InvoiceExtraction)
 
 
 def test_untruncated_result_emits_no_warning() -> None:
@@ -224,8 +259,8 @@ def test_untruncated_result_emits_no_warning() -> None:
 def test_timeout_raises_api_timeout_error() -> None:
     """Should raise APITimeoutError when Cloudflare does not answer in time."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        raise httpx.ReadTimeout("timed out", request=request)
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ReadTimeout("timed out", request=request)
 
     with pytest.raises(APITimeoutError):
         _client(handler).extract(INVOICE_STATE, InvoiceExtraction)
@@ -234,8 +269,8 @@ def test_timeout_raises_api_timeout_error() -> None:
 def test_connection_failure_raises_api_connection_error() -> None:
     """Should raise APIConnectionError when Cloudflare cannot be reached."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        raise httpx.ConnectError("refused", request=request)
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ConnectError("refused", request=request)
 
     with pytest.raises(APIConnectionError):
         _client(handler).extract(INVOICE_STATE, InvoiceExtraction)
@@ -266,11 +301,12 @@ def test_empty_state_fails_before_any_request() -> None:
 
 def test_credentials_fall_back_to_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     """Should read the account id and token from the Cloudflare environment variables."""
+
     monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", ACCOUNT_ID)
     monkeypatch.setenv("CLOUDFLARE_API_TOKEN", TOKEN)
     recorder = Recorder("invoice")
 
-    Clairic(http_client=httpx.Client(transport=httpx.MockTransport(recorder))).extract(
+    Clairic(http_client=httpx2.Client(transport=httpx2.MockTransport(recorder))).extract(
         INVOICE_STATE, InvoiceExtraction
     )
 
@@ -301,9 +337,10 @@ def test_repr_does_not_reveal_the_token() -> None:
 
 def test_context_manager_closes_an_owned_http_client() -> None:
     """Should close the HTTP client it created, and leave a passed-in one open."""
+
     with Clairic(account_id=ACCOUNT_ID, api_token=TOKEN) as owned:
         pass
-    passed_in = httpx.Client()
+    passed_in = httpx2.Client()
     with Clairic(account_id=ACCOUNT_ID, api_token=TOKEN, http_client=passed_in):
         pass
 
@@ -339,8 +376,8 @@ async def test_async_error_responses_raise_typed_errors() -> None:
 async def test_async_timeout_raises_api_timeout_error() -> None:
     """Should raise APITimeoutError with the async client."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        raise httpx.ReadTimeout("timed out", request=request)
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ReadTimeout("timed out", request=request)
 
     async with _async_client(handler) as client:
         with pytest.raises(APITimeoutError):
@@ -348,14 +385,11 @@ async def test_async_timeout_raises_api_timeout_error() -> None:
 
 
 @pytest.mark.anyio
-async def test_async_truncated_result_emits_a_warning() -> None:
+async def test_async_invalid_answers_emit_a_warning() -> None:
     """Should warn, pointing at the caller, with the async client."""
 
-    def truncate(body: dict[str, Any]) -> None:
-        body["result"]["truncated"] = True
-
-    async with _async_client(Recorder("invoice", truncate)) as client:
-        with pytest.warns(ClairicTruncationWarning) as caught:
-            await client.extract(INVOICE_STATE, InvoiceExtraction)
+    async with _async_client(Recorder("truncated_invalid_answers")) as client:
+        with pytest.warns(ClairicInvalidAnswerWarning, match="budget, due") as caught:
+            await client.extract("Meeting notes.", Report)
 
     assert caught[0].filename == __file__

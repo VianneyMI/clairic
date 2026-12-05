@@ -6,10 +6,9 @@ the line is a type error.
 # pyright: reportUnnecessaryTypeIgnoreComment=true
 
 import datetime as dt
-from typing import Annotated
+from typing import Annotated, assert_type
 
 from pydantic import BaseModel
-from typing_extensions import assert_type
 
 from clairic import AsyncClairic, Clairic
 from clairic.answers import (
@@ -45,7 +44,7 @@ def check(data: Extraction) -> None:
     assert_type(data.total.value, float | None)
     assert_type(data.items.guess, int | None)
     assert_type(data.wait.value, int | None)
-    assert_type(data.contacts.spans, list[Span])
+    assert_type(data.contacts.spans, list[Span | None])
     assert_type(data.dates.value, list[dt.date])
     assert_type(data.dates.confidences, list[float])
     assert_type(data.days_to_pay.p90, int)

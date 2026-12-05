@@ -9,7 +9,7 @@ __all__ = [
     "AuthenticationError",
     "ClairicConfigurationError",
     "ClairicError",
-    "ClairicTruncationWarning",
+    "ClairicInvalidAnswerWarning",
     "ContextWindowExceededError",
     "InvalidRequestError",
     "ModelDefinitionError",
@@ -78,7 +78,9 @@ class InvalidRequestError(APIError):
 
 
 class ContextWindowExceededError(APIError):
-    """Raised on HTTP 413: the input is estimated to exceed Clairic's 65,536-token context window.
+    """Raised on HTTP 413: the input is estimated to exceed Clairic's context window.
+
+    Each prompt, the input plus the field definitions, must fit in 65,273 tokens.
 
     Cloudflare estimates the input size from its length in characters before tokenizing it.
     """
@@ -92,8 +94,13 @@ class APITimeoutError(APIConnectionError):
     """Raised when the Cloudflare API does not answer within the client timeout."""
 
 
-class ClairicTruncationWarning(UserWarning):
-    """Emitted when Clairic reports `truncated: true`: answers were computed on part of the input.
+class ClairicInvalidAnswerWarning(UserWarning):
+    """Emitted when Clairic reports `truncated: true`: some generated answers are invalid.
 
-    Turn it into an error with `warnings.simplefilter("error", ClairicTruncationWarning)`.
+    Clairic sets the flag when a generated answer or list is invalid or incomplete, for example a
+    `source_only` value it could not normalize; the input itself is never truncated. The message
+    names the fields whose raw answer reports `valid: false` or `complete: false`. Their `value`
+    is `None`.
+
+    Turn it into an error with `warnings.simplefilter("error", ClairicInvalidAnswerWarning)`.
     """

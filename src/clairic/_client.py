@@ -6,11 +6,10 @@ import datetime as dt
 import os
 import warnings
 from types import TracebackType
-from typing import Any, TypeVar
+from typing import Any, Self, TypeVar, cast
 
-import httpx
+import httpx2
 from pydantic import BaseModel, ValidationError
-from typing_extensions import Self
 
 from clairic._compile import build_data, fields_payload
 from clairic._version import __version__
@@ -20,7 +19,7 @@ from clairic.errors import (
     APITimeoutError,
     AuthenticationError,
     ClairicConfigurationError,
-    ClairicTruncationWarning,
+    ClairicInvalidAnswerWarning,
     ContextWindowExceededError,
     InvalidRequestError,
 )
@@ -74,7 +73,7 @@ class _ClientBase:
         return body
 
     @staticmethod
-    def _parse(response: httpx.Response, model: type[M]) -> Result[M]:
+    def _parse(response: httpx2.Response, model: type[M]) -> Result[M]:
         status_code = response.status_code
         request_id = response.headers.get("cf-ai-req-id")
         try:
@@ -99,9 +98,7 @@ class _ClientBase:
             ) from error
         if result.truncated:
             warnings.warn(
-                "Clairic truncated the input: the answers were computed on part of it",
-                ClairicTruncationWarning,
-                stacklevel=3,
+                _invalid_answers_message(result.answers), ClairicInvalidAnswerWarning, stacklevel=3
             )
         return Result[model](
             data=data,
@@ -132,6 +129,22 @@ class _ResultBody(BaseModel):
     truncated: bool
     usage: Usage
     model: str
+
+
+def _invalid_answers_message(answers: dict[str, Any]) -> str:
+    """Name the fields whose raw answer Clairic marks invalid or incomplete."""
+    invalid = [name for name, answer in answers.items() if _is_invalid(answer)]
+    if not invalid:
+        return "Clairic reported truncated: true"
+    noun = "answer" if len(invalid) == 1 else "answers"
+    return f"Clairic returned {len(invalid)} invalid {noun}: {', '.join(invalid)}"
+
+
+def _is_invalid(answer: Any) -> bool:
+    if not isinstance(answer, dict):
+        return False
+    fields = cast("dict[str, Any]", answer)
+    return fields.get("valid") is False or fields.get("complete") is False
 
 
 def _api_error(status_code: int, envelope: _Envelope, request_id: str | None) -> APIError:
@@ -166,9 +179,9 @@ class Clairic(_ClientBase):
             Cloudflare API token.
         base_url: str
             Cloudflare API root, to route requests through a proxy.
-        timeout: float | httpx.Timeout
+        timeout: float | httpx2.Timeout
             Seconds to wait for a response. Ignored when `http_client` is given.
-        http_client: httpx.Client | None
+        http_client: httpx2.Client | None
             HTTP client to send requests with, for custom transports or proxies. The caller
             closes it.
 
@@ -183,26 +196,26 @@ class Clairic(_ClientBase):
         account_id: str | None = None,
         api_token: str | None = None,
         base_url: str = DEFAULT_BASE_URL,
-        timeout: float | httpx.Timeout = DEFAULT_TIMEOUT,
-        http_client: httpx.Client | None = None,
+        timeout: float | httpx2.Timeout = DEFAULT_TIMEOUT,
+        http_client: httpx2.Client | None = None,
     ) -> None:
         super().__init__(account_id=account_id, api_token=api_token, base_url=base_url)
         self._owns_http_client = http_client is None
-        self._http_client = http_client or httpx.Client(timeout=timeout)
+        self._http_client = http_client or httpx2.Client(timeout=timeout)
 
     def extract(
         self, state: str, model: type[M], *, reference_date: dt.date | None = None
     ) -> Result[M]:
         """Extract the fields of `model` from `state`.
 
-        Clairic answers every field in a single pass without generating text, usually in under
-        a second. Each field of `model` declares its Clairic type through its answer type, its
+        Each field of `model` declares its Clairic type through its answer type, its
         options through an `Annotated` spec, and its instructions through
         `Field(description=...)`.
 
         Args:
             state: str
-                Text to read, up to Clairic's 65,536-token context window.
+                Text to read. With the field definitions, each prompt must fit in 65,273
+                tokens.
             model: type[M]
                 Extraction model whose fields are answer types.
             reference_date: date | None
@@ -229,9 +242,9 @@ class Clairic(_ClientBase):
         body = self._body(state, model, reference_date)
         try:
             response = self._http_client.post(self._url, json=body, headers=self._headers())
-        except httpx.TimeoutException as error:
+        except httpx2.TimeoutException as error:
             raise APITimeoutError(f"Clairic did not answer in time: {error}") from error
-        except httpx.TransportError as error:
+        except httpx2.TransportError as error:
             raise APIConnectionError(f"Could not reach Cloudflare: {error}") from error
         return self._parse(response, model)
 
@@ -269,9 +282,9 @@ class AsyncClairic(_ClientBase):
             Cloudflare API token.
         base_url: str
             Cloudflare API root, to route requests through a proxy.
-        timeout: float | httpx.Timeout
+        timeout: float | httpx2.Timeout
             Seconds to wait for a response. Ignored when `http_client` is given.
-        http_client: httpx.AsyncClient | None
+        http_client: httpx2.AsyncClient | None
             HTTP client to send requests with. The caller closes it.
 
     Raises:
@@ -285,12 +298,12 @@ class AsyncClairic(_ClientBase):
         account_id: str | None = None,
         api_token: str | None = None,
         base_url: str = DEFAULT_BASE_URL,
-        timeout: float | httpx.Timeout = DEFAULT_TIMEOUT,
-        http_client: httpx.AsyncClient | None = None,
+        timeout: float | httpx2.Timeout = DEFAULT_TIMEOUT,
+        http_client: httpx2.AsyncClient | None = None,
     ) -> None:
         super().__init__(account_id=account_id, api_token=api_token, base_url=base_url)
         self._owns_http_client = http_client is None
-        self._http_client = http_client or httpx.AsyncClient(timeout=timeout)
+        self._http_client = http_client or httpx2.AsyncClient(timeout=timeout)
 
     async def extract(
         self, state: str, model: type[M], *, reference_date: dt.date | None = None
@@ -299,9 +312,9 @@ class AsyncClairic(_ClientBase):
         body = self._body(state, model, reference_date)
         try:
             response = await self._http_client.post(self._url, json=body, headers=self._headers())
-        except httpx.TimeoutException as error:
+        except httpx2.TimeoutException as error:
             raise APITimeoutError(f"Clairic did not answer in time: {error}") from error
-        except httpx.TransportError as error:
+        except httpx2.TransportError as error:
             raise APIConnectionError(f"Could not reach Cloudflare: {error}") from error
         return self._parse(response, model)
 

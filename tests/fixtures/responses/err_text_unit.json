@@ -1,0 +1,29 @@
+{
+  "status": 422,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "6e0c8b70-4d6d-439d-a1b6-70e7a686941e",
+    "CF-RAY": "a651d8b32d8c04a6-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "Paid 12 EUR.",
+    "fields": {
+      "f": {
+        "type": "text",
+        "unit": "EUR"
+      }
+    }
+  },
+  "response": {
+    "errors": [
+      {
+        "message": "AiError: AiError: field f: unknown options ['unit'] (6e0c8b70-4d6d-439d-a1b6-70e7a686941e)",
+        "code": 3030
+      }
+    ],
+    "success": false,
+    "result": {},
+    "messages": []
+  }
+}
