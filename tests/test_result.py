@@ -10,9 +10,9 @@ from clairic.answers import (
     DateAnswer,
     EstimateAnswer,
     ForecastAnswer,
+    ListAnswer,
     NumberAnswer,
     TextAnswer,
-    TextListAnswer,
 )
 from clairic.result import Result, Usage
 from clairic.specs import Estimate, Forecast
@@ -22,7 +22,7 @@ class InvoiceExtraction(BaseModel):
     invoice_number: TextAnswer
     due_date: DateAnswer
     total: NumberAnswer[float]
-    contacts: TextListAnswer
+    contacts: ListAnswer[str]
     po_number: TextAnswer
     days_to_pay: Annotated[EstimateAnswer[int], Estimate(min=0, max=120, step=1)]
 

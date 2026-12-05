@@ -18,9 +18,9 @@ Source: https://developers.cloudflare.com/workers-ai/concepts/extraction-models/
 from __future__ import annotations
 
 import datetime as dt
-from typing import Generic, Literal, NamedTuple, TypeVar
+from typing import Annotated, Any, Generic, Literal, NamedTuple, TypeVar
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, BeforeValidator, ConfigDict
 
 __all__ = [
     "Answer",
@@ -37,7 +37,6 @@ __all__ = [
     "NumberAnswer",
     "Span",
     "TextAnswer",
-    "TextListAnswer",
     "TimeAnswer",
     "TypedAnswer",
 ]
@@ -45,8 +44,8 @@ __all__ = [
 N = TypeVar("N", int, float)
 """Numeric value type of an answer: `int` sends `integer: true` to Clairic."""
 
-V = TypeVar("V", int, float, dt.date)
-"""Item type of a number or date list."""
+V = TypeVar("V", bound=str | int | float | dt.date)
+"""Item type of a list: `str`, `int` (sends `integer: true`), `float` or `date`."""
 
 DurationUnit = Literal["seconds", "minutes", "hours", "days", "weeks", "months", "years"]
 """Unit in which Clairic expresses a duration."""
@@ -268,50 +267,31 @@ class DurationAnswer(TypedAnswer, Generic[N]):
     unit: DurationUnit
 
 
-class TextListAnswer(GeneratedAnswer):
-    """Answer to a `list` field of text items, in input order.
-
-    An empty list means nothing in the input matches.
-
-    Attributes:
-        value: list[str]
-            The extracted texts, in input order.
-        confidences: list[float]
-            Confidence in each item of `value`.
-        p_nulls: list[float]
-            Probability that each item is absent.
-        spans: list[Span | None]
-            Location of each item of `value` in the input. An item's span is `None` when the item
-            occurs more than once in the input, since Clairic cannot tell which occurrence it read.
-    """
-
-    type: Literal["list"] = "list"
-    value: list[str]
-    confidences: list[float]
-    p_nulls: list[float]
-    spans: list[Span | None]
+def _empty_if_none(value: Any) -> Any:
+    return [] if value is None else value
 
 
 class ListAnswer(GeneratedAnswer, Generic[V]):
-    """Answer to a `list` field of numbers or dates, in input order.
+    """Answer to a `list` field, in input order.
 
-    Parametrize with `int`, `float` or `date`. For a list of text, use `TextListAnswer`. An
-    empty list means nothing in the input matches.
+    Parametrize with the item type: `str`, `int` (whole numbers, sends `integer: true`), `float`
+    or `date`. An empty list means nothing in the input matches, or that the answer is invalid:
+    check `valid` and `complete`.
 
     Attributes:
         value: list[V]
-            The extracted items, in input order.
+            The extracted items, in input order. Empty when the answer is invalid.
         confidences: list[float]
             Confidence in each item of `value`.
         p_nulls: list[float]
             Probability that each item is absent.
         spans: list[Span | None] | None
-            Location of each item in the input, `None` for an item printed more than once.
-            Clairic returns no spans for date lists.
+            Location of each item in the input, `None` for an item that is not printed there
+            exactly once. Clairic returns no spans for date lists.
     """
 
     type: Literal["list"] = "list"
-    value: list[V]
+    value: Annotated[list[V], BeforeValidator(_empty_if_none)]
     confidences: list[float]
     p_nulls: list[float]
     spans: list[Span | None] | None = None

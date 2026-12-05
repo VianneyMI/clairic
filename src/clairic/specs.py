@@ -234,10 +234,10 @@ class Duration(Spec):
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
 class List(Spec):
-    """Options of a `list` field, answered by `TextListAnswer` or `ListAnswer`.
+    """Options of a `list` field, answered by `ListAnswer`.
 
-    The item type comes from the annotation: `TextListAnswer` for text, `ListAnswer[int]`,
-    `ListAnswer[float]` or `ListAnswer[date]` for numbers and dates.
+    The item type comes from the annotation: `ListAnswer[str]`, `ListAnswer[int]`,
+    `ListAnswer[float]` or `ListAnswer[date]`.
 
     Attributes:
         unit: str | None

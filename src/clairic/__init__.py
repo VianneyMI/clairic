@@ -24,7 +24,6 @@ from clairic.answers import (
     NumberAnswer,
     Span,
     TextAnswer,
-    TextListAnswer,
     TimeAnswer,
     TypedAnswer,
 )
@@ -95,7 +94,6 @@ __all__ = [
     "Spec",
     "Text",
     "TextAnswer",
-    "TextListAnswer",
     "Time",
     "TimeAnswer",
     "TypedAnswer",

@@ -23,7 +23,6 @@ from clairic import (
     Number,
     NumberAnswer,
     TextAnswer,
-    TextListAnswer,
     TimeAnswer,
 )
 
@@ -49,7 +48,7 @@ class Claim(BaseModel):
     rain_exposure: Annotated[DurationAnswer[float], Duration(unit="hours")] = Field(
         description="How long the parcel sat outside"
     )
-    damage: TextListAnswer = Field(description="Each kind of damage described")
+    damage: ListAnswer[str] = Field(description="Each kind of damage described")
     quantities: ListAnswer[int] = Field(description="Quantities of each product ordered")
     other_deliveries: ListAnswer[dt.date] = Field(description="Dates of other deliveries")
     tracking_number: TextAnswer = Field(description="Parcel tracking number")
@@ -121,7 +120,7 @@ def test_forecast(clairic: Clairic) -> None:
 
 
 class Meeting(BaseModel):
-    attendees: TextListAnswer = Field(description="Everyone who attended")
+    attendees: ListAnswer[str] = Field(description="Everyone who attended")
 
 
 def test_text_list_with_repeated_items(clairic: Clairic) -> None:
@@ -132,6 +131,7 @@ def test_text_list_with_repeated_items(clairic: Clairic) -> None:
     result = clairic.extract(notes, Meeting)
 
     assert set(result.data.attendees.value) >= {"Alice", "Bob"}
+    assert result.data.attendees.spans is not None
     assert len(result.data.attendees.spans) == len(result.data.attendees.value)
 
 

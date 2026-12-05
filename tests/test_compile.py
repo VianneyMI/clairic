@@ -16,7 +16,6 @@ from clairic.answers import (
     ListAnswer,
     NumberAnswer,
     TextAnswer,
-    TextListAnswer,
     TimeAnswer,
 )
 from clairic.errors import ModelDefinitionError
@@ -31,7 +30,7 @@ class Invoice(BaseModel):
     total: Annotated[NumberAnswer[float], Number(decimals=2, unit="USD")] = Field(
         description="Amount due including shipping"
     )
-    contacts: TextListAnswer
+    contacts: ListAnswer[str]
     po_number: TextAnswer = Field(description="Purchase order number")
     days_to_pay: Annotated[EstimateAnswer[int], Estimate(min=0, max=120, step=1)] = Field(
         description="Days after issue until this invoice is paid"
@@ -56,7 +55,7 @@ def test_every_field_type_compiles_with_its_implied_options() -> None:
         meeting: DatetimeAnswer
         wait: Annotated[DurationAnswer[int], Duration(unit="days")]
         waited: DurationAnswer[float]
-        names: TextListAnswer
+        names: ListAnswer[str]
         quantities: ListAnswer[int]
         prices: ListAnswer[float]
         dates: ListAnswer[dt.date]
@@ -165,11 +164,31 @@ class _Empty(BaseModel):
 
 
 class _TextListDecimals(BaseModel):
-    tags: Annotated[TextListAnswer, List(decimals=2)]
+    tags: Annotated[ListAnswer[str], List(decimals=2)]
 
 
 class _DateListDecimals(BaseModel):
     dates: Annotated[ListAnswer[dt.date], List(decimals=2)]
+
+
+class _BoolList(BaseModel):
+    flags: ListAnswer[bool]
+
+
+class _DatetimeList(BaseModel):
+    times: ListAnswer[dt.datetime]
+
+
+class _TimeList(BaseModel):
+    times: ListAnswer[dt.time]  # pyright: ignore[reportInvalidTypeArguments]
+
+
+class _BytesList(BaseModel):
+    blobs: ListAnswer[bytes]  # pyright: ignore[reportInvalidTypeArguments]
+
+
+class _BoolNumber(BaseModel):
+    flag: NumberAnswer[bool]
 
 
 @pytest.mark.parametrize(
@@ -190,6 +209,11 @@ class _DateListDecimals(BaseModel):
         (_Empty, "no fields"),
         (_TextListDecimals, "decimals applies to number lists only"),
         (_DateListDecimals, "decimals applies to number lists only"),
+        (_BoolList, "parametrize ListAnswer with str, int, float or date"),
+        (_DatetimeList, "parametrize ListAnswer with str, int, float or date"),
+        (_TimeList, "parametrize ListAnswer with str, int, float or date"),
+        (_BytesList, "parametrize ListAnswer with str, int, float or date"),
+        (_BoolNumber, "parametrize NumberAnswer with int or float"),
     ],
 )
 def test_invalid_models_are_rejected_with_the_field_name(
@@ -210,7 +234,7 @@ def test_recorded_types_compile_and_read_back() -> None:
         amount_with_tax: NumberAnswer[float]
         delivery_date: DateAnswer
         rain_exposure: Annotated[DurationAnswer[float], Duration(unit="hours")]
-        damage: TextListAnswer
+        damage: ListAnswer[str]
         quantities: ListAnswer[int]
 
     raw: dict[str, Any] = answers("types_present")

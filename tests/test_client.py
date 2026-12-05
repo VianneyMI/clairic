@@ -23,11 +23,11 @@ from clairic import (
     Estimate,
     EstimateAnswer,
     InvalidRequestError,
+    ListAnswer,
     ModelDefinitionError,
     Number,
     NumberAnswer,
     TextAnswer,
-    TextListAnswer,
 )
 
 ACCOUNT_ID = "0123456789abcdef0123456789abcdef"
@@ -41,7 +41,7 @@ class InvoiceExtraction(BaseModel):
     total: Annotated[NumberAnswer[float], Number(decimals=2, unit="USD")] = Field(
         description="Amount due including shipping"
     )
-    contacts: TextListAnswer
+    contacts: ListAnswer[str]
     po_number: TextAnswer = Field(description="Purchase order number")
     days_to_pay: Annotated[EstimateAnswer[int], Estimate(min=0, max=120, step=1)] = Field(
         description="Days after issue until this invoice is paid"
@@ -129,11 +129,12 @@ def test_extract_accepts_list_items_without_a_span() -> None:
     recorder = Recorder("list_repeated_items")
 
     class Attendees(BaseModel):
-        attendees: TextListAnswer = Field(description="Everyone who attended")
+        attendees: ListAnswer[str] = Field(description="Everyone who attended")
 
     result = _client(recorder).extract("Meeting notes.", Attendees)
 
     assert result.data.attendees.value == ["Alice", "Bob", "Carol"]
+    assert result.data.attendees.spans is not None
     assert result.data.attendees.spans[0] is None
 
 

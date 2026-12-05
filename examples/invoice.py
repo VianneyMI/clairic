@@ -15,10 +15,10 @@ from clairic import (
     DateAnswer,
     Estimate,
     EstimateAnswer,
+    ListAnswer,
     Number,
     NumberAnswer,
     TextAnswer,
-    TextListAnswer,
 )
 
 INVOICE = (
@@ -35,7 +35,7 @@ class InvoiceExtraction(BaseModel):
     total: Annotated[NumberAnswer[float], Number(decimals=2, unit="USD")] = Field(
         description="Amount due including shipping"
     )
-    contacts: TextListAnswer
+    contacts: ListAnswer[str]
     po_number: TextAnswer = Field(description="Purchase order number")
     days_to_pay: Annotated[EstimateAnswer[int], Estimate(min=0, max=120, step=1)] = Field(
         description="Days after issue until this invoice is paid"

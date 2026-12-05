@@ -16,7 +16,6 @@ from clairic.answers import (
     NumberAnswer,
     Span,
     TextAnswer,
-    TextListAnswer,
     TimeAnswer,
     TypedAnswer,
 )
@@ -31,7 +30,7 @@ class TypesPresent(BaseModel):
     meeting: DatetimeAnswer
     rain_exposure: DurationAnswer[float]
     days_since_delivery: DurationAnswer[int]
-    damage: TextListAnswer
+    damage: ListAnswer[str]
     quantities: ListAnswer[int]
     other_deliveries: ListAnswer[dt.date]
 
@@ -43,7 +42,7 @@ class TypesAbsent(BaseModel):
     delivery_time: TimeAnswer
     meeting: DatetimeAnswer
     wait: DurationAnswer[float]
-    damage: TextListAnswer
+    damage: ListAnswer[str]
     quantities: ListAnswer[float]
     dates: ListAnswer[dt.date]
 
@@ -95,13 +94,14 @@ def test_spans_slice_the_input_to_the_extracted_text() -> None:
 
     text = state("types_present")
     parsed = TypesPresent.model_validate(answers("types_present"))
+    assert parsed.damage.spans is not None
     spans = [s for s in parsed.damage.spans if s is not None]
     assert [text[s.start : s.end] for s in spans] == parsed.damage.value
     assert parsed.order_id.span is None  # "#A-55120" appears twice in the email
 
 
 class Notes(BaseModel):
-    attendees: TextListAnswer
+    attendees: ListAnswer[str]
     approver: TextAnswer
     manager: TextAnswer
 
@@ -116,6 +116,7 @@ def test_values_repeated_in_the_input_have_no_span() -> None:
     parsed = Notes.model_validate(answers("list_repeated_items"))
 
     assert parsed.attendees.value == ["Alice", "Bob", "Carol"]
+    assert parsed.attendees.spans is not None
     assert parsed.attendees.spans[:2] == [None, None]
     carol = parsed.attendees.spans[2]
     assert carol is not None
@@ -223,6 +224,46 @@ def test_typed_answers_keep_a_guess() -> None:
     ):
         assert isinstance(answer, TypedAnswer)
         assert answer.guess == answer.value
+
+
+class Lists(BaseModel):
+    dates: ListAnswer[dt.date]
+    quantities: ListAnswer[int]
+    colors: ListAnswer[str]
+    first_color: ListAnswer[str]
+
+
+def test_lists_share_one_shape() -> None:
+    """Should parse text, number and date lists with per-item confidences and null probabilities."""
+    parsed = Lists.model_validate(answers("lists"))
+
+    assert parsed.dates.value == [dt.date(2026, 1, 12), dt.date(2026, 2, 2)]
+    assert parsed.dates.spans is None
+    assert parsed.quantities.value == [3, 1, 5]
+    assert parsed.quantities.spans is not None
+    assert None in parsed.quantities.spans  # "1" also appears inside the dates
+    assert parsed.colors.value == ["red", "blue"]
+    for answer in (parsed.dates, parsed.quantities, parsed.colors):
+        assert answer.valid is True
+        assert len(answer.confidences) == len(answer.p_nulls) == len(answer.value)
+
+
+def test_list_cut_short_by_max_items_is_incomplete() -> None:
+    """Should report a list that overflows max_items as incomplete, with confidence 0."""
+    parsed = Lists.model_validate(answers("lists"))
+
+    assert parsed.first_color.complete is False
+    assert parsed.first_color.confidence == 0
+
+
+def test_null_list_value_reads_as_empty() -> None:
+    """Should read a null list value as an empty list, as the schema allows for invalid lists."""
+    raw = {**answers("lists")["colors"], "value": None, "valid": False}
+
+    parsed = ListAnswer[str].model_validate(raw)
+
+    assert parsed.value == []
+    assert parsed.valid is False
 
 
 def test_launch_era_text_answers_are_rejected() -> None:

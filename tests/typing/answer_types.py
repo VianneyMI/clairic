@@ -20,7 +20,6 @@ from clairic.answers import (
     NumberAnswer,
     Span,
     TextAnswer,
-    TextListAnswer,
 )
 from clairic.result import Result
 from clairic.specs import Estimate, Forecast
@@ -31,7 +30,7 @@ class Extraction(BaseModel):
     total: NumberAnswer[float]
     items: NumberAnswer[int]
     wait: DurationAnswer[int]
-    contacts: TextListAnswer
+    contacts: ListAnswer[str]
     dates: ListAnswer[dt.date]
     days_to_pay: Annotated[EstimateAnswer[int], Estimate(min=0, max=120, step=1)]
     sale: Annotated[DateEstimateAnswer, Estimate(min=dt.date(2026, 1, 1), max=dt.date(2027, 1, 1))]
@@ -50,7 +49,8 @@ def check(data: Extraction) -> None:
     assert_type(data.total.span, Span | None)
     assert_type(data.dates.p_nulls, list[float])
     assert_type(data.wait.value, int | None)
-    assert_type(data.contacts.spans, list[Span | None])
+    assert_type(data.contacts.value, list[str])
+    assert_type(data.contacts.spans, list[Span | None] | None)
     assert_type(data.dates.value, list[dt.date])
     assert_type(data.dates.confidences, list[float])
     assert_type(data.days_to_pay.p90, int)
@@ -64,6 +64,10 @@ def check(data: Extraction) -> None:
     _ = data.days_to_pay.confidence  # pyright: ignore
     _ = data.sale.p_below  # pyright: ignore
     _ = data.invoice_numbr  # pyright: ignore
+
+
+class Unsupported(BaseModel):
+    blobs: ListAnswer[bytes]  # pyright: ignore
 
 
 class Values(BaseModel):

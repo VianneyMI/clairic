@@ -21,7 +21,6 @@ from clairic.answers import (
     ListAnswer,
     NumberAnswer,
     TextAnswer,
-    TextListAnswer,
     TimeAnswer,
 )
 from clairic.errors import ModelDefinitionError
@@ -59,7 +58,6 @@ _KINDS: dict[type[BaseModel], _AnswerKind] = {
     TimeAnswer: _AnswerKind(Time),
     DatetimeAnswer: _AnswerKind(Datetime),
     DurationAnswer: _AnswerKind(Duration),
-    TextListAnswer: _AnswerKind(List),
     ListAnswer: _AnswerKind(List),
     EstimateAnswer: _AnswerKind(Estimate, spec_required=True),
     DateEstimateAnswer: _AnswerKind(Estimate, spec_required=True),
@@ -101,6 +99,7 @@ def _compile_field(
     where = f"{model.__name__}.{attribute}"
     name = _clairic_name(where, attribute, info)
     origin, argument = _answer_class(where, info.annotation)
+    _check_argument(where, origin, argument)
     kind = _KINDS[origin]
     spec = _spec(where, info, kind)
 
@@ -145,6 +144,26 @@ def _answer_class(where: str, annotation: Any) -> tuple[type[BaseModel], Any]:
     )
 
 
+_NUMBERS = (int, float)
+_LIST_ITEMS: dict[Any, str] = {str: "text", int: "number", float: "number", dt.date: "date"}
+
+
+def _check_argument(where: str, origin: type[BaseModel], argument: Any) -> None:
+    """Reject type arguments Clairic cannot answer.
+
+    Pydantic does not check a generic's type argument against the TypeVar's constraints or bound,
+    and pyright maps `bool` to `int` for constrained TypeVars, so the compiler checks it.
+    """
+    if origin in (NumberAnswer, DurationAnswer, EstimateAnswer) and argument not in _NUMBERS:
+        raise ModelDefinitionError(
+            f"{where}: parametrize {origin.__name__} with int or float, got {argument!r}"
+        )
+    if origin is ListAnswer and argument not in _LIST_ITEMS:
+        raise ModelDefinitionError(
+            f"{where}: parametrize ListAnswer with str, int, float or date, got {argument!r}"
+        )
+
+
 def _spec(where: str, info: FieldInfo, kind: _AnswerKind) -> Spec:
     specs = [item for item in info.metadata if isinstance(item, Spec)]
     if len(specs) > 1:
@@ -169,22 +188,18 @@ def _type_options(where: str, origin: type[BaseModel], argument: Any, spec: Spec
     """Return the options implied by the answer type: `integer` and list `items`."""
     if origin in (NumberAnswer, DurationAnswer):
         return {"integer": True} if argument is int else {}
-    if origin is TextListAnswer:
-        _check_number_list_options(where, spec, "text")
-        return {"items": "text"}
     if origin is ListAnswer:
-        if argument is dt.date:
-            _check_number_list_options(where, spec, "date")
-            return {"items": "date"}
-        return {"items": "number", "integer": True} if argument is int else {"items": "number"}
+        items = _LIST_ITEMS[argument]
+        _check_list_options(where, spec, items)
+        return {"items": items, "integer": True} if argument is int else {"items": items}
     if isinstance(spec, Estimate):
         _check_estimate_bounds(where, origin, argument, spec)
     return {}
 
 
-def _check_number_list_options(where: str, spec: Spec, items: str) -> None:
+def _check_list_options(where: str, spec: Spec, items: str) -> None:
     """Reject list options Clairic applies to number items only (err_text_list_decimals)."""
-    if isinstance(spec, List) and spec.decimals is not None:
+    if isinstance(spec, List) and spec.decimals is not None and items != "number":
         raise ModelDefinitionError(
             f"{where}: decimals applies to number lists only, not {items} lists"
         )

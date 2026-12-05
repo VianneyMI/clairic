@@ -39,7 +39,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, Field
 
-from clairic import Clairic, DateAnswer, Number, NumberAnswer, TextAnswer, TextListAnswer
+from clairic import Clairic, DateAnswer, ListAnswer, Number, NumberAnswer, TextAnswer
 
 INVOICE = (
     "Invoice INV-2291 from Northwind Supply, issued 2026-09-02, net 30. 4 pallets at $250.00 "
@@ -54,7 +54,7 @@ class InvoiceExtraction(BaseModel):
     total: Annotated[NumberAnswer[float], Number(decimals=2, unit="USD")] = Field(
         description="Amount due including shipping"
     )
-    contacts: TextListAnswer
+    contacts: ListAnswer[str]
     po_number: TextAnswer = Field(description="Purchase order number")
 
 
@@ -138,8 +138,7 @@ Each field of the extraction model has an answer type, which sets the Clairic fi
 | `NumberAnswer[float]`, `NumberAnswer[int]` | `number` (`int` requests whole numbers) | `Number(unit, decimals)` |
 | `DateAnswer`, `TimeAnswer`, `DatetimeAnswer` | `date`, `time`, `datetime` | `Date(null_threshold)`, `Time(...)`, `Datetime(...)` |
 | `DurationAnswer[float]`, `DurationAnswer[int]` | `duration` | `Duration(unit, null_threshold, decimals)`, unit defaults to seconds |
-| `TextListAnswer` | `list` of texts | `List(unit)` |
-| `ListAnswer[int]`, `ListAnswer[float]`, `ListAnswer[date]` | `list` of numbers or dates | `List(unit, decimals)`, decimals for numbers only |
+| `ListAnswer[str]`, `ListAnswer[int]`, `ListAnswer[float]`, `ListAnswer[date]` | `list` of texts, numbers or dates | `List(unit, decimals)`, decimals for numbers only |
 | `EstimateAnswer[int]`, `EstimateAnswer[float]` | `estimate` with number bounds | `Estimate(min, max, step, scale, unit)`, required |
 | `DateEstimateAnswer` | `estimate` with date bounds | `Estimate(min=date, max=date, step="month")`, required |
 | `ForecastAnswer` | `forecast` of a series | `Forecast(min, max, horizon, interval, step, scale, unit)`, required |
