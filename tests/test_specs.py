@@ -98,11 +98,13 @@ def test_payload_only_uses_keys_the_api_accepts(spec: Spec) -> None:
 @pytest.mark.parametrize("spec", FULLY_SET, ids=lambda spec: spec.field_type)
 def test_payload_keys_exist_in_the_published_schema(spec: Spec) -> None:
     """Should only send keys the vendored Clairic input schema defines, so drift shows up here."""
+
     assert set(spec.to_payload()) <= SCHEMA_FIELD_KEYS
 
 
 def test_snake_case_options_are_sent_in_camel_case() -> None:
     """Should send the schema's camelCase keys for length and exclusive-bound options."""
+
     assert Text(min_length=1, max_length=5).to_payload() == {"minLength": 1, "maxLength": 5}
     assert Number(exclusive_minimum=0, exclusive_maximum=9).to_payload() == {
         "exclusiveMinimum": 0,
@@ -112,6 +114,7 @@ def test_snake_case_options_are_sent_in_camel_case() -> None:
 
 def test_enum_values_are_sent_as_a_list() -> None:
     """Should send tuple options as JSON arrays."""
+
     assert Text(enum=("a", "b")).to_payload() == {"enum": ["a", "b"]}
 
 
@@ -144,6 +147,7 @@ def test_null_threshold_outside_zero_one_is_rejected(null_threshold: float) -> N
 @pytest.mark.parametrize("decimals", [-1, 7])
 def test_decimals_outside_zero_six_are_rejected(decimals: int) -> None:
     """Should reject decimals outside 0 to 6 (err_decimals_7)."""
+
     with pytest.raises(ValueError, match="decimals"):
         Number(decimals=decimals)
     with pytest.raises(ValueError, match="decimals"):
@@ -152,6 +156,7 @@ def test_decimals_outside_zero_six_are_rejected(decimals: int) -> None:
 
 def test_compute_null_threshold_outside_zero_one_is_rejected() -> None:
     """Should check a compute field's null_threshold like the other typed fields."""
+
     with pytest.raises(ValueError, match="null_threshold"):
         Compute(null_threshold=0)
 

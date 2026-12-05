@@ -51,6 +51,7 @@ def _result(model: type[Any], fixture: str) -> Result[Any]:
 
 def test_values_as_returns_the_plain_values() -> None:
     """Should copy each answer value into the field of the same name."""
+
     invoice = _result(InvoiceExtraction, "invoice").values_as(Invoice)
 
     assert invoice == Invoice(

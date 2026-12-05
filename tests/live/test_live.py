@@ -155,6 +155,7 @@ class Ticket(BaseModel):
 
 def test_text_number_and_list_options_are_accepted(clairic: Clairic) -> None:
     """Should send every text, number and list option without an InvalidRequestError."""
+
     result = clairic.extract("Ticket T-42 opened by Ana. Amount 250.00 USD.", Ticket)
 
     assert result.data.ticket.value == "T-42"
@@ -167,6 +168,7 @@ class Lease(BaseModel):
 
 def test_compute_field(clairic: Clairic) -> None:
     """Should answer a compute field with a typed answer."""
+
     result = clairic.extract("Rent is 1,200 EUR per month. The lease runs 18 months.", Lease)
 
     assert result.data.total.guess is not None
@@ -180,6 +182,7 @@ class Payment(BaseModel):
 
 def test_boolean_and_enum_fields(clairic: Clairic) -> None:
     """Should answer boolean and enum fields."""
+
     result = clairic.extract("Invoice INV-2207, 56.40 EUR. Paid by card.", Payment)
 
     assert result.data.paid.value is True
@@ -207,6 +210,7 @@ class OrderValues(BaseModel):
 
 def test_objects_and_lists_of_objects(clairic: Clairic) -> None:
     """Should extract an object and a list of objects, and export them as plain values."""
+
     text = "Invoice from Acme GmbH. 4 x Widget at 12.50 EUR, 2 x Gasket at 3.20 EUR."
 
     result = clairic.extract(text, Order)
@@ -223,6 +227,7 @@ class Shipment(BaseModel):
 
 def test_source_only_fields(clairic: Clairic) -> None:
     """Should answer source-only fields: a valid answer has a value and its printed text."""
+
     result = clairic.extract("Shipped 2026-11-05T09:30, 7 items.", Shipment)
 
     for answer in (result.data.shipped, result.data.items):

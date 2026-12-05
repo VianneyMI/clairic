@@ -63,6 +63,7 @@ class Forecasts(BaseModel):
 
 def test_single_value_answers_parse_the_recorded_values() -> None:
     """Should parse every single-value and list type from a recorded response."""
+
     parsed = TypesPresent.model_validate(answers("types_present"))
 
     assert parsed.order_id.value == "A-55120"
@@ -128,6 +129,7 @@ def test_values_repeated_in_the_input_have_no_span() -> None:
 
 def test_absent_values_are_none() -> None:
     """Should return None values with a high p_null, and a guess for typed answers only."""
+
     parsed = TypesAbsent.model_validate(answers("types_absent"))
 
     for answer in (parsed.order_id, parsed.amount):
@@ -190,6 +192,7 @@ def test_forecasts_expose_parallel_lists_and_steps() -> None:
 
 def test_unknown_keys_are_kept_in_model_extra() -> None:
     """Should keep keys Clairic adds later instead of rejecting the answer."""
+
     raw = {**answers("invoice")["invoice_number"], "explanation": "new upstream key"}
 
     parsed = TextAnswer.model_validate(raw)
@@ -200,6 +203,7 @@ def test_unknown_keys_are_kept_in_model_extra() -> None:
 
 def test_generated_answers_carry_decoder_metadata() -> None:
     """Should expose the validation and decoding metadata of generated answers."""
+
     parsed = TextAnswer.model_validate(answers("invoice")["invoice_number"])
 
     assert isinstance(parsed, GeneratedAnswer)
@@ -214,6 +218,7 @@ def test_generated_answers_carry_decoder_metadata() -> None:
 
 def test_typed_answers_keep_a_guess() -> None:
     """Should parse date, time, datetime and duration answers as typed answers with a guess."""
+
     parsed = TypesPresent.model_validate(answers("types_present"))
 
     for answer in (
@@ -235,6 +240,7 @@ class Lists(BaseModel):
 
 def test_lists_share_one_shape() -> None:
     """Should parse text, number and date lists with per-item confidences and null probabilities."""
+
     parsed = Lists.model_validate(answers("lists"))
 
     assert parsed.dates.value == [dt.date(2026, 1, 12), dt.date(2026, 2, 2)]
@@ -250,6 +256,7 @@ def test_lists_share_one_shape() -> None:
 
 def test_list_cut_short_by_max_items_is_incomplete() -> None:
     """Should report a list that overflows max_items as incomplete, with confidence 0."""
+
     parsed = Lists.model_validate(answers("lists"))
 
     assert parsed.first_color.complete is False
@@ -258,6 +265,7 @@ def test_list_cut_short_by_max_items_is_incomplete() -> None:
 
 def test_null_list_value_reads_as_empty() -> None:
     """Should read a null list value as an empty list, as the schema allows for invalid lists."""
+
     raw = {**answers("lists")["colors"], "value": None, "valid": False}
 
     parsed = ListAnswer[str].model_validate(raw)
@@ -268,6 +276,7 @@ def test_null_list_value_reads_as_empty() -> None:
 
 def test_launch_era_text_answers_are_rejected() -> None:
     """Should reject a text answer without the generated metadata Clairic now always sends."""
+
     launch_era = {
         "type": "text",
         "value": "INV-1",

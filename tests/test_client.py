@@ -110,6 +110,7 @@ def test_extract_sends_the_documented_request() -> None:
 
 def test_extract_returns_typed_answers_and_metadata() -> None:
     """Should return the answers in the model with usage and request id."""
+
     recorder = Recorder("model_full_name")
 
     class Total(BaseModel):
@@ -367,6 +368,7 @@ def test_context_manager_closes_an_owned_http_client() -> None:
 @pytest.mark.anyio
 async def test_async_extract_returns_typed_answers() -> None:
     """Should extract with the async client like with the sync one."""
+
     recorder = Recorder("invoice")
 
     async with _async_client(recorder) as client:

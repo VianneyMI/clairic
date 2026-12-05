@@ -133,6 +133,7 @@ class OptionsAll(BaseModel):
 
 def test_text_number_and_list_options_compile_to_the_recorded_request() -> None:
     """Should compile every text, number and list option as sent in options_all (HTTP 200)."""
+
     expected = load("options_all")["request"]
     assert isinstance(expected, dict)
 
@@ -151,6 +152,7 @@ class Rent(BaseModel):
 
 def test_compute_fields_compile_to_the_recorded_request() -> None:
     """Should send compute fields, with integer for ComputeAnswer[int] (compute, HTTP 200)."""
+
     expected = load("compute")["request"]
     assert isinstance(expected, dict)
 
@@ -159,6 +161,7 @@ def test_compute_fields_compile_to_the_recorded_request() -> None:
 
 def test_compute_answers_are_typed_with_a_guess() -> None:
     """Should parse compute answers as typed answers carrying a guess."""
+
     rent = build_data(Rent, answers("compute"))
 
     assert rent.total_rent.value == 21600
@@ -176,6 +179,7 @@ class Payment(BaseModel):
 
 def test_boolean_and_enum_fields_compile_to_the_recorded_request() -> None:
     """Should send enum values from the Literal (generated_types, HTTP 200)."""
+
     expected = load("generated_types")["request"]
     assert isinstance(expected, dict)
     recorded = {
@@ -187,6 +191,7 @@ def test_boolean_and_enum_fields_compile_to_the_recorded_request() -> None:
 
 def test_boolean_and_enum_answers_parse() -> None:
     """Should parse boolean and enum answers, with no span for booleans."""
+
     payment = build_data(Payment, answers("generated_types"))
 
     assert payment.paid.value is True
@@ -198,6 +203,7 @@ def test_boolean_and_enum_answers_parse() -> None:
 
 def test_enum_value_outside_the_literal_is_rejected() -> None:
     """Should refuse an enum answer whose value is not one of the declared values."""
+
     raw = {
         **answers("generated_types"),
         "method": {**answers("generated_types")["method"], "value": "bitcoin"},
@@ -230,6 +236,7 @@ class Parties(BaseModel):
 
 def test_objects_compile_to_the_recorded_request() -> None:
     """Should turn model fields into object properties (objects, HTTP 200)."""
+
     expected = load("objects")["request"]
     assert isinstance(expected, dict)
 
@@ -238,6 +245,7 @@ def test_objects_compile_to_the_recorded_request() -> None:
 
 def test_objects_parse_with_null_properties() -> None:
     """Should parse objects whose properties the input lacks as None, and absent objects."""
+
     parties = build_data(Parties, answers("objects"))
 
     assert parties.buyer.value == Party(name="Maya Chen", email="maya@example.com", phone=None)
@@ -290,6 +298,7 @@ class PrintedOrder(BaseModel):
 
 def test_source_only_fields_compile_to_the_recorded_request() -> None:
     """Should send the type matching the argument with source_only (source_only, HTTP 200)."""
+
     expected = load("source_only")["request"]
     assert isinstance(expected, dict)
 
@@ -298,6 +307,7 @@ def test_source_only_fields_compile_to_the_recorded_request() -> None:
 
 def test_source_only_answers_carry_the_printed_value() -> None:
     """Should normalize printed values and locate them, or mark the answer invalid."""
+
     text = state("source_only")
     order = build_data(PrintedOrder, answers("source_only"))
 
@@ -320,6 +330,7 @@ class Payments(BaseModel):
 
 def test_source_only_lists_compile_and_parse() -> None:
     """Should send source-only lists and read an invalid one as empty (source_only_lists)."""
+
     expected = load("source_only_lists")["request"]
     assert isinstance(expected, dict)
     assert fields_payload(Payments) == expected["fields"]
