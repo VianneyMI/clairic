@@ -12,10 +12,12 @@ from pathlib import Path
 import pytest
 
 from clairic.specs import (
+    Boolean,
     Compute,
     Date,
     Datetime,
     Duration,
+    Enum,
     Estimate,
     Forecast,
     List,
@@ -44,6 +46,8 @@ ACCEPTED_KEYS = {
         "exclusiveMaximum",
     },
     "compute": {"unit", "integer", "decimals", "null_threshold"},
+    "boolean": {"nullable"},
+    "enum": {"nullable", "enum"},
     "date": {"null_threshold"},
     "time": {"null_threshold"},
     "datetime": {"null_threshold"},
@@ -67,6 +71,8 @@ FULLY_SET: list[Spec] = [
         exclusive_maximum=11,
     ),
     Compute(unit="EUR", decimals=2, null_threshold=0.9),
+    Boolean(nullable=False),
+    Enum(nullable=False),
     Date(null_threshold=0.9),
     Time(null_threshold=0.9),
     Datetime(null_threshold=0.9),

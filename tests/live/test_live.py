@@ -1,7 +1,7 @@
 """Extractions against the real Cloudflare API. Run with `uv run pytest -m live`."""
 
 import datetime as dt
-from typing import Annotated
+from typing import Annotated, Literal
 
 import pytest
 from pydantic import BaseModel, Field
@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from clairic import (
     AsyncClairic,
     AuthenticationError,
+    BooleanAnswer,
     Clairic,
     ComputeAnswer,
     DateAnswer,
@@ -16,6 +17,7 @@ from clairic import (
     DatetimeAnswer,
     Duration,
     DurationAnswer,
+    EnumAnswer,
     Estimate,
     EstimateAnswer,
     Forecast,
@@ -167,6 +169,19 @@ def test_compute_field(clairic: Clairic) -> None:
 
     assert result.data.total.guess is not None
     assert 0 <= result.data.total.confidence <= 1
+
+
+class Payment(BaseModel):
+    paid: BooleanAnswer = Field(description="Whether the invoice is paid")
+    method: EnumAnswer[Literal["card", "transfer", "cash"]]
+
+
+def test_boolean_and_enum_fields(clairic: Clairic) -> None:
+    """Should answer boolean and enum fields."""
+    result = clairic.extract("Invoice INV-2207, 56.40 EUR. Paid by card.", Payment)
+
+    assert result.data.paid.value is True
+    assert result.data.method.value == "card"
 
 
 def test_invalid_token_raises_authentication_error() -> None:

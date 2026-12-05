@@ -27,10 +27,12 @@ from typing import Any, ClassVar, Literal, cast, get_args
 from clairic.answers import DurationUnit
 
 __all__ = [
+    "Boolean",
     "Compute",
     "Date",
     "Datetime",
     "Duration",
+    "Enum",
     "Estimate",
     "Forecast",
     "Interval",
@@ -206,6 +208,40 @@ class Number(Spec):
 
     def __post_init__(self) -> None:
         _check_decimals(self.decimals)
+
+
+@dataclasses.dataclass(frozen=True, kw_only=True)
+class Boolean(Spec):
+    """Options of a `boolean` field, answered by `BooleanAnswer`.
+
+    Attributes:
+        nullable: bool | None
+            Whether the answer may be null (Clairic's default). With `False`, Clairic must
+            answer; when the input lacks the value it invents one and still marks it valid,
+            so check `confidence`.
+    """
+
+    field_type: ClassVar[str] = "boolean"
+
+    nullable: bool | None = None
+
+
+@dataclasses.dataclass(frozen=True, kw_only=True)
+class Enum(Spec):
+    """Options of an `enum` field, answered by `EnumAnswer`.
+
+    The allowed values come from the annotation: `EnumAnswer[Literal["a", "b"]]`.
+
+    Attributes:
+        nullable: bool | None
+            Whether the answer may be null (Clairic's default). With `False`, Clairic must
+            answer; when the input lacks the value it invents one and still marks it valid,
+            so check `confidence`.
+    """
+
+    field_type: ClassVar[str] = "enum"
+
+    nullable: bool | None = None
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)

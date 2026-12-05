@@ -7,17 +7,19 @@ import datetime as dt
 import functools
 import re
 from dataclasses import dataclass
-from typing import Any, TypeVar
+from typing import Any, Literal, TypeVar, get_args, get_origin
 
 from pydantic import BaseModel
 from pydantic.fields import FieldInfo
 
 from clairic.answers import (
+    BooleanAnswer,
     ComputeAnswer,
     DateAnswer,
     DateEstimateAnswer,
     DatetimeAnswer,
     DurationAnswer,
+    EnumAnswer,
     EstimateAnswer,
     ForecastAnswer,
     ListAnswer,
@@ -27,10 +29,12 @@ from clairic.answers import (
 )
 from clairic.errors import ModelDefinitionError
 from clairic.specs import (
+    Boolean,
     Compute,
     Date,
     Datetime,
     Duration,
+    Enum,
     Estimate,
     Forecast,
     List,
@@ -58,6 +62,8 @@ _KINDS: dict[type[BaseModel], _AnswerKind] = {
     TextAnswer: _AnswerKind(Text),
     NumberAnswer: _AnswerKind(Number),
     ComputeAnswer: _AnswerKind(Compute),
+    BooleanAnswer: _AnswerKind(Boolean),
+    EnumAnswer: _AnswerKind(Enum),
     DateAnswer: _AnswerKind(Date),
     TimeAnswer: _AnswerKind(Time),
     DatetimeAnswer: _AnswerKind(Datetime),
@@ -67,7 +73,14 @@ _KINDS: dict[type[BaseModel], _AnswerKind] = {
     DateEstimateAnswer: _AnswerKind(Estimate, spec_required=True),
     ForecastAnswer: _AnswerKind(Forecast, spec_required=True),
 }
-_GENERIC = (NumberAnswer, ComputeAnswer, DurationAnswer, ListAnswer, EstimateAnswer)
+_GENERIC: dict[type[BaseModel], str] = {
+    NumberAnswer: "NumberAnswer[float]",
+    ComputeAnswer: "ComputeAnswer[float]",
+    DurationAnswer: "DurationAnswer[float]",
+    EnumAnswer: 'EnumAnswer[Literal["a", "b"]]',
+    ListAnswer: "ListAnswer[str]",
+    EstimateAnswer: "EstimateAnswer[int]",
+}
 _SUPPORTED = ", ".join(
     f"{answer.__name__}[...]" if answer in _GENERIC else answer.__name__ for answer in _KINDS
 )
@@ -139,7 +152,7 @@ def _answer_class(where: str, annotation: Any) -> tuple[type[BaseModel], Any]:
             if origin in _GENERIC and not arguments:
                 raise ModelDefinitionError(
                     f"{where}: parametrize {origin.__name__} with its value type, "
-                    f"for example {origin.__name__}[float]"
+                    f"for example {_GENERIC[origin]}"
                 )
             return origin, arguments[0] if arguments else None
     raise ModelDefinitionError(
@@ -163,10 +176,19 @@ def _check_argument(where: str, origin: type[BaseModel], argument: Any) -> None:
         raise ModelDefinitionError(
             f"{where}: parametrize {origin.__name__} with int or float, got {argument!r}"
         )
+    if origin is EnumAnswer and not _is_str_literal(argument):
+        raise ModelDefinitionError(
+            f"{where}: parametrize EnumAnswer with one Literal of strings, such as "
+            f'EnumAnswer[Literal["a", "b"]], got {argument!r}'
+        )
     if origin is ListAnswer and argument not in _LIST_ITEMS:
         raise ModelDefinitionError(
             f"{where}: parametrize ListAnswer with str, int, float or date, got {argument!r}"
         )
+
+
+def _is_str_literal(argument: Any) -> bool:
+    return get_origin(argument) is Literal and all(isinstance(v, str) for v in get_args(argument))
 
 
 def _spec(where: str, info: FieldInfo, kind: _AnswerKind) -> Spec:
@@ -193,6 +215,8 @@ def _type_options(where: str, origin: type[BaseModel], argument: Any, spec: Spec
     """Return the options implied by the answer type: `integer` and list `items`."""
     if origin in (NumberAnswer, ComputeAnswer, DurationAnswer):
         return {"integer": True} if argument is int else {}
+    if origin is EnumAnswer:
+        return {"enum": list(get_args(argument))}
     if origin is ListAnswer:
         items = _LIST_ITEMS[argument]
         _check_list_options(where, spec, items)

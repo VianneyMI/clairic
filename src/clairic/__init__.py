@@ -11,12 +11,14 @@ from clairic._client import AsyncClairic, Clairic
 from clairic._version import __version__
 from clairic.answers import (
     Answer,
+    BooleanAnswer,
     ComputeAnswer,
     DateAnswer,
     DateEstimateAnswer,
     DatetimeAnswer,
     DurationAnswer,
     DurationUnit,
+    EnumAnswer,
     EstimateAnswer,
     ForecastAnswer,
     ForecastStep,
@@ -42,10 +44,12 @@ from clairic.errors import (
 )
 from clairic.result import Result, Usage
 from clairic.specs import (
+    Boolean,
     Compute,
     Date,
     Datetime,
     Duration,
+    Enum,
     Estimate,
     Forecast,
     Interval,
@@ -64,6 +68,8 @@ __all__ = [
     "Answer",
     "AsyncClairic",
     "AuthenticationError",
+    "Boolean",
+    "BooleanAnswer",
     "Clairic",
     "ClairicConfigurationError",
     "ClairicError",
@@ -79,6 +85,8 @@ __all__ = [
     "Duration",
     "DurationAnswer",
     "DurationUnit",
+    "Enum",
+    "EnumAnswer",
     "Estimate",
     "EstimateAnswer",
     "Forecast",

@@ -6,15 +6,17 @@ the line is a type error.
 # pyright: reportUnnecessaryTypeIgnoreComment=true
 
 import datetime as dt
-from typing import Annotated, assert_type
+from typing import Annotated, Literal, assert_type
 
 from pydantic import BaseModel
 
 from clairic import AsyncClairic, Clairic
 from clairic.answers import (
+    BooleanAnswer,
     ComputeAnswer,
     DateEstimateAnswer,
     DurationAnswer,
+    EnumAnswer,
     EstimateAnswer,
     ForecastAnswer,
     ListAnswer,
@@ -32,6 +34,8 @@ class Extraction(BaseModel):
     items: NumberAnswer[int]
     wait: DurationAnswer[int]
     rent: ComputeAnswer[float]
+    paid: BooleanAnswer
+    method: EnumAnswer[Literal["card", "cash"]]
     contacts: ListAnswer[str]
     dates: ListAnswer[dt.date]
     days_to_pay: Annotated[EstimateAnswer[int], Estimate(min=0, max=120, step=1)]
@@ -45,6 +49,8 @@ def check(data: Extraction) -> None:
     assert_type(data.total.value, float | None)
     assert_type(data.wait.guess, int | None)
     assert_type(data.rent.guess, float | None)
+    assert_type(data.paid.value, bool | None)
+    assert_type(data.method.value, Literal["card", "cash"] | None)
     assert_type(data.invoice_number.valid, bool)
     assert_type(data.invoice_number.raw, str)
     assert_type(data.invoice_number.failure_reason, str | None)
@@ -72,6 +78,7 @@ def check(data: Extraction) -> None:
 
 class Unsupported(BaseModel):
     blobs: ListAnswer[bytes]  # pyright: ignore
+    level: EnumAnswer[Literal[1, 2]]  # pyright: ignore
 
 
 class Values(BaseModel):

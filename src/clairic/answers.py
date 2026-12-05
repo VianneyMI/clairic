@@ -24,12 +24,14 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict
 
 __all__ = [
     "Answer",
+    "BooleanAnswer",
     "ComputeAnswer",
     "DateAnswer",
     "DateEstimateAnswer",
     "DatetimeAnswer",
     "DurationAnswer",
     "DurationUnit",
+    "EnumAnswer",
     "EstimateAnswer",
     "ForecastAnswer",
     "ForecastStep",
@@ -44,6 +46,9 @@ __all__ = [
 
 N = TypeVar("N", int, float)
 """Numeric value type of an answer: `int` sends `integer: true` to Clairic."""
+
+E = TypeVar("E", bound=str)
+"""Allowed values of an enum answer, given as `Literal["a", "b", ...]`."""
 
 V = TypeVar("V", bound=str | int | float | dt.date)
 """Item type of a list: `str`, `int` (sends `integer: true`), `float` or `date`."""
@@ -197,6 +202,34 @@ class NumberAnswer(_GeneratedValueAnswer, Generic[N]):
 
     type: Literal["number"] = "number"
     value: N | None
+
+
+class BooleanAnswer(_GeneratedValueAnswer):
+    """Answer to a `boolean` field: a yes or no question about the input.
+
+    Attributes:
+        value: bool | None
+            The answer, or `None` when the input does not determine it or the answer is invalid.
+    """
+
+    type: Literal["boolean"] = "boolean"
+    value: bool | None
+
+
+class EnumAnswer(_GeneratedValueAnswer, Generic[E]):
+    """Answer to an `enum` field: one value from a closed set.
+
+    Parametrize with the allowed values, as in `EnumAnswer[Literal["card", "transfer", "cash"]]`;
+    they are sent as the field's `enum`.
+
+    Attributes:
+        value: E | None
+            One of the allowed values, or `None` when the input does not determine it or the
+            answer is invalid.
+    """
+
+    type: Literal["enum"] = "enum"
+    value: E | None
 
 
 class ComputeAnswer(TypedAnswer, Generic[N]):

@@ -1,17 +1,19 @@
 import datetime as dt
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import pytest
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 from recorded import answers, load
 
 from clairic._compile import build_data, fields_payload
 from clairic.answers import (
+    BooleanAnswer,
     ComputeAnswer,
     DateAnswer,
     DateEstimateAnswer,
     DatetimeAnswer,
     DurationAnswer,
+    EnumAnswer,
     EstimateAnswer,
     ForecastAnswer,
     ListAnswer,
@@ -162,6 +164,46 @@ def test_compute_answers_are_typed_with_a_guess() -> None:
     assert 0 <= rent.deposit.confidence <= 1
 
 
+class Payment(BaseModel):
+    paid: BooleanAnswer = Field(description="Whether the invoice is paid")
+    refunded: BooleanAnswer = Field(description="Whether the invoice was refunded")
+    method: EnumAnswer[Literal["card", "transfer", "cash"]]
+    currency: EnumAnswer[Literal["USD", "GBP"]] = Field(description="Currency")
+
+
+def test_boolean_and_enum_fields_compile_to_the_recorded_request() -> None:
+    """Should send enum values from the Literal (generated_types, HTTP 200)."""
+    expected = load("generated_types")["request"]
+    assert isinstance(expected, dict)
+    recorded = {
+        name: expected["fields"][name] for name in ("paid", "refunded", "method", "currency")
+    }
+
+    assert fields_payload(Payment) == recorded
+
+
+def test_boolean_and_enum_answers_parse() -> None:
+    """Should parse boolean and enum answers, with no span for booleans."""
+    payment = build_data(Payment, answers("generated_types"))
+
+    assert payment.paid.value is True
+    assert payment.paid.span is None
+    assert payment.refunded.value is None
+    assert payment.method.value == "card"
+    assert payment.currency.value is None
+
+
+def test_enum_value_outside_the_literal_is_rejected() -> None:
+    """Should refuse an enum answer whose value is not one of the declared values."""
+    raw = {
+        **answers("generated_types"),
+        "method": {**answers("generated_types")["method"], "value": "bitcoin"},
+    }
+
+    with pytest.raises(ValidationError, match="method"):
+        build_data(Payment, raw)
+
+
 def test_nested_payload_values_are_copied() -> None:
     """Should not let a caller mutate a cached list option."""
 
@@ -264,6 +306,18 @@ class _NumberSpecOnCompute(BaseModel):
     total: Annotated[ComputeAnswer[float], Number(decimals=2)]
 
 
+class _StrEnum(BaseModel):
+    method: EnumAnswer[str]
+
+
+class _UnionOfLiterals(BaseModel):
+    method: EnumAnswer[Literal["card"] | Literal["cash"]]
+
+
+class _UnparametrizedEnum(BaseModel):
+    method: EnumAnswer  # type: ignore[type-arg]
+
+
 class _BoolNumber(BaseModel):
     flag: NumberAnswer[bool]
 
@@ -292,6 +346,9 @@ class _BoolNumber(BaseModel):
         (_TimeList, "parametrize ListAnswer with str, int, float or date"),
         (_BytesList, "parametrize ListAnswer with str, int, float or date"),
         (_NumberSpecOnCompute, "use Compute"),
+        (_StrEnum, "one Literal of strings"),
+        (_UnionOfLiterals, "one Literal of strings"),
+        (_UnparametrizedEnum, r'EnumAnswer\[Literal\["a", "b"\]\]'),
         (_BoolNumber, "parametrize NumberAnswer with int or float"),
     ],
 )
