@@ -19,12 +19,14 @@ from clairic.answers import (
     EstimateAnswer,
     ForecastAnswer,
     ForecastStep,
+    GeneratedAnswer,
     ListAnswer,
     NumberAnswer,
     Span,
     TextAnswer,
     TextListAnswer,
     TimeAnswer,
+    TypedAnswer,
 )
 from clairic.errors import (
     APIConnectionError,
@@ -79,6 +81,7 @@ __all__ = [
     "Forecast",
     "ForecastAnswer",
     "ForecastStep",
+    "GeneratedAnswer",
     "Interval",
     "InvalidRequestError",
     "List",
@@ -95,6 +98,7 @@ __all__ = [
     "TextListAnswer",
     "Time",
     "TimeAnswer",
+    "TypedAnswer",
     "Usage",
     "__version__",
 ]

@@ -11,12 +11,14 @@ from clairic.answers import (
     DurationAnswer,
     EstimateAnswer,
     ForecastAnswer,
+    GeneratedAnswer,
     ListAnswer,
     NumberAnswer,
     Span,
     TextAnswer,
     TextListAnswer,
     TimeAnswer,
+    TypedAnswer,
 )
 
 
@@ -129,7 +131,6 @@ def test_absent_values_are_none() -> None:
 
     for answer in (parsed.order_id, parsed.amount):
         assert answer.value is None
-        assert answer.guess is None
         assert answer.p_null > 0.99
     for answer in (parsed.delivery_date, parsed.delivery_time, parsed.meeting):
         assert answer.value is None
@@ -194,6 +195,48 @@ def test_unknown_keys_are_kept_in_model_extra() -> None:
 
     assert parsed.model_extra is not None
     assert parsed.model_extra["explanation"] == "new upstream key"
+
+
+def test_generated_answers_carry_decoder_metadata() -> None:
+    """Should expose the validation and decoding metadata of generated answers."""
+    parsed = TextAnswer.model_validate(answers("invoice")["invoice_number"])
+
+    assert isinstance(parsed, GeneratedAnswer)
+    assert parsed.valid is True
+    assert parsed.complete is True
+    assert parsed.decoder == "parallel-ar-json-scalar-v1"
+    assert parsed.raw == '"INV-2291"'
+    assert parsed.tokens > 0
+    assert parsed.failure_reason is None
+    assert parsed.confidence_method == "ar_sequence_probability"
+
+
+def test_typed_answers_keep_a_guess() -> None:
+    """Should parse date, time, datetime and duration answers as typed answers with a guess."""
+    parsed = TypesPresent.model_validate(answers("types_present"))
+
+    for answer in (
+        parsed.delivery_date,
+        parsed.delivery_time,
+        parsed.meeting,
+        parsed.rain_exposure,
+    ):
+        assert isinstance(answer, TypedAnswer)
+        assert answer.guess == answer.value
+
+
+def test_launch_era_text_answers_are_rejected() -> None:
+    """Should reject a text answer without the generated metadata Clairic now always sends."""
+    launch_era = {
+        "type": "text",
+        "value": "INV-1",
+        "guess": "INV-1",
+        "p_null": 0.1,
+        "confidence": 0.9,
+    }
+
+    with pytest.raises(ValidationError, match="valid"):
+        TextAnswer.model_validate(launch_era)
 
 
 def test_answers_are_immutable() -> None:

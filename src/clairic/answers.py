@@ -32,12 +32,14 @@ __all__ = [
     "EstimateAnswer",
     "ForecastAnswer",
     "ForecastStep",
+    "GeneratedAnswer",
     "ListAnswer",
     "NumberAnswer",
     "Span",
     "TextAnswer",
     "TextListAnswer",
     "TimeAnswer",
+    "TypedAnswer",
 ]
 
 N = TypeVar("N", int, float)
@@ -76,47 +78,111 @@ class Answer(BaseModel):
     model_config = ConfigDict(frozen=True, extra="allow")
 
 
-class _SingleValueAnswer(Answer):
-    """Answer to a field with a single value: text, number, date, time, datetime, duration.
+class TypedAnswer(Answer):
+    """Answer Clairic scores rather than writes: date, time, datetime, duration and compute fields.
+
+    Clairic ranks the candidate values of the field type and reports the best one as `guess`, with
+    the probability that the input determines no value at all. `value` is `guess`, or `None` when
+    that probability exceeds the field's `null_threshold`.
 
     Attributes:
         p_null: float
-            Probability that the input does not contain or determine the value. For dates,
-            times, datetimes and durations, `value` is `None` when it exceeds the field's
-            `null_threshold` (default 0.5).
+            Probability that the input does not determine the value. `value` is `None` when it
+            exceeds the field's `null_threshold` (default 0.5).
         confidence: float
-            For text and number answers, the probability of the returned value, null included,
-            and 0 when Clairic marks the answer invalid. For dates, times, datetimes and
-            durations, the probability that `guess` is the correct value.
+            Probability that `guess` is the correct value, given that a value exists.
     """
 
     p_null: float
     confidence: float
 
 
-class TextAnswer(_SingleValueAnswer):
+class GeneratedAnswer(Answer):
+    """Answer Clairic writes as JSON and checks against the field's options.
+
+    Text, number, boolean, enum, object, list and source-only fields are generated. When the
+    written value breaks the field's options, for example a source-only value Clairic cannot
+    normalize, the answer is invalid: `valid` is `False`, `value` is `None` (an empty list for
+    lists) and `failure_reason` says why. Any invalid or incomplete answer also sets
+    `Result.truncated`.
+
+    Attributes:
+        valid: bool
+            Whether the written value satisfied the field's options.
+        complete: bool
+            Whether generation ended normally. A list cut short by `max_items` is incomplete.
+        p_null: float
+            Probability that the input does not determine the value: the probability Clairic gave
+            to writing `null`. It is 0 when the field forbids null (`nullable=False`).
+        confidence: float
+            Probability of the returned value, `null` included; 0 when the answer is invalid.
+        log_probability: float | None
+            Log probability of the generated sequence.
+        failure_reason: str | None
+            Why the answer is invalid, such as `invalid_printed_number`.
+        retry_input_tokens: int | None
+            Input tokens Clairic spent retrying this field.
+        null_recovered: bool | None
+            Flag Clairic sets without documenting it.
+        p_null_method: str | None
+            How Clairic computed `p_null`, such as `ar_first_token_null_probability`.
+        confidence_method: str | None
+            How Clairic computed `confidence`, such as `ar_sequence_probability`.
+    """
+
+    valid: bool
+    complete: bool
+    p_null: float
+    confidence: float
+    log_probability: float | None = None
+    failure_reason: str | None = None
+    retry_input_tokens: int | None = None
+    null_recovered: bool | None = None
+    p_null_method: str | None = None
+    confidence_method: str | None = None
+
+
+class _GeneratedValueAnswer(GeneratedAnswer):
+    """Generated answer holding one value: text, number, boolean, enum, object, source-only.
+
+    Attributes:
+        decoder: str
+            Decoder that produced the value, such as `parallel-ar-json-scalar-v1`.
+        raw: str
+            The JSON Clairic wrote, before validation.
+        tokens: int
+            Tokens Clairic generated for this answer, retries included.
+        span: Span | None
+            Location of the value in the input, or `None` when the value is not printed there
+            exactly once. Always `None` for booleans and objects.
+        grounding_method: str | None
+            How Clairic grounded the value in the input, such as `literal_source`.
+        span_method: str | None
+            How Clairic located the span, such as `unique_literal_match`.
+    """
+
+    decoder: str
+    raw: str
+    tokens: int
+    span: Span | None = None
+    grounding_method: str | None = None
+    span_method: str | None = None
+
+
+class TextAnswer(_GeneratedValueAnswer):
     """Answer to a `text` field.
 
     Attributes:
         value: str | None
-            The extracted text, or `None` when the input does not contain it.
-        guess: str | None
-            Always `None`. Until Cloudflare's November 2026 update, Clairic returned the best
-            candidate text here, even when `value` was `None`; it no longer returns one for text
-            answers.
-        span: Span | None
-            Location of `value` in the input, or `None` when the value occurs more than once in
-            the input or is not printed in it. Before the November 2026 update, it located
-            `guess`.
+            The extracted text, or `None` when the input does not contain it or the answer is
+            invalid.
     """
 
     type: Literal["text"] = "text"
     value: str | None
-    guess: str | None = None
-    span: Span | None = None
 
 
-class NumberAnswer(_SingleValueAnswer, Generic[N]):
+class NumberAnswer(_GeneratedValueAnswer, Generic[N]):
     """Answer to a `number` field, read from the input or computed from it.
 
     Parametrize with `int` for whole numbers (`NumberAnswer[int]` sends `integer: true`) or with
@@ -126,19 +192,14 @@ class NumberAnswer(_SingleValueAnswer, Generic[N]):
 
     Attributes:
         value: N | None
-            The number, or `None` when the input does not determine it.
-        guess: N | None
-            Always `None`. Until Cloudflare's November 2026 update, Clairic returned the best
-            candidate number here, even when `value` was `None`; it no longer returns one for
-            number answers.
+            The number, or `None` when the input does not determine it or the answer is invalid.
     """
 
     type: Literal["number"] = "number"
     value: N | None
-    guess: N | None = None
 
 
-class DateAnswer(_SingleValueAnswer):
+class DateAnswer(TypedAnswer):
     """Answer to a `date` field, read from the input or worked out from it.
 
     Pass `reference_date` when extracting to anchor dates written without a year and relative
@@ -156,7 +217,7 @@ class DateAnswer(_SingleValueAnswer):
     guess: dt.date | None = None
 
 
-class TimeAnswer(_SingleValueAnswer):
+class TimeAnswer(TypedAnswer):
     """Answer to a `time` field: a time of day, without time zone.
 
     Attributes:
@@ -171,7 +232,7 @@ class TimeAnswer(_SingleValueAnswer):
     guess: dt.time | None = None
 
 
-class DatetimeAnswer(_SingleValueAnswer):
+class DatetimeAnswer(TypedAnswer):
     """Answer to a `datetime` field: a date and time of day, without time zone.
 
     Attributes:
@@ -186,7 +247,7 @@ class DatetimeAnswer(_SingleValueAnswer):
     guess: dt.datetime | None = None
 
 
-class DurationAnswer(_SingleValueAnswer, Generic[N]):
+class DurationAnswer(TypedAnswer, Generic[N]):
     """Answer to a `duration` field: a length of time expressed in `unit`.
 
     Parametrize with `int` for whole units (`DurationAnswer[int]` sends `integer: true`) or with
@@ -207,7 +268,7 @@ class DurationAnswer(_SingleValueAnswer, Generic[N]):
     unit: DurationUnit
 
 
-class TextListAnswer(Answer):
+class TextListAnswer(GeneratedAnswer):
     """Answer to a `list` field of text items, in input order.
 
     An empty list means nothing in the input matches.
@@ -215,20 +276,23 @@ class TextListAnswer(Answer):
     Attributes:
         value: list[str]
             The extracted texts, in input order.
+        confidences: list[float]
+            Confidence in each item of `value`.
+        p_nulls: list[float]
+            Probability that each item is absent.
         spans: list[Span | None]
             Location of each item of `value` in the input. An item's span is `None` when the item
             occurs more than once in the input, since Clairic cannot tell which occurrence it read.
-        confidence: float
-            Confidence in the list as a whole.
     """
 
     type: Literal["list"] = "list"
     value: list[str]
+    confidences: list[float]
+    p_nulls: list[float]
     spans: list[Span | None]
-    confidence: float
 
 
-class ListAnswer(Answer, Generic[V]):
+class ListAnswer(GeneratedAnswer, Generic[V]):
     """Answer to a `list` field of numbers or dates, in input order.
 
     Parametrize with `int`, `float` or `date`. For a list of text, use `TextListAnswer`. An
@@ -239,14 +303,18 @@ class ListAnswer(Answer, Generic[V]):
             The extracted items, in input order.
         confidences: list[float]
             Confidence in each item of `value`.
-        confidence: float
-            Confidence in the list as a whole.
+        p_nulls: list[float]
+            Probability that each item is absent.
+        spans: list[Span | None] | None
+            Location of each item in the input, `None` for an item printed more than once.
+            Clairic returns no spans for date lists.
     """
 
     type: Literal["list"] = "list"
     value: list[V]
     confidences: list[float]
-    confidence: float
+    p_nulls: list[float]
+    spans: list[Span | None] | None = None
 
 
 class EstimateAnswer(Answer, Generic[N]):

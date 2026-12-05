@@ -42,7 +42,13 @@ def check(data: Extraction) -> None:
     assert_type(data.invoice_number.value, str | None)
     assert_type(data.invoice_number.span, Span | None)
     assert_type(data.total.value, float | None)
-    assert_type(data.items.guess, int | None)
+    assert_type(data.wait.guess, int | None)
+    assert_type(data.invoice_number.valid, bool)
+    assert_type(data.invoice_number.raw, str)
+    assert_type(data.invoice_number.failure_reason, str | None)
+    assert_type(data.invoice_number.span_method, str | None)
+    assert_type(data.total.span, Span | None)
+    assert_type(data.dates.p_nulls, list[float])
     assert_type(data.wait.value, int | None)
     assert_type(data.contacts.spans, list[Span | None])
     assert_type(data.dates.value, list[dt.date])
@@ -52,10 +58,11 @@ def check(data: Extraction) -> None:
     assert_type(data.sale.median, dt.date)
     assert_type(data.visitors.steps[0].p10, float)
 
-    _ = data.total.span  # pyright: ignore
+    _ = data.invoice_number.guess  # pyright: ignore
+    _ = data.items.guess  # pyright: ignore
+    _ = data.wait.valid  # pyright: ignore
     _ = data.days_to_pay.confidence  # pyright: ignore
     _ = data.sale.p_below  # pyright: ignore
-    _ = data.dates.spans  # pyright: ignore
     _ = data.invoice_numbr  # pyright: ignore
 
 
