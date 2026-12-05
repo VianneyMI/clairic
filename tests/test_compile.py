@@ -3,7 +3,7 @@ from typing import Annotated, Any, Literal
 
 import pytest
 from pydantic import BaseModel, Field, ValidationError
-from recorded import answers, load
+from recorded import answers, load, state
 
 from clairic._compile import build_data, fields_payload
 from clairic.answers import (
@@ -19,11 +19,13 @@ from clairic.answers import (
     ListAnswer,
     NumberAnswer,
     ObjectAnswer,
+    SourceOnlyAnswer,
+    SourceOnlyListAnswer,
     TextAnswer,
     TimeAnswer,
 )
 from clairic.errors import ModelDefinitionError
-from clairic.specs import Compute, Duration, Estimate, Forecast, List, Number, Text
+from clairic.specs import Compute, Date, Duration, Estimate, Forecast, List, Number, Text
 
 
 class Invoice(BaseModel):
@@ -278,6 +280,57 @@ def test_property_options_follow_the_annotation() -> None:
     }
 
 
+class PrintedOrder(BaseModel):
+    placed: SourceOnlyAnswer[dt.date]
+    placed_time: SourceOnlyAnswer[dt.time]
+    shipped: SourceOnlyAnswer[dt.datetime]
+    total: Annotated[SourceOnlyAnswer[float], Number(decimals=2)]
+    items: SourceOnlyAnswer[int]
+
+
+def test_source_only_fields_compile_to_the_recorded_request() -> None:
+    """Should send the type matching the argument with source_only (source_only, HTTP 200)."""
+    expected = load("source_only")["request"]
+    assert isinstance(expected, dict)
+
+    assert fields_payload(PrintedOrder) == expected["fields"]
+
+
+def test_source_only_answers_carry_the_printed_value() -> None:
+    """Should normalize printed values and locate them, or mark the answer invalid."""
+    text = state("source_only")
+    order = build_data(PrintedOrder, answers("source_only"))
+
+    assert order.shipped.value == dt.datetime(2026, 11, 5, 9, 30)
+    assert order.shipped.printed_value == "2026-11-05T09:30"
+    span = order.shipped.span
+    assert span is not None
+    assert text[span.start : span.end] == order.shipped.printed_value
+    assert order.items.value == 7
+    assert order.placed.value is None
+    assert order.placed.valid is False
+    assert order.placed.failure_reason == "invalid_printed_temporal"
+    assert order.total.failure_reason == "invalid_printed_number"
+
+
+class Payments(BaseModel):
+    amounts: SourceOnlyListAnswer[float]
+    dates: SourceOnlyListAnswer[dt.date]
+
+
+def test_source_only_lists_compile_and_parse() -> None:
+    """Should send source-only lists and read an invalid one as empty (source_only_lists)."""
+    expected = load("source_only_lists")["request"]
+    assert isinstance(expected, dict)
+    assert fields_payload(Payments) == expected["fields"]
+
+    payments = build_data(Payments, answers("source_only_lists"))
+
+    assert payments.amounts.value == []
+    assert payments.amounts.valid is False
+    assert payments.dates.value == [dt.date(2026, 1, 5), dt.date(2026, 2, 5)]
+
+
 def test_nested_payload_values_are_copied() -> None:
     """Should not let a caller mutate a cached list option."""
 
@@ -452,6 +505,34 @@ class _ObjectListUnit(BaseModel):
     lines: Annotated[ListAnswer[_Nested], List(unit="USD")]
 
 
+class _BoolSourceOnly(BaseModel):
+    flag: SourceOnlyAnswer[bool]
+
+
+class _StrSourceOnly(BaseModel):
+    name: SourceOnlyAnswer[str]  # pyright: ignore[reportInvalidTypeArguments]
+
+
+class _TextSpecOnSourceOnly(BaseModel):
+    total: Annotated[SourceOnlyAnswer[float], Text()]
+
+
+class _SourceOnlyKnowledge(BaseModel):
+    total: Annotated[SourceOnlyAnswer[float], Number(knowledge=True)]
+
+
+class _SourceOnlyNullThreshold(BaseModel):
+    placed: Annotated[SourceOnlyAnswer[dt.date], Date(null_threshold=0.5)]
+
+
+class _StrSourceOnlyList(BaseModel):
+    names: SourceOnlyListAnswer[str]  # pyright: ignore[reportInvalidTypeArguments]
+
+
+class _SourceOnlyListKnowledge(BaseModel):
+    amounts: Annotated[SourceOnlyListAnswer[float], List(knowledge=True)]
+
+
 class _BoolNumber(BaseModel):
     flag: NumberAnswer[bool]
 
@@ -480,6 +561,13 @@ class _BoolNumber(BaseModel):
         (_TimeList, "parametrize ListAnswer with str, int, float, date or a Pydantic model"),
         (_BytesList, "parametrize ListAnswer with str, int, float, date or a Pydantic model"),
         (_NumberSpecOnCompute, "use Compute"),
+        (_BoolSourceOnly, "parametrize SourceOnlyAnswer with int, float, date, time or datetime"),
+        (_StrSourceOnly, "parametrize SourceOnlyAnswer with int, float, date, time or datetime"),
+        (_TextSpecOnSourceOnly, "use Number"),
+        (_SourceOnlyKnowledge, "cannot take knowledge"),
+        (_SourceOnlyNullThreshold, "cannot take null_threshold"),
+        (_StrSourceOnlyList, "parametrize SourceOnlyListAnswer with int, float or date"),
+        (_SourceOnlyListKnowledge, "cannot take knowledge"),
         (_ObjectOfNested, "object properties must be"),
         (_ObjectOfList, "object properties must be"),
         (_ObjectOfDate, "object properties must be"),

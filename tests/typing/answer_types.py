@@ -22,6 +22,8 @@ from clairic.answers import (
     ListAnswer,
     NumberAnswer,
     ObjectAnswer,
+    SourceOnlyAnswer,
+    SourceOnlyListAnswer,
     Span,
     TextAnswer,
 )
@@ -48,6 +50,9 @@ class Extraction(BaseModel):
     method: EnumAnswer[Literal["card", "cash"]]
     buyer: ObjectAnswer[Party]
     lines: ListAnswer[Line]
+    issued: SourceOnlyAnswer[dt.date]
+    shipped: SourceOnlyAnswer[dt.datetime]
+    amounts: SourceOnlyListAnswer[float]
     contacts: ListAnswer[str]
     dates: ListAnswer[dt.date]
     days_to_pay: Annotated[EstimateAnswer[int], Estimate(min=0, max=120, step=1)]
@@ -66,6 +71,10 @@ def check(data: Extraction) -> None:
     assert_type(data.buyer.value, Party | None)
     assert_type(data.lines.value, list[Line])
     assert_type(data.lines.value[0].quantity, int)
+    assert_type(data.issued.value, dt.date | None)
+    assert_type(data.shipped.value, dt.datetime | None)
+    assert_type(data.issued.printed_value, str | None)
+    assert_type(data.amounts.value, list[float])
     assert_type(data.invoice_number.valid, bool)
     assert_type(data.invoice_number.raw, str)
     assert_type(data.invoice_number.failure_reason, str | None)
@@ -87,6 +96,7 @@ def check(data: Extraction) -> None:
     _ = data.wait.valid  # pyright: ignore
     _ = data.rent.raw  # pyright: ignore
     _ = data.lines.raw  # pyright: ignore
+    _ = data.total.printed_value  # pyright: ignore
     _ = data.days_to_pay.confidence  # pyright: ignore
     _ = data.sale.p_below  # pyright: ignore
     _ = data.invoice_numbr  # pyright: ignore
@@ -96,6 +106,7 @@ class Unsupported(BaseModel):
     blobs: ListAnswer[bytes]  # pyright: ignore
     level: EnumAnswer[Literal[1, 2]]  # pyright: ignore
     count: ObjectAnswer[int]  # pyright: ignore
+    name: SourceOnlyAnswer[str]  # pyright: ignore
 
 
 class Values(BaseModel):

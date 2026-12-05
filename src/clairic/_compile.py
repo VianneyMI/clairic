@@ -27,6 +27,8 @@ from clairic.answers import (
     ListAnswer,
     NumberAnswer,
     ObjectAnswer,
+    SourceOnlyAnswer,
+    SourceOnlyListAnswer,
     TextAnswer,
     TimeAnswer,
 )
@@ -69,6 +71,7 @@ _KINDS: dict[type[BaseModel], _AnswerKind] = {
     BooleanAnswer: _AnswerKind(Boolean),
     EnumAnswer: _AnswerKind(Enum),
     ObjectAnswer: _AnswerKind(Object),
+    SourceOnlyListAnswer: _AnswerKind(List),
     DateAnswer: _AnswerKind(Date),
     TimeAnswer: _AnswerKind(Time),
     DatetimeAnswer: _AnswerKind(Datetime),
@@ -84,11 +87,21 @@ _GENERIC: dict[type[BaseModel], str] = {
     DurationAnswer: "DurationAnswer[float]",
     EnumAnswer: 'EnumAnswer[Literal["a", "b"]]',
     ObjectAnswer: "ObjectAnswer[YourModel]",
+    SourceOnlyAnswer: "SourceOnlyAnswer[date]",
+    SourceOnlyListAnswer: "SourceOnlyListAnswer[float]",
     ListAnswer: "ListAnswer[str]",
     EstimateAnswer: "EstimateAnswer[int]",
 }
+_SOURCE_ONLY_SPECS: dict[Any, type[Spec]] = {
+    int: Number,
+    float: Number,
+    dt.date: Date,
+    dt.time: Time,
+    dt.datetime: Datetime,
+}
 _SUPPORTED = ", ".join(
-    f"{answer.__name__}[...]" if answer in _GENERIC else answer.__name__ for answer in _KINDS
+    f"{answer.__name__}[...]" if answer in _GENERIC else answer.__name__
+    for answer in [*_KINDS, SourceOnlyAnswer]
 )
 
 
@@ -123,7 +136,9 @@ def _compile_field(
     name = _clairic_name(where, attribute, info)
     origin, argument = _answer_class(where, info.annotation)
     _check_argument(where, origin, argument)
-    kind = _KINDS[origin]
+    kind = (
+        _AnswerKind(_SOURCE_ONLY_SPECS[argument]) if origin is SourceOnlyAnswer else _KINDS[origin]
+    )
     spec = _spec(where, info, kind)
 
     payload: dict[str, Any] = {"type": spec.field_type}
@@ -153,7 +168,7 @@ def _answer_class(where: str, annotation: Any) -> tuple[type[BaseModel], Any]:
     metadata = getattr(annotation, "__pydantic_generic_metadata__", None)
     if isinstance(annotation, type) and issubclass(annotation, BaseModel) and metadata:
         origin = metadata["origin"] or annotation
-        if origin in _KINDS:
+        if origin in _KINDS or origin is SourceOnlyAnswer:
             arguments = metadata["args"]
             if origin in _GENERIC and not arguments:
                 raise ModelDefinitionError(
@@ -186,6 +201,15 @@ def _check_argument(where: str, origin: type[BaseModel], argument: Any) -> None:
         raise ModelDefinitionError(
             f"{where}: parametrize EnumAnswer with one Literal of strings, such as "
             f'EnumAnswer[Literal["a", "b"]], got {argument!r}'
+        )
+    if origin is SourceOnlyAnswer and argument not in _SOURCE_ONLY_SPECS:
+        raise ModelDefinitionError(
+            f"{where}: parametrize SourceOnlyAnswer with int, float, date, time or datetime, "
+            f"got {argument!r}"
+        )
+    if origin is SourceOnlyListAnswer and argument not in (int, float, dt.date):
+        raise ModelDefinitionError(
+            f"{where}: parametrize SourceOnlyListAnswer with int, float or date, got {argument!r}"
         )
     if origin is ObjectAnswer and not _is_plain_model(argument):
         raise ModelDefinitionError(
@@ -239,6 +263,15 @@ def _type_options(where: str, origin: type[BaseModel], argument: Any, spec: Spec
         return {"enum": list(get_args(argument))}
     if origin is ObjectAnswer:
         return {"properties": _properties(where, argument)}
+    if origin is SourceOnlyAnswer:
+        _check_source_only(where, spec)
+        return {"source_only": True, "integer": True} if argument is int else {"source_only": True}
+    if origin is SourceOnlyListAnswer:
+        items = _LIST_ITEMS[argument]
+        _check_list_options(where, spec, items)
+        _check_source_only(where, spec)
+        options: dict[str, Any] = {"items": items, "source_only": True}
+        return {**options, "integer": True} if argument is int else options
     if origin is ListAnswer:
         if _is_plain_model(argument):
             _check_list_options(where, spec, "object")
@@ -271,6 +304,17 @@ def _check_list_options(where: str, spec: Spec, items: str) -> None:
         raise ModelDefinitionError(
             f"{where}: lists of objects take only max_items, not unit or enum"
         )
+
+
+def _check_source_only(where: str, spec: Spec) -> None:
+    """Reject options Clairic forbids with source_only.
+
+    knowledge (err_knowledge_source_only) and null_threshold (err_source_only_null_threshold).
+    """
+    if getattr(spec, "knowledge", None) is not None:
+        raise ModelDefinitionError(f"{where}: source-only fields cannot take knowledge")
+    if getattr(spec, "null_threshold", None) is not None:
+        raise ModelDefinitionError(f"{where}: source-only fields cannot take null_threshold")
 
 
 _PROPERTY_TYPES: dict[Any, dict[str, Any]] = {

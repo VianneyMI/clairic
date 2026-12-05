@@ -39,6 +39,8 @@ __all__ = [
     "ListAnswer",
     "NumberAnswer",
     "ObjectAnswer",
+    "SourceOnlyAnswer",
+    "SourceOnlyListAnswer",
     "Span",
     "TextAnswer",
     "TimeAnswer",
@@ -53,6 +55,12 @@ E = TypeVar("E", bound=str)
 
 M = TypeVar("M", bound=BaseModel)
 """Plain Pydantic model describing an object: its fields are str, int, float, bool or Literal."""
+
+S = TypeVar("S", int, float, dt.date, dt.time, dt.datetime)
+"""Value type of a source-only answer."""
+
+L = TypeVar("L", int, float, dt.date)
+"""Item type of a source-only list."""
 
 V = TypeVar("V", bound=str | int | float | dt.date | BaseModel)
 """Item type of a list: `str`, `int` (sends `integer: true`), `float`, `date` or a plain model."""
@@ -253,6 +261,33 @@ class ObjectAnswer(_GeneratedValueAnswer, Generic[M]):
     value: M | None
 
 
+class SourceOnlyAnswer(_GeneratedValueAnswer, Generic[S]):
+    """Answer to a source-only field: a number, date, time or datetime printed in the input.
+
+    Parametrize with `int`, `float`, `date`, `time` or `datetime`. The field is sent with
+    `source_only: true` and the matching type, and its answer is generated even for dates:
+    Clairic copies the value as printed (`printed_value`) and normalizes it. When the printed text
+    cannot be normalized, such as "1,200 EUR" or "Friday", the answer is invalid: `value` is
+    `None` and `failure_reason` says why.
+
+    Attributes:
+        type: str
+            Clairic field type: `number`, `date`, `time` or `datetime`.
+        value: S | None
+            The normalized value, or `None` when the input does not print it or the answer is
+            invalid.
+        printed_value: str | None
+            The value as printed in the input.
+        normalization_method: str | None
+            How Clairic normalized the printed text, such as `printed_temporal_v1`.
+    """
+
+    type: Literal["number", "date", "time", "datetime"]
+    value: S | None
+    printed_value: str | None = None
+    normalization_method: str | None = None
+
+
 class ComputeAnswer(TypedAnswer, Generic[N]):
     """Answer to a `compute` field: a number Clairic derives from the input, such as a total.
 
@@ -346,7 +381,26 @@ def _empty_if_none(value: Any) -> Any:
     return [] if value is None else value
 
 
-class ListAnswer(GeneratedAnswer, Generic[V]):
+class _GeneratedListAnswer(GeneratedAnswer):
+    """Generated answer holding a list.
+
+    Attributes:
+        confidences: list[float]
+            Confidence in each item of `value`.
+        p_nulls: list[float]
+            Probability that each item is absent.
+        spans: list[Span | None] | None
+            Location of each item in the input, `None` for an item that is not printed there
+            exactly once. Clairic returns no spans for date lists.
+    """
+
+    type: Literal["list"] = "list"
+    confidences: list[float]
+    p_nulls: list[float]
+    spans: list[Span | None] | None = None
+
+
+class ListAnswer(_GeneratedListAnswer, Generic[V]):
     """Answer to a `list` field, in input order.
 
     Parametrize with the item type: `str`, `int` (whole numbers, sends `integer: true`), `float`,
@@ -357,23 +411,27 @@ class ListAnswer(GeneratedAnswer, Generic[V]):
     Attributes:
         value: list[V]
             The extracted items, in input order. Empty when the answer is invalid.
-        confidences: list[float]
-            Confidence in each item of `value`.
-        p_nulls: list[float]
-            Probability that each item is absent.
-        spans: list[Span | None] | None
-            Location of each item in the input, `None` for an item that is not printed there
-            exactly once. Clairic returns no spans for date lists.
         property_spans: list[dict[str, Span | None]] | None
             For lists of objects read from a table, the location of each property, per row.
     """
 
-    type: Literal["list"] = "list"
     value: Annotated[list[V], BeforeValidator(_empty_if_none)]
-    confidences: list[float]
-    p_nulls: list[float]
-    spans: list[Span | None] | None = None
     property_spans: list[dict[str, Span | None]] | None = None
+
+
+class SourceOnlyListAnswer(_GeneratedListAnswer, Generic[L]):
+    """Answer to a source-only `list` field: numbers or dates printed in the input.
+
+    Parametrize with `int`, `float` or `date`; the field is sent with `source_only: true`. Clairic
+    keeps only items printed in the input and normalizes them from the printed text. When it
+    cannot normalize them, the list is invalid and empty: check `valid`.
+
+    Attributes:
+        value: list[L]
+            The items, in input order. Empty when the answer is invalid.
+    """
+
+    value: Annotated[list[L], BeforeValidator(_empty_if_none)]
 
 
 class EstimateAnswer(Answer, Generic[N]):

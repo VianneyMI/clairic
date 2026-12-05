@@ -27,6 +27,7 @@ from clairic import (
     Number,
     NumberAnswer,
     ObjectAnswer,
+    SourceOnlyAnswer,
     Text,
     TextAnswer,
     TimeAnswer,
@@ -213,6 +214,23 @@ def test_objects_and_lists_of_objects(clairic: Clairic) -> None:
     assert result.data.supplier.value is not None
     assert [line.item for line in result.data.lines.value] == ["Widget", "Gasket"]
     assert result.values_as(OrderValues).lines[0].quantity == 4
+
+
+class Shipment(BaseModel):
+    shipped: SourceOnlyAnswer[dt.datetime] = Field(description="When the order shipped")
+    items: SourceOnlyAnswer[int] = Field(description="Number of items")
+
+
+def test_source_only_fields(clairic: Clairic) -> None:
+    """Should answer source-only fields: a valid answer has a value and its printed text."""
+    result = clairic.extract("Shipped 2026-11-05T09:30, 7 items.", Shipment)
+
+    for answer in (result.data.shipped, result.data.items):
+        if answer.valid:
+            assert answer.value is not None
+            assert answer.printed_value is not None
+        else:
+            assert answer.value is None
 
 
 def test_invalid_token_raises_authentication_error() -> None:

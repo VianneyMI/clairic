@@ -27,6 +27,7 @@ from clairic import (
     ModelDefinitionError,
     Number,
     NumberAnswer,
+    SourceOnlyAnswer,
     TextAnswer,
 )
 
@@ -238,6 +239,19 @@ def test_invalid_answers_emit_a_warning_naming_them() -> None:
     assert result.data.budget.value is None
     assert result.data.owner.value == "Alice"
     assert caught[0].filename == __file__
+
+
+def test_invalid_source_only_answers_are_named_in_the_warning() -> None:
+    """Should name invalid source-only fields when they set truncated (source_only_invalid)."""
+
+    class Budget(BaseModel):
+        budget: SourceOnlyAnswer[float] = Field(description="The budget")
+        due: SourceOnlyAnswer[dt.date] = Field(description="When the report is due")
+
+    with pytest.warns(ClairicInvalidAnswerWarning, match="2 invalid answers: budget, due"):
+        result = _client(Recorder("source_only_invalid")).extract("Budget notes.", Budget)
+
+    assert result.data.budget.failure_reason == "invalid_printed_number"
 
 
 def test_truncated_result_without_invalid_answers_still_warns() -> None:
