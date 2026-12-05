@@ -45,7 +45,7 @@ def check(data: Extraction) -> None:
     assert_type(data.total.value, float | None)
     assert_type(data.items.guess, int | None)
     assert_type(data.wait.value, int | None)
-    assert_type(data.contacts.spans, list[Span])
+    assert_type(data.contacts.spans, list[Span | None])
     assert_type(data.dates.value, list[dt.date])
     assert_type(data.dates.confidences, list[float])
     assert_type(data.days_to_pay.p90, int)

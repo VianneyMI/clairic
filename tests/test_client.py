@@ -123,6 +123,19 @@ def test_extract_returns_typed_answers_and_metadata() -> None:
     assert result.request_id == "21d0233d-a285-4f04-969e-1f63c84d097d"
 
 
+def test_extract_accepts_list_items_without_a_span() -> None:
+    """Should return a text list whose repeated items have no span instead of failing."""
+    recorder = Recorder("list_repeated_items")
+
+    class Attendees(BaseModel):
+        attendees: TextListAnswer = Field(description="Everyone who attended")
+
+    result = _client(recorder).extract("Meeting notes.", Attendees)
+
+    assert result.data.attendees.value == ["Alice", "Bob", "Carol"]
+    assert result.data.attendees.spans[0] is None
+
+
 def test_datetime_reference_date_is_sent_as_a_date() -> None:
     """Should send only the date part of a datetime reference date."""
     recorder = Recorder("invoice")

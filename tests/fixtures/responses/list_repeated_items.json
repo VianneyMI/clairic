@@ -1,0 +1,115 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "c7cd5af2-14a3-4039-a6dc-a588c8ee1a28",
+    "CF-RAY": "a651d8b10e5ac120-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "Meeting notes, 2 Dec 2026. Attendees: Alice, Bob and Alice's manager Carol. Alice will send the report by Friday. Budget: 1,200 EUR, approved by Bob.",
+    "fields": {
+      "attendees": {
+        "type": "list",
+        "items": "text",
+        "instructions": "Everyone who attended"
+      },
+      "approver": {
+        "type": "text",
+        "instructions": "Who approved the budget"
+      },
+      "manager": {
+        "type": "text",
+        "instructions": "Alice's manager"
+      }
+    }
+  },
+  "response": {
+    "result": {
+      "model": "clairic-27b",
+      "answers": {
+        "attendees": {
+          "type": "list",
+          "value": [
+            "Alice",
+            "Bob",
+            "Carol"
+          ],
+          "confidences": [
+            0.9996561897842547,
+            0.999271781044341,
+            0.8153325513547447
+          ],
+          "confidence": 0.813980705425012,
+          "valid": true,
+          "complete": true,
+          "p_null": 6.411889755098527e-08,
+          "p_null_method": "first_item_null_probability",
+          "p_nulls": [
+            6.411889755098527e-08,
+            7.888557432185847e-06,
+            0.0005801353902841099
+          ],
+          "log_probability": -0.20581861666960322,
+          "confidence_method": "ar_sequence_probability",
+          "spans": [
+            null,
+            null,
+            [
+              69,
+              74
+            ]
+          ]
+        },
+        "approver": {
+          "type": "text",
+          "value": "Bob",
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 4,
+          "raw": "\"Bob\"",
+          "span": null,
+          "grounding_method": "literal_source",
+          "p_null": 2.9022733552684914e-06,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9995446554987416,
+          "log_probability": -0.0004554482020466821,
+          "confidence_method": "ar_sequence_probability"
+        },
+        "manager": {
+          "type": "text",
+          "value": "Carol",
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 4,
+          "raw": "\"Carol\"",
+          "span": [
+            69,
+            74
+          ],
+          "grounding_method": "literal_source",
+          "span_method": "unique_literal_match",
+          "p_null": 0.00015841508899074532,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9980970042843706,
+          "log_probability": -0.0019048087124247104,
+          "confidence_method": "ar_sequence_probability"
+        }
+      },
+      "truncated": false,
+      "usage": {
+        "state_tokens": 46,
+        "image_tokens": 0,
+        "schema_tokens": 646,
+        "input_tokens": 1106,
+        "output_tokens": 30,
+        "passes": 4
+      }
+    },
+    "success": true,
+    "errors": [],
+    "messages": []
+  }
+}

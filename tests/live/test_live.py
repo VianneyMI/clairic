@@ -120,6 +120,20 @@ def test_forecast(clairic: Clairic) -> None:
     assert len(forecast.value) == len(forecast.steps) == 3
 
 
+class Meeting(BaseModel):
+    attendees: TextListAnswer = Field(description="Everyone who attended")
+
+
+def test_text_list_with_repeated_items(clairic: Clairic) -> None:
+    """Should extract a text list whose items occur more than once in the input."""
+    notes = "Attendees: Alice, Bob and Alice's manager Carol. Alice sends the report, Bob approves."
+
+    result = clairic.extract(notes, Meeting)
+
+    assert set(result.data.attendees.value) >= {"Alice", "Bob"}
+    assert len(result.data.attendees.spans) == len(result.data.attendees.value)
+
+
 def test_invalid_token_raises_authentication_error() -> None:
     """Should raise AuthenticationError for a token Cloudflare rejects."""
     client = Clairic(account_id="0123456789abcdef0123456789abcdef", api_token="invalid")

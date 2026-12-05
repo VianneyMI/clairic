@@ -162,7 +162,7 @@ Every answer holds a `value` and the metadata Clairic attaches to it, all typed 
 | Answers | Attributes |
 |---|---|
 | Single values (`text`, `number`, `date`, `time`, `datetime`, `duration`) | `value`, `guess`, `confidence`, `p_null` |
-| Text | `span`, end-exclusive offsets into the input (`text[span.start:span.end]`). Text lists carry `spans` |
+| Text | `span`, end-exclusive offsets into the input (`text[span.start:span.end]`). Text lists carry `spans`. A span is `None` when the value occurs more than once in the input |
 | Number and date lists | `confidences`, one per item |
 | Estimates | `value` (the mean rounded to the `step` grid), `mean`, `median`, `p10`, `p90`. With number bounds, `p_below` and `p_above` hold the probability mass below `min` and above `max` |
 | Forecasts | Per-step lists `value`, `median`, `p10`, `p90`, and `steps` with the full estimate of each step |

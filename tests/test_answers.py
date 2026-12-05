@@ -88,7 +88,32 @@ def test_spans_slice_the_input_to_the_extracted_text() -> None:
     assert span is not None
     assert span == Span(118, 126)
     assert text[span.start : span.end] == parsed.order_id.value
-    assert [text[s.start : s.end] for s in parsed.damage.spans] == parsed.damage.value
+    spans = [s for s in parsed.damage.spans if s is not None]
+    assert [text[s.start : s.end] for s in spans] == parsed.damage.value
+
+
+class Notes(BaseModel):
+    attendees: TextListAnswer
+    approver: TextAnswer
+    manager: TextAnswer
+
+
+def test_values_repeated_in_the_input_have_no_span() -> None:
+    """Should accept a None span for items and values that occur more than once in the input.
+
+    Recorded in list_repeated_items: Alice and Bob each appear more than once, Carol once.
+    """
+    text = state("list_repeated_items")
+    parsed = Notes.model_validate(answers("list_repeated_items"))
+
+    assert parsed.attendees.value == ["Alice", "Bob", "Carol"]
+    assert parsed.attendees.spans[:2] == [None, None]
+    carol = parsed.attendees.spans[2]
+    assert carol is not None
+    assert text[carol.start : carol.end] == "Carol"
+    assert parsed.approver.value == "Bob"
+    assert parsed.approver.span is None
+    assert parsed.manager.span is not None
 
 
 def test_absent_values_are_none_with_a_guess() -> None:

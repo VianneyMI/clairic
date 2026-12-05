@@ -200,22 +200,23 @@ class DurationAnswer(_SingleValueAnswer, Generic[N]):
 
 
 class TextListAnswer(Answer):
-    """Answer to a `list` field of text items: every matching span of the input, in order.
+    """Answer to a `list` field of text items, in input order.
 
     An empty list means nothing in the input matches.
 
     Attributes:
         value: list[str]
             The extracted texts, in input order.
-        spans: list[Span]
-            Location of each item of `value` in the input.
+        spans: list[Span | None]
+            Location of each item of `value` in the input. An item's span is `None` when the item
+            occurs more than once in the input, since Clairic cannot tell which occurrence it read.
         confidence: float
             Confidence in the list as a whole.
     """
 
     type: Literal["list"] = "list"
     value: list[str]
-    spans: list[Span]
+    spans: list[Span | None]
     confidence: float
 
 
