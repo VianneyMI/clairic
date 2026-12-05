@@ -11,8 +11,10 @@ class Invoice(BaseModel):
 ```
 
 A field without a spec uses Clairic's defaults. Estimates and forecasts always need one, since
-their bounds are mandatory. Constructors reject options the Clairic API rejects, so a mistake
-surfaces where the model is declared instead of in an API error.
+their bounds are mandatory. Each spec has only the options its field type accepts, and the
+compiler refuses combinations Clairic forbids, such as `knowledge` on a source-only field, so
+those mistakes surface where the model is declared. Value ranges beyond those are left to
+Clairic, whose errors arrive as `InvalidRequestError`, while its API is in preview.
 
 Source: https://developers.cloudflare.com/workers-ai/models/clairic/
 """

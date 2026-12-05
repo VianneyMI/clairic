@@ -1,23 +1,28 @@
-"""Extract an invoice with Clairic, then hand plain values to the rest of the program.
+"""Extract invoices with Clairic, then hand plain values to the rest of the program.
 
 Run with `uv run python examples/invoice.py` after setting CLOUDFLARE_ACCOUNT_ID and
 CLOUDFLARE_API_TOKEN (a local .env file works).
 """
 
 import datetime as dt
-from typing import Annotated
+from typing import Annotated, Literal
 
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 
 from clairic import (
+    BooleanAnswer,
     Clairic,
+    ComputeAnswer,
     DateAnswer,
+    EnumAnswer,
     Estimate,
     EstimateAnswer,
+    List,
     ListAnswer,
     Number,
     NumberAnswer,
+    SourceOnlyAnswer,
     TextAnswer,
 )
 
@@ -53,6 +58,36 @@ class Invoice(BaseModel):
     days_to_pay: int
 
 
+ORDER = (
+    "Invoice INV-2207 from Acme GmbH, issued 3 Nov 2026. 4 x Widget at 12.50 EUR, "
+    "2 x Gasket at 3.20 EUR. Paid by card."
+)
+
+
+class Line(BaseModel):
+    """One invoice line: the properties of each object in the list."""
+
+    item: str
+    quantity: int
+    unit_price: float
+
+
+class OrderExtraction(BaseModel):
+    """Choices, objects and printed values."""
+
+    issued: SourceOnlyAnswer[dt.date]
+    paid: BooleanAnswer
+    method: EnumAnswer[Literal["card", "transfer", "cash"]]
+    total: ComputeAnswer[float] = Field(description="Sum of quantity times unit price")
+    lines: Annotated[ListAnswer[Line], List(max_items=50)]
+
+
+class Order(BaseModel):
+    issued: dt.date | None
+    method: str | None
+    lines: list[Line]
+
+
 def main() -> None:
     load_dotenv()
     with Clairic() as clairic:
@@ -69,6 +104,16 @@ def main() -> None:
     print(f"Input tokens:   {usage.input_tokens} over {usage.passes} passes (decode steps)")
     print()
     print(result.values_as(Invoice))
+
+    with Clairic() as clairic:
+        order = clairic.extract(ORDER, OrderExtraction)
+
+    issued, total = order.data.issued, order.data.total
+    print()
+    print(f"Issued:         {issued.value} (printed as {issued.printed_value!r})")
+    print(f"Paid:           {order.data.paid.value} by {order.data.method.value}")
+    print(f"Total:          {total.value} EUR (confidence {total.confidence:.2f})")
+    print(order.values_as(Order))
 
 
 if __name__ == "__main__":

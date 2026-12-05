@@ -1,16 +1,18 @@
 """Typed answers returned by Clairic, one class per response shape.
 
 Declare an extraction model by annotating each field with one of these classes. The class
-chooses the Clairic field type, and after extraction the field holds the answer: the value and
-the metadata Clairic attaches to it.
+chooses the Clairic field type and the shape of the answer, and after extraction the field holds
+the answer: the value and the metadata Clairic attaches to it.
 
-Clairic answers a field with `value = None` when the input does not determine it. Single-value
-answers carry a confidence score and the probability that the value is absent (`p_null`).
-Text, number and list answers are generated: Clairic writes the value, then checks it against the
-field's options, so they carry no `guess`. Date, time, datetime and duration answers are scored
-and keep a `guess`. Estimates and forecasts carry a distribution. Typed output constrains the
-shape of an answer, not its correctness: use `confidence`, `p_null` and the percentile range to
-decide which answers to act on and which to review.
+Clairic answers in two ways. `GeneratedAnswer` subclasses (text, number, boolean, enum, object,
+lists and source-only fields) are written by Clairic as JSON, then checked against the field's
+options: they report `valid`, `complete` and the raw output, and an invalid answer has no value.
+`TypedAnswer` subclasses (date, time, datetime, duration, compute) are scored: Clairic reports its
+best candidate as `guess`. Estimates and forecasts carry a distribution.
+
+Clairic answers with `value = None` when the input does not determine the value. Typed output
+constrains the shape of an answer, not its correctness: use `confidence`, `p_null`, `valid` and
+the percentile range to decide which answers to act on and which to review.
 
 Source: https://developers.cloudflare.com/workers-ai/concepts/extraction-models/
 """

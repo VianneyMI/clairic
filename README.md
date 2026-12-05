@@ -11,8 +11,9 @@ that model.
 
 - Declare fields as a Pydantic model, with one answer type per field.
 - Read each value with its confidence, probability of absence, span or percentiles one attribute
-  away.
-- Use all nine Clairic field types, from text spans to forecasts.
+  away, and see whether Clairic's written answer was valid.
+- Use all thirteen Clairic field types, from text and choices to objects, computations and
+  forecasts.
 - Catch invalid declarations before any request.
 - Export plain values to your own domain model with `values_as`.
 - Read Cloudflare's documentation in your editor, through the docstrings.
@@ -67,7 +68,7 @@ invoice = result.data
 invoice.invoice_number.value  # 'INV-2291'
 invoice.due_date.value  # datetime.date(2026, 10, 2), computed from the issue date and net 30
 invoice.total.value  # 1080.0, computed from the pallets and shipping
-invoice.total.confidence  # 0.99995
+invoice.total.confidence  # 0.99782
 invoice.contacts.value  # ['Dana Ruiz', 'Priya Shah']
 
 invoice.po_number.value  # None
@@ -95,9 +96,9 @@ with Clairic() as clairic:
 
 days = result.data.days_to_pay
 
-days.value  # 31, the mean rounded to the step
-days.p10  # 24
-days.p90  # 37
+days.value  # 27, the mean rounded to the step
+days.p10  # 10
+days.p90  # 41
 ```
 
 ### Plain values
@@ -120,28 +121,93 @@ class Invoice(BaseModel):
 
 result.values_as(Invoice)
 # Invoice(invoice_number='INV-2291', due_date=datetime.date(2026, 10, 2), total=1080.0,
-#         contacts=['Dana Ruiz', 'Priya Shah'], po_number=None, days_to_pay=31)
+#         contacts=['Dana Ruiz', 'Priya Shah'], po_number=None, days_to_pay=27)
 ```
 
 Pydantic validates the values on the way. A `None` landing in a field typed `str` raises
 `ValidationError`, and `str | None` accepts it.
 
+### Choices, objects and printed values
+
+Booleans, closed sets of values, objects and lists of objects take their shape from the annotation.
+A source-only field keeps only what the text prints, as printed. Continuing from the basic example:
+
+```python
+import datetime as dt
+from typing import Literal
+
+from clairic import BooleanAnswer, ComputeAnswer, EnumAnswer, List, SourceOnlyAnswer
+
+ORDER = (
+    "Invoice INV-2207 from Acme GmbH, issued 3 Nov 2026. 4 x Widget at 12.50 EUR, "
+    "2 x Gasket at 3.20 EUR. Paid by card."
+)
+
+
+class Line(BaseModel):
+    item: str
+    quantity: int
+    unit_price: float
+
+
+class OrderExtraction(BaseModel):
+    issued: SourceOnlyAnswer[dt.date]
+    paid: BooleanAnswer
+    method: EnumAnswer[Literal["card", "transfer", "cash"]]
+    total: ComputeAnswer[float] = Field(description="Sum of quantity times unit price")
+    lines: Annotated[ListAnswer[Line], List(max_items=50)]
+
+
+with Clairic() as clairic:
+    order = clairic.extract(ORDER, OrderExtraction).data
+
+order.issued.value  # datetime.date(2026, 11, 3)
+order.issued.printed_value  # '3 Nov 2026'
+order.paid.value  # True
+order.method.value  # 'card'
+order.total.value  # 56.4, with a confidence of 0.29
+order.lines.value
+# [Line(item='Widget', quantity=4, unit_price=12.5), Line(item='Gasket', quantity=2, unit_price=3.2)]
+```
+
+`values_as` exports objects and lists of objects too, so a domain model can declare
+`lines: list[Line]`.
+
 ## Declaring fields
 
-Each field of the extraction model has an answer type, which sets the Clairic field type. An
-`Annotated` spec sets its options, `Field(description=...)` holds the instructions, and a Pydantic
-`alias` sets the field name sent to Clairic.
+Each field of the extraction model has an answer type, which sets the Clairic field type and the
+shape of the answer. An `Annotated` spec sets its options, `Field(description=...)` holds the
+instructions, and a Pydantic `alias` sets the field name sent to Clairic.
+
+Clairic answers fields in two ways. **Generated** fields are written by Clairic as JSON, then
+checked against the field's options. **Typed** fields are scored: Clairic ranks the candidate
+values and reports the best one as `guess`.
 
 | Answer type | Clairic type | Spec (options) |
 |---|---|---|
-| `TextAnswer` | `text` | `Text()`, no options |
-| `NumberAnswer[float]`, `NumberAnswer[int]` | `number` (`int` requests whole numbers) | `Number(unit, decimals)` |
-| `DateAnswer`, `TimeAnswer`, `DatetimeAnswer` | `date`, `time`, `datetime` | `Date(null_threshold)`, `Time(...)`, `Datetime(...)` |
-| `DurationAnswer[float]`, `DurationAnswer[int]` | `duration` | `Duration(unit, null_threshold, decimals)`, unit defaults to seconds |
-| `ListAnswer[str]`, `ListAnswer[int]`, `ListAnswer[float]`, `ListAnswer[date]` | `list` of texts, numbers or dates | `List(unit, decimals)`, decimals for numbers only |
+| `TextAnswer` | `text`, generated | `Text(nullable, knowledge, enum, pattern, min_length, max_length)` |
+| `NumberAnswer[float]`, `NumberAnswer[int]` | `number`, generated (`int` requests whole numbers) | `Number(unit, decimals, nullable, knowledge, enum, minimum, maximum, exclusive_minimum, exclusive_maximum)` |
+| `BooleanAnswer` | `boolean`, generated | `Boolean(nullable)` |
+| `EnumAnswer[Literal["a", "b"]]` | `enum`, generated, values from the `Literal` | `Enum(nullable)` |
+| `ObjectAnswer[Model]` | `object`, generated, properties from the model's fields | `Object(nullable)` |
+| `SourceOnlyAnswer[T]`, T an `int`, `float`, `date`, `time` or `datetime` | the matching type with `source_only`, generated | `Number(...)`, `Date(...)`, `Time(...)` or `Datetime(...)`, without `knowledge` or `null_threshold` |
+| `ListAnswer[T]`, T a `str`, `int`, `float`, `date` or model | `list`, generated | `List(unit, decimals, max_items, knowledge, enum)`: `decimals` for numbers, `knowledge` for texts and numbers, only `max_items` for objects |
+| `SourceOnlyListAnswer[T]`, T an `int`, `float` or `date` | `list` with `source_only`, generated | `List(unit, decimals, max_items, enum)` |
+| `DateAnswer`, `TimeAnswer`, `DatetimeAnswer` | `date`, `time`, `datetime`, typed | `Date(null_threshold)`, `Time(...)`, `Datetime(...)` |
+| `DurationAnswer[float]`, `DurationAnswer[int]` | `duration`, typed | `Duration(unit, null_threshold, decimals)`, unit defaults to seconds |
+| `ComputeAnswer[float]`, `ComputeAnswer[int]` | `compute`, typed: a number derived from the input | `Compute(unit, decimals, null_threshold)` |
 | `EstimateAnswer[int]`, `EstimateAnswer[float]` | `estimate` with number bounds | `Estimate(min, max, step, scale, unit)`, required |
 | `DateEstimateAnswer` | `estimate` with date bounds | `Estimate(min=date, max=date, step="month")`, required |
 | `ForecastAnswer` | `forecast` of a series | `Forecast(min, max, horizon, interval, step, scale, unit)`, required |
+
+Object properties come from a plain model whose fields are `str`, `int`, `float`, `bool` or a
+`Literal` of strings. Clairic returns `null` for a property the text lacks, so declare such fields
+`| None`.
+
+Some options behave unexpectedly in December 2026 probes. With `nullable=False`, Clairic invents a
+missing value and still marks it valid. `knowledge=True` showed no effect. `compute` totals were
+sometimes wrong, with a low `confidence`. Import specs by name (`from clairic import Enum, List`),
+since `Enum` and `List` shadow standard names.
 
 Declarations are checked before any request. A field with a plain type, a missing or mismatched
 spec, or an option Clairic rejects (such as `decimals=7`, or `scale="log"` with `min=0`) raises
@@ -159,16 +225,18 @@ Every answer holds a `value` and the metadata Clairic attaches to it, all typed 
 
 | Answers | Attributes |
 |---|---|
-| Single values (`text`, `number`, `date`, `time`, `datetime`, `duration`) | `value`, `confidence`, `p_null`. Dates, times, datetimes and durations also carry `guess` |
-| Text | `span`, end-exclusive offsets into the input (`text[span.start:span.end]`). Text lists carry `spans`. A span is `None` when the value occurs more than once in the input |
-| Number and date lists | `confidences`, one per item |
+| Generated: text, number, boolean, enum, object, source-only, lists | `value`, `valid`, `complete`, `confidence` (the probability of the written value), `p_null`, and `failure_reason` when invalid |
+| Generated single values | `raw` (the JSON Clairic wrote), `decoder`, `tokens`, and `span`: end-exclusive offsets into the input (`text[span.start:span.end]`), `None` when the value is not printed there exactly once |
+| Source-only values | `printed_value`, the text as printed |
+| Lists | `confidences`, `p_nulls` and `spans`, one per item. Date lists have no spans |
+| Typed: date, time, datetime, duration, compute | `value`, `guess` (the best candidate, even when `value` is `None`), `confidence` (the probability of `guess`), `p_null` |
 | Estimates | `value` (the mean rounded to the `step` grid), `mean`, `median`, `p10`, `p90`. With number bounds, `p_below` and `p_above` hold the probability mass below `min` and above `max` |
 | Forecasts | Per-step lists `value`, `median`, `p10`, `p90`, and `steps` with the full estimate of each step |
 
-Text and number answers are generated: Clairic writes the value, or null when the input does not
-determine it, and `confidence` is the probability of what it wrote. Date, time, datetime and
-duration answers are scored: `value` turns to `None` when `p_null` exceeds the field's
-`null_threshold`, 0.5 by default, and `guess` keeps the best candidate.
+A generated answer is invalid when what Clairic wrote breaks the field's options, such as a
+source-only date printed as "Friday": `value` is `None` (an empty list for lists) and
+`failure_reason` says why. A typed answer is never invalid: `value` turns to `None` when `p_null`
+exceeds the field's `null_threshold`, 0.5 by default.
 
 The p10 to p90 range is an 80% interval. Cloudflare publishes calibration measurements, and
 intervals can come out too narrow on new kinds of data.
@@ -214,14 +282,23 @@ emits `ClairicInvalidAnswerWarning` naming the fields. Turn it into an error wit
 
 Cloudflare prices Clairic per input token, at $0.10 per million at the time of writing.
 `result.usage.input_tokens` counts every prompt token, retries included, and `output_tokens` the
-tokens Clairic generates for text, number and list answers. In December 2026 the full invoice
-extraction above took 1,823 input tokens over 9 decode steps (`usage.passes`).
+tokens Clairic generates for its generated answers. In December 2026 the invoice extraction with
+its estimate took 1,808 input tokens over 9 decode steps (`usage.passes`).
 
 ## Preview status
 
 Clairic is a preview model. Cloudflare provides it as is and may withdraw it at any time. Field
 options and answers can change too, as they did in November 2026, and a weekly CI job compares
 Cloudflare's published schemas with the ones vendored here.
+
+## Upgrading from 0.2
+
+- `TextListAnswer` is gone: declare `ListAnswer[str]`. Its `spans` may be `None`.
+- Text and number answers are generated: `guess` is gone. Read `valid`, `raw` and
+  `failure_reason` instead.
+- Results stored from responses older than November 2026 no longer load, since text answers then
+  lacked `valid` and the other generated metadata.
+- `values_as` dumps nested values by alias, so domain models can reuse aliased object models.
 
 ## Going further
 
