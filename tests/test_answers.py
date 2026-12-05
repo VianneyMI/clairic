@@ -81,6 +81,7 @@ def test_single_value_answers_parse_the_recorded_values() -> None:
 
 def test_spans_slice_the_input_to_the_extracted_text() -> None:
     """Should locate text answers and text list items in the input with end-exclusive spans."""
+
     text = state("types_present")
     parsed = TypesPresent.model_validate(answers("types_present"))
 
@@ -103,6 +104,7 @@ def test_values_repeated_in_the_input_have_no_span() -> None:
 
     Recorded in list_repeated_items: Alice and Bob each appear more than once, Carol once.
     """
+
     text = state("list_repeated_items")
     parsed = Notes.model_validate(answers("list_repeated_items"))
 

@@ -125,6 +125,7 @@ def test_extract_returns_typed_answers_and_metadata() -> None:
 
 def test_extract_accepts_list_items_without_a_span() -> None:
     """Should return a text list whose repeated items have no span instead of failing."""
+
     recorder = Recorder("list_repeated_items")
 
     class Attendees(BaseModel):
@@ -226,6 +227,7 @@ def test_invalid_answers_emit_a_warning_naming_them() -> None:
     Recorded in truncated_invalid_answers: two source-only fields read "1,200 EUR" and "Friday",
     which Clairic could not normalize, so it reported truncated: true.
     """
+
     with pytest.warns(
         ClairicInvalidAnswerWarning, match="2 invalid answers: budget, due"
     ) as caught:
@@ -299,6 +301,7 @@ def test_empty_state_fails_before_any_request() -> None:
 
 def test_credentials_fall_back_to_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     """Should read the account id and token from the Cloudflare environment variables."""
+
     monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", ACCOUNT_ID)
     monkeypatch.setenv("CLOUDFLARE_API_TOKEN", TOKEN)
     recorder = Recorder("invoice")
@@ -334,6 +337,7 @@ def test_repr_does_not_reveal_the_token() -> None:
 
 def test_context_manager_closes_an_owned_http_client() -> None:
     """Should close the HTTP client it created, and leave a passed-in one open."""
+
     with Clairic(account_id=ACCOUNT_ID, api_token=TOKEN) as owned:
         pass
     passed_in = httpx2.Client()
@@ -383,6 +387,7 @@ async def test_async_timeout_raises_api_timeout_error() -> None:
 @pytest.mark.anyio
 async def test_async_invalid_answers_emit_a_warning() -> None:
     """Should warn, pointing at the caller, with the async client."""
+
     async with _async_client(Recorder("truncated_invalid_answers")) as client:
         with pytest.warns(ClairicInvalidAnswerWarning, match="budget, due") as caught:
             await client.extract("Meeting notes.", Report)

@@ -124,6 +124,7 @@ def test_result_with_aliases_round_trips_through_json() -> None:
 
 def test_usage_reports_decode_steps_and_generated_tokens() -> None:
     """Should read the usage of a current response, where generated answers produce tokens."""
+
     response = load("list_repeated_items")["response"]
     assert isinstance(response, dict)
 

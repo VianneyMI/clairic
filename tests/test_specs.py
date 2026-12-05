@@ -78,6 +78,7 @@ def test_date_bounds_are_sent_as_iso_dates() -> None:
 @pytest.mark.parametrize("null_threshold", [0, -0.1, 1.5])
 def test_null_threshold_outside_zero_one_is_rejected(null_threshold: float) -> None:
     """Should reject a null_threshold outside (0, 1] (err_null_threshold_zero)."""
+
     with pytest.raises(ValueError, match="null_threshold"):
         Date(null_threshold=null_threshold)
 
