@@ -135,12 +135,12 @@ Each field of the extraction model has an answer type, which sets the Clairic fi
 
 | Answer type | Clairic type | Spec (options) |
 |---|---|---|
-| `TextAnswer` | `text`: a span of the input | `Text(unit, null_threshold)` |
-| `NumberAnswer[float]`, `NumberAnswer[int]` | `number` (`int` requests whole numbers) | `Number(unit, null_threshold, decimals)` |
+| `TextAnswer` | `text` | `Text()`, no options |
+| `NumberAnswer[float]`, `NumberAnswer[int]` | `number` (`int` requests whole numbers) | `Number(unit, decimals)` |
 | `DateAnswer`, `TimeAnswer`, `DatetimeAnswer` | `date`, `time`, `datetime` | `Date(null_threshold)`, `Time(...)`, `Datetime(...)` |
 | `DurationAnswer[float]`, `DurationAnswer[int]` | `duration` | `Duration(unit, null_threshold, decimals)`, unit defaults to seconds |
-| `TextListAnswer` | `list` of text spans | `List(unit, decimals)` |
-| `ListAnswer[int]`, `ListAnswer[float]`, `ListAnswer[date]` | `list` of numbers or dates | `List(unit, decimals)` |
+| `TextListAnswer` | `list` of texts | `List(unit)` |
+| `ListAnswer[int]`, `ListAnswer[float]`, `ListAnswer[date]` | `list` of numbers or dates | `List(unit, decimals)`, decimals for numbers only |
 | `EstimateAnswer[int]`, `EstimateAnswer[float]` | `estimate` with number bounds | `Estimate(min, max, step, scale, unit)`, required |
 | `DateEstimateAnswer` | `estimate` with date bounds | `Estimate(min=date, max=date, step="month")`, required |
 | `ForecastAnswer` | `forecast` of a series | `Forecast(min, max, horizon, interval, step, scale, unit)`, required |

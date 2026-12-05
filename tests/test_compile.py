@@ -20,7 +20,7 @@ from clairic.answers import (
     TimeAnswer,
 )
 from clairic.errors import ModelDefinitionError
-from clairic.specs import Duration, Estimate, Forecast, Number, Text
+from clairic.specs import Duration, Estimate, Forecast, List, Number, Text
 
 
 class Invoice(BaseModel):
@@ -164,6 +164,14 @@ class _Empty(BaseModel):
     pass
 
 
+class _TextListDecimals(BaseModel):
+    tags: Annotated[TextListAnswer, List(decimals=2)]
+
+
+class _DateListDecimals(BaseModel):
+    dates: Annotated[ListAnswer[dt.date], List(decimals=2)]
+
+
 @pytest.mark.parametrize(
     ("model", "message"),
     [
@@ -180,6 +188,8 @@ class _Empty(BaseModel):
         (_InvalidName, "field names must match"),
         (_ValidationAlias, "validation_alias"),
         (_Empty, "no fields"),
+        (_TextListDecimals, "decimals applies to number lists only"),
+        (_DateListDecimals, "decimals applies to number lists only"),
     ],
 )
 def test_invalid_models_are_rejected_with_the_field_name(

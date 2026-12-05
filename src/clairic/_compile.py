@@ -170,14 +170,24 @@ def _type_options(where: str, origin: type[BaseModel], argument: Any, spec: Spec
     if origin in (NumberAnswer, DurationAnswer):
         return {"integer": True} if argument is int else {}
     if origin is TextListAnswer:
+        _check_number_list_options(where, spec, "text")
         return {"items": "text"}
     if origin is ListAnswer:
         if argument is dt.date:
+            _check_number_list_options(where, spec, "date")
             return {"items": "date"}
         return {"items": "number", "integer": True} if argument is int else {"items": "number"}
     if isinstance(spec, Estimate):
         _check_estimate_bounds(where, origin, argument, spec)
     return {}
+
+
+def _check_number_list_options(where: str, spec: Spec, items: str) -> None:
+    """Reject list options Clairic applies to number items only (err_text_list_decimals)."""
+    if isinstance(spec, List) and spec.decimals is not None:
+        raise ModelDefinitionError(
+            f"{where}: decimals applies to number lists only, not {items} lists"
+        )
 
 
 def _check_estimate_bounds(

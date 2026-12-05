@@ -124,21 +124,12 @@ def _check_bounds(
 class Text(Spec):
     """Options of a `text` field, answered by `TextAnswer`.
 
-    Attributes:
-        unit: str | None
-            Unit label shown to the model.
-        null_threshold: float | None
-            Probability of absence above which the value is `None`, in (0, 1]. Defaults to 0.5.
-            Raise it to keep low-certainty values, lower it to drop them.
+    Clairic accepts no option on text fields besides the instructions, which come from
+    `Field(description=...)`; it rejects `unit` and `null_threshold`. `Text()` stays valid so
+    declarations that attach it keep working.
     """
 
     field_type: ClassVar[str] = "text"
-
-    unit: str | None = None
-    null_threshold: float | None = None
-
-    def __post_init__(self) -> None:
-        _check_null_threshold(self.null_threshold)
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -150,8 +141,6 @@ class Number(Spec):
     Attributes:
         unit: str | None
             Unit label, such as `"USD"`.
-        null_threshold: float | None
-            Probability of absence above which the value is `None`, in (0, 1]. Defaults to 0.5.
         decimals: int | None
             Number of decimals to round to, between 0 and 6.
     """
@@ -159,11 +148,9 @@ class Number(Spec):
     field_type: ClassVar[str] = "number"
 
     unit: str | None = None
-    null_threshold: float | None = None
     decimals: int | None = None
 
     def __post_init__(self) -> None:
-        _check_null_threshold(self.null_threshold)
         _check_decimals(self.decimals)
 
 

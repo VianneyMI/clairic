@@ -1,0 +1,29 @@
+{
+  "status": 422,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "bf8b4a64-f00b-49c7-ba09-fd69f4f96f4d",
+    "CF-RAY": "a651d8b3e93345f1-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "Order A-1 shipped.",
+    "fields": {
+      "f": {
+        "type": "text",
+        "null_threshold": 0.3
+      }
+    }
+  },
+  "response": {
+    "errors": [
+      {
+        "message": "AiError: AiError: field f: unknown options ['null_threshold'] (bf8b4a64-f00b-49c7-ba09-fd69f4f96f4d)",
+        "code": 3030
+      }
+    ],
+    "success": false,
+    "result": {},
+    "messages": []
+  }
+}
