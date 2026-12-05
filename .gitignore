@@ -17,6 +17,5 @@ wheels/
 .ruff_cache/
 
 # Local agent notes and skills
-.cursor/brainstorms/
-.cursor/plans/
+.cursor
 .claude/skills/
