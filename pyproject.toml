@@ -24,7 +24,8 @@ classifiers = [
 ]
 dependencies = [
     "httpx2>=2.16",
-    "pydantic>=2.7",
+    "pydantic>=2.11",  # first release that fills TypeVar defaults in generic models (PEP 696)
+    "typing_extensions>=4.12.2",  # TypeVar(default=...) on Python 3.11 and 3.12
 ]
 
 [project.urls]
