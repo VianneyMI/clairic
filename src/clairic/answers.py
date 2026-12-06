@@ -28,22 +28,29 @@ __all__ = [
     "Answer",
     "BooleanAnswer",
     "ComputeAnswer",
+    "ConfidenceMethod",
     "DateAnswer",
     "DateEstimateAnswer",
     "DatetimeAnswer",
+    "Decoder",
     "DurationAnswer",
     "DurationUnit",
     "EnumAnswer",
     "EstimateAnswer",
+    "FailureReason",
     "ForecastAnswer",
     "ForecastStep",
     "GeneratedAnswer",
+    "GroundingMethod",
     "ListAnswer",
+    "NormalizationMethod",
     "NumberAnswer",
     "ObjectAnswer",
+    "PNullMethod",
     "SourceOnlyAnswer",
     "SourceOnlyListAnswer",
     "Span",
+    "SpanMethod",
     "TextAnswer",
     "TimeAnswer",
     "TypedAnswer",
@@ -69,6 +76,39 @@ V = TypeVar("V", bound=str | int | float | dt.date | BaseModel)
 
 DurationUnit = Literal["seconds", "minutes", "hours", "days", "weeks", "months", "years"]
 """Unit in which Clairic expresses a duration."""
+
+# Labels Clairic attaches to generated answers. Cloudflare documents no closed set: each alias
+# lists the values seen in recorded responses (or named in the published schema), and Clairic
+# may send others, which `| str` accepts. They document; they do not restrict.
+
+Decoder = Literal["parallel-ar-json-scalar-v1", "native_source_scalar_v1"] | str
+"""Decoder that produced a generated value. Known values; Clairic may send others."""
+
+PNullMethod = (
+    Literal[
+        "ar_first_token_null_probability", "first_item_null_probability", "schema_disallows_null"
+    ]
+    | str
+)
+"""How Clairic computed `p_null`: from the first generated token (single values), from the first
+list item (lists), or 0 because the field forbids null. Known values; Clairic may send others."""
+
+ConfidenceMethod = Literal["ar_sequence_probability"] | str
+"""How Clairic computed `confidence`: the probability of the generated sequence. Known values;
+Clairic may send others."""
+
+GroundingMethod = Literal["literal_source"] | str
+"""How Clairic grounded a value in the input. Known values; Clairic may send others."""
+
+SpanMethod = Literal["unique_literal_match"] | str
+"""How Clairic located a span: the value occurs exactly once in the input. Known values; Clairic
+may send others."""
+
+NormalizationMethod = Literal["printed_temporal_v1", "printed_number_v1"] | str
+"""How Clairic normalized a printed value. Known values; Clairic may send others."""
+
+FailureReason = Literal["invalid_printed_number", "invalid_printed_temporal"] | str
+"""Why a generated answer is invalid. Known values; Clairic may send others."""
 
 
 class Span(NamedTuple):
@@ -139,19 +179,16 @@ class GeneratedAnswer(Answer):
         log_probability: float | None
             Log probability of the generated sequence: the sum of the log probabilities of the
             tokens Clairic wrote. For a valid answer, `confidence` equals its exponential.
-        failure_reason: str | None
-            Why the answer is invalid. Seen so far: `invalid_printed_number`,
-            `invalid_printed_temporal`.
+        failure_reason: FailureReason | None
+            Why the answer is invalid, such as `invalid_printed_number`.
         retry_input_tokens: int | None
             Input tokens Clairic spent retrying this field.
         null_recovered: bool | None
             Flag Clairic sets without documenting it.
-        p_null_method: str | None
-            How Clairic computed `p_null`. Seen so far: `ar_first_token_null_probability`
-            (single values), `first_item_null_probability` (lists), `schema_disallows_null`
-            (`nullable=False`).
-        confidence_method: str | None
-            How Clairic computed `confidence`. Seen so far: `ar_sequence_probability`.
+        p_null_method: PNullMethod | None
+            How Clairic computed `p_null`; see `PNullMethod` for the known values.
+        confidence_method: ConfidenceMethod | None
+            How Clairic computed `confidence`; see `ConfidenceMethod` for the known values.
     """
 
     valid: bool
@@ -159,11 +196,11 @@ class GeneratedAnswer(Answer):
     p_null: float
     confidence: float
     log_probability: float | None = None
-    failure_reason: str | None = None
+    failure_reason: FailureReason | None = None
     retry_input_tokens: int | None = None
     null_recovered: bool | None = None
-    p_null_method: str | None = None
-    confidence_method: str | None = None
+    p_null_method: PNullMethod | None = None
+    confidence_method: ConfidenceMethod | None = None
 
 
 # Generated answers split by shape: single values always carry decoder, raw, tokens and one
@@ -173,9 +210,8 @@ class _GeneratedValueAnswer(GeneratedAnswer):
     """Generated answer holding one value: text, number, boolean, enum, object, source-only.
 
     Attributes:
-        decoder: str
-            Decoder that produced the value. Seen so far: `parallel-ar-json-scalar-v1`; the
-            schema also names `native_source_scalar_v1`.
+        decoder: Decoder
+            Decoder that produced the value; see `Decoder` for the known values.
         raw: str
             The JSON Clairic wrote, before validation.
         tokens: int
@@ -183,18 +219,18 @@ class _GeneratedValueAnswer(GeneratedAnswer):
         span: Span | None
             Location of the value in the input, or `None` when the value is not printed there
             exactly once. Always `None` for booleans and objects.
-        grounding_method: str | None
-            How Clairic grounded the value in the input. Seen so far: `literal_source`.
-        span_method: str | None
-            How Clairic located the span. Seen so far: `unique_literal_match`.
+        grounding_method: GroundingMethod | None
+            How Clairic grounded the value in the input; see `GroundingMethod`.
+        span_method: SpanMethod | None
+            How Clairic located the span; see `SpanMethod`.
     """
 
-    decoder: str
+    decoder: Decoder
     raw: str
     tokens: int
     span: Span | None = None
-    grounding_method: str | None = None
-    span_method: str | None = None
+    grounding_method: GroundingMethod | None = None
+    span_method: SpanMethod | None = None
 
 
 class TextAnswer(_GeneratedValueAnswer):
@@ -289,15 +325,14 @@ class SourceOnlyAnswer(_GeneratedValueAnswer, Generic[S]):
             invalid.
         printed_value: str | None
             The value as printed in the input.
-        normalization_method: str | None
-            How Clairic normalized the printed text. Seen so far: `printed_temporal_v1`,
-            `printed_number_v1`.
+        normalization_method: NormalizationMethod | None
+            How Clairic normalized the printed text; see `NormalizationMethod`.
     """
 
     type: Literal["number", "date", "time", "datetime"]
     value: S | None
     printed_value: str | None = None
-    normalization_method: str | None = None
+    normalization_method: NormalizationMethod | None = None
 
 
 class ComputeAnswer(TypedAnswer, Generic[N]):

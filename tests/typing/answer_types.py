@@ -15,9 +15,11 @@ from clairic.answers import (
     BooleanAnswer,
     ComputeAnswer,
     DateEstimateAnswer,
+    Decoder,
     DurationAnswer,
     EnumAnswer,
     EstimateAnswer,
+    FailureReason,
     ForecastAnswer,
     ListAnswer,
     NumberAnswer,
@@ -25,6 +27,7 @@ from clairic.answers import (
     SourceOnlyAnswer,
     SourceOnlyListAnswer,
     Span,
+    SpanMethod,
     TextAnswer,
 )
 from clairic.result import Result
@@ -77,8 +80,9 @@ def check(data: Extraction) -> None:
     assert_type(data.amounts.value, list[float])
     assert_type(data.invoice_number.valid, bool)
     assert_type(data.invoice_number.raw, str)
-    assert_type(data.invoice_number.failure_reason, str | None)
-    assert_type(data.invoice_number.span_method, str | None)
+    assert_type(data.invoice_number.failure_reason, FailureReason | None)
+    assert_type(data.invoice_number.decoder, Decoder)
+    assert_type(data.invoice_number.span_method, SpanMethod | None)
     assert_type(data.total.span, Span | None)
     assert_type(data.dates.p_nulls, list[float])
     assert_type(data.wait.value, int | None)
