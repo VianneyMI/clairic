@@ -2,8 +2,8 @@
   "status": 200,
   "headers": {
     "Content-Type": "application/json",
-    "cf-ai-req-id": "a54d3779-4c2a-4e49-be31-214f47eb16b3",
-    "CF-RAY": "a5029f3b5ae78a38-CDG"
+    "cf-ai-req-id": "835cfa3e-a8a9-441c-93f5-41a2779733f1",
+    "CF-RAY": "a6534728bf052a59-CDG"
   },
   "request": {
     "model": "clairic",
@@ -67,87 +67,122 @@
   },
   "response": {
     "result": {
-      "model": "clairic",
+      "model": "clairic-27b",
       "answers": {
         "order_id": {
           "type": "text",
-          "p_null": 0.0019447115482762456,
-          "span": [
-            118,
-            126
-          ],
-          "guess": "#A-55120",
-          "confidence": 0.999885082244873,
-          "value": "#A-55120"
+          "value": "A-55120",
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 9,
+          "raw": "\"A-55120\"",
+          "span": null,
+          "grounding_method": "literal_source",
+          "p_null": 3.819385730373328e-06,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9044485592265858,
+          "log_probability": -0.10042984781869535,
+          "confidence_method": "ar_sequence_probability"
         },
         "amount_with_tax": {
           "type": "number",
-          "p_null": 3.5578023016569205e-07,
-          "guess": 140.39,
-          "confidence": 0.9989597705578852,
-          "value": 140.39
+          "value": 140.39,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 7,
+          "raw": "140.39",
+          "span": null,
+          "p_null": 0.05338925660073384,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.802907547264224,
+          "log_probability": -0.21951570583041757,
+          "confidence_method": "ar_sequence_probability"
         },
         "item_count": {
           "type": "number",
-          "p_null": 4.137498166301157e-08,
-          "guess": 7,
-          "confidence": 0.9998187145752869,
-          "value": 7
+          "value": 7,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 2,
+          "raw": "7",
+          "span": null,
+          "p_null": 3.470700588751087e-05,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9816013268809332,
+          "log_probability": -0.01857003383315714,
+          "confidence_method": "ar_sequence_probability"
         },
         "delivery_date": {
           "type": "date",
-          "p_null": 1.444568397346302e-06,
+          "p_null": 0.005999482236802578,
           "guess": "2026-02-20",
-          "confidence": 0.9999986886995842,
+          "confidence": 0.9257590882125543,
           "value": "2026-02-20"
         },
         "delivery_time": {
           "type": "time",
-          "p_null": 1.7139790697839885e-09,
+          "p_null": 0.005815519485622644,
           "guess": "16:30:00",
-          "confidence": 0.9999973774024795,
+          "confidence": 0.929065716215257,
           "value": "16:30:00"
         },
         "meeting": {
           "type": "datetime",
-          "p_null": 6.7145258242362615e-09,
+          "p_null": 0.004016222897917032,
           "guess": "2026-03-05T14:00:00",
-          "confidence": 0.9999990463265931,
+          "confidence": 0.7950294044877019,
           "value": "2026-03-05T14:00:00"
         },
         "rain_exposure": {
           "type": "duration",
-          "p_null": 4.419167817104608e-05,
+          "p_null": 0.007909839041531086,
           "unit": "hours",
           "guess": 3,
-          "confidence": 0.9991839887272189,
+          "confidence": 0.9397243160675843,
           "value": 3
         },
         "days_since_delivery": {
           "type": "duration",
-          "p_null": 3.540374393651291e-07,
+          "p_null": 0.00720515800639987,
           "unit": "days",
           "guess": 11,
-          "confidence": 0.9256396303269288,
+          "confidence": 0.970922339578085,
           "value": 11
         },
         "damage": {
           "type": "list",
           "value": [
-            "lid",
-            "one hinge is bent"
+            "cracked",
+            "bent"
           ],
+          "confidences": [
+            0.8880666306078524,
+            0.4991030210587658
+          ],
+          "confidence": 0.44281775995441347,
+          "valid": true,
+          "complete": true,
+          "p_null": 0.0030471571658146094,
+          "p_null_method": "first_item_null_probability",
+          "p_nulls": [
+            0.0030471571658146094,
+            0.3598793778093755
+          ],
+          "log_probability": -0.8145969706538381,
+          "confidence_method": "ar_sequence_probability",
           "spans": [
             [
-              195,
-              198
+              202,
+              209
             ],
             [
-              214,
+              227,
               231
             ]
-          ],
-          "confidence": 0.23394100522950179
+          ]
         },
         "quantities": {
           "type": "list",
@@ -157,11 +192,27 @@
             4
           ],
           "confidences": [
-            0.9999953508539718,
-            0.999287134706292,
-            0.9999197785239547
+            0.9976132489394867,
+            0.9959002599211674,
+            0.9977825054495009
           ],
-          "confidence": 0.9991779143191255
+          "confidence": 0.9904290996193883,
+          "valid": true,
+          "complete": true,
+          "p_null": 0.00015809467825927086,
+          "p_null_method": "first_item_null_probability",
+          "p_nulls": [
+            0.00015809467825927086,
+            0.00010189288925251564,
+            9.589868901903171e-05
+          ],
+          "log_probability": -0.009616995799888173,
+          "confidence_method": "ar_sequence_probability",
+          "spans": [
+            null,
+            null,
+            null
+          ]
         },
         "other_deliveries": {
           "type": "list",
@@ -170,20 +221,28 @@
             "2026-02-02"
           ],
           "confidences": [
-            0.9999974966097582,
-            0.9999990463265931
+            0.909711576697354,
+            0.9233820790241105
           ],
-          "confidence": 0.999956433335256
+          "confidence": 0.8273803824026171,
+          "valid": true,
+          "complete": true,
+          "p_null": 0.003717414801940322,
+          "p_null_method": "first_item_null_probability",
+          "p_nulls": [
+            0.003717414801940322,
+            0.004120830446481705
+          ]
         }
       },
       "truncated": false,
       "usage": {
         "state_tokens": 180,
         "image_tokens": 0,
-        "schema_tokens": 797,
-        "input_tokens": 1157,
-        "output_tokens": 0,
-        "passes": 2
+        "schema_tokens": 13107,
+        "input_tokens": 16887,
+        "output_tokens": 58,
+        "passes": 9
       }
     },
     "success": true,

@@ -1,0 +1,98 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "616f9357-f8d4-4f4a-87ed-9431a4f6e3fc",
+    "CF-RAY": "a65347485bc06b98-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "Invoice INV-2207 from Acme GmbH, issued 3 Nov 2026. 4 x Widget at 12.50 EUR, 2 x Gasket at 3.20 EUR. Paid by card.",
+    "fields": {
+      "vat": {
+        "type": "text",
+        "nullable": false,
+        "instructions": "VAT number"
+      },
+      "vat_nullable": {
+        "type": "text",
+        "instructions": "VAT number"
+      },
+      "discount": {
+        "type": "number",
+        "nullable": false,
+        "instructions": "Discount"
+      }
+    }
+  },
+  "response": {
+    "result": {
+      "model": "clairic-27b",
+      "answers": {
+        "vat": {
+          "type": "text",
+          "value": "INV-2207",
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 9,
+          "raw": "\"INV-2207\"",
+          "span": [
+            8,
+            16
+          ],
+          "grounding_method": "literal_source",
+          "span_method": "unique_literal_match",
+          "p_null": 0,
+          "p_null_method": "schema_disallows_null",
+          "confidence": 0.67487829847156,
+          "log_probability": -0.3932229029259986,
+          "confidence_method": "ar_sequence_probability"
+        },
+        "vat_nullable": {
+          "type": "text",
+          "value": null,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 4,
+          "raw": "null",
+          "span": null,
+          "p_null": 0.9998095398413754,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9998095398413754,
+          "log_probability": -0.00019047829846385866,
+          "confidence_method": "ar_sequence_probability",
+          "retry_input_tokens": 186
+        },
+        "discount": {
+          "type": "number",
+          "value": 0,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 2,
+          "raw": "0",
+          "span": null,
+          "p_null": 0,
+          "p_null_method": "schema_disallows_null",
+          "confidence": 0.9480182706973734,
+          "log_probability": -0.05338150402531028,
+          "confidence_method": "ar_sequence_probability"
+        }
+      },
+      "truncated": false,
+      "usage": {
+        "state_tokens": 52,
+        "image_tokens": 0,
+        "schema_tokens": 291,
+        "input_tokens": 499,
+        "output_tokens": 15,
+        "passes": 9
+      }
+    },
+    "success": true,
+    "errors": [],
+    "messages": []
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "13e5f339-0fa2-42ff-a4db-f314894ab6ff",
+    "CF-RAY": "a65347506ad92a79-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "Budget: 1,200 EUR. The report is due Friday.",
+    "fields": {
+      "budget": {
+        "type": "number",
+        "source_only": true,
+        "instructions": "The budget"
+      },
+      "due": {
+        "type": "date",
+        "source_only": true,
+        "instructions": "When the report is due"
+      }
+    },
+    "reference_date": "2026-12-02"
+  },
+  "response": {
+    "result": {
+      "model": "clairic-27b",
+      "answers": {
+        "budget": {
+          "type": "number",
+          "value": null,
+          "valid": false,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 9,
+          "raw": "\"1,200 EUR\"",
+          "span": null,
+          "grounding_method": "literal_source",
+          "span_method": "unique_literal_match",
+          "p_null": 0.00026117510351534917,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0,
+          "log_probability": -0.015142541119978148,
+          "confidence_method": "ar_sequence_probability",
+          "failure_reason": "invalid_printed_number"
+        },
+        "due": {
+          "type": "date",
+          "value": null,
+          "valid": false,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 4,
+          "raw": "\"Friday\"",
+          "span": [
+            37,
+            43
+          ],
+          "grounding_method": "literal_source",
+          "span_method": "unique_literal_match",
+          "p_null": 0.000295954680403573,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0,
+          "log_probability": -0.019051157345529646,
+          "confidence_method": "ar_sequence_probability",
+          "printed_value": "Friday",
+          "failure_reason": "invalid_printed_temporal"
+        }
+      },
+      "truncated": true,
+      "usage": {
+        "state_tokens": 16,
+        "image_tokens": 0,
+        "schema_tokens": 268,
+        "input_tokens": 300,
+        "output_tokens": 13,
+        "passes": 9
+      }
+    },
+    "success": true,
+    "errors": [],
+    "messages": []
+  }
+}

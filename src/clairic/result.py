@@ -98,7 +98,8 @@ class Result(BaseModel, Generic[M]):
         Each field of `target` receives the `value` of the answer with the same attribute name;
         answers without a matching field are left out. Pydantic validates the values, so a
         `None` value in a field of `target` that does not accept `None` raises
-        `pydantic.ValidationError`.
+        `pydantic.ValidationError`. Objects and lists of objects are passed on keyed by their
+        Clairic property names, so `target` can reuse the models declared in the extraction.
 
         Args:
             target: type[P]
@@ -108,5 +109,5 @@ class Result(BaseModel, Generic[M]):
         for attribute in type(self.data).model_fields:
             answer = getattr(self.data, attribute)
             if attribute in target.model_fields and isinstance(answer, Answer):
-                values[attribute] = answer.model_dump(include={"value"})["value"]
+                values[attribute] = answer.model_dump(include={"value"}, by_alias=True)["value"]
         return target.model_validate(values)

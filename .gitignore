@@ -17,5 +17,6 @@ wheels/
 .ruff_cache/
 
 # Local agent notes and skills
+.vscode/
 .cursor
 .claude/skills/

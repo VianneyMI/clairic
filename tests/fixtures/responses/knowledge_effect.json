@@ -1,0 +1,113 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "5319395d-8e54-47ad-96fa-cc2a22035dff",
+    "CF-RAY": "a65b1e42a910d085-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "We visited the Eiffel Tower last summer, then ordered 3 laptops from Apple Inc.",
+    "fields": {
+      "landmark_country": {
+        "type": "text",
+        "instructions": "Country where the landmark is"
+      },
+      "landmark_country_known": {
+        "type": "text",
+        "knowledge": true,
+        "instructions": "Country where the landmark is"
+      },
+      "supplier_city": {
+        "type": "text",
+        "instructions": "City where the supplier is headquartered"
+      },
+      "supplier_city_known": {
+        "type": "text",
+        "knowledge": true,
+        "instructions": "City where the supplier is headquartered"
+      }
+    }
+  },
+  "response": {
+    "result": {
+      "model": "clairic-27b",
+      "answers": {
+        "landmark_country": {
+          "type": "text",
+          "value": null,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 4,
+          "raw": "null",
+          "span": null,
+          "p_null": 0.9233872061590661,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9233872061590661,
+          "log_probability": -0.07970662415027618,
+          "confidence_method": "ar_sequence_probability",
+          "retry_input_tokens": 155
+        },
+        "landmark_country_known": {
+          "type": "text",
+          "value": "France",
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 4,
+          "raw": "\"France\"",
+          "span": null,
+          "p_null": 0.3208001603967999,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.6713067005678571,
+          "log_probability": -0.39852916660674964,
+          "confidence_method": "ar_sequence_probability"
+        },
+        "supplier_city": {
+          "type": "text",
+          "value": null,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 4,
+          "raw": "null",
+          "span": null,
+          "p_null": 0.9958019801771724,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9958019801771724,
+          "log_probability": -0.004206856247037649,
+          "confidence_method": "ar_sequence_probability",
+          "retry_input_tokens": 156
+        },
+        "supplier_city_known": {
+          "type": "text",
+          "value": null,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 2,
+          "raw": "null",
+          "span": null,
+          "p_null": 0.9571533757786268,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.9571533757786268,
+          "log_probability": -0.04379163309931755,
+          "confidence_method": "ar_sequence_probability"
+        }
+      },
+      "truncated": false,
+      "usage": {
+        "state_tokens": 18,
+        "image_tokens": 0,
+        "schema_tokens": 503,
+        "input_tokens": 611,
+        "output_tokens": 14,
+        "passes": 4
+      }
+    },
+    "success": true,
+    "errors": [],
+    "messages": []
+  }
+}
