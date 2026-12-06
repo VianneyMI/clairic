@@ -129,24 +129,29 @@ class GeneratedAnswer(Answer):
         valid: bool
             Whether the written value satisfied the field's options.
         complete: bool
-            Whether generation ended normally. A list cut short by `max_items` is incomplete.
+            Whether generation ended normally.
+            For example, a list cut short by `max_items` is incomplete.
         p_null: float
             Probability that the input does not determine the value: the probability Clairic gave
             to writing `null`. It is 0 when the field forbids null (`nullable=False`).
         confidence: float
             Probability of the returned value, `null` included; 0 when the answer is invalid.
         log_probability: float | None
-            Log probability of the generated sequence.
+            Log probability of the generated sequence: the sum of the log probabilities of the
+            tokens Clairic wrote. For a valid answer, `confidence` equals its exponential.
         failure_reason: str | None
-            Why the answer is invalid, such as `invalid_printed_number`.
+            Why the answer is invalid. Seen so far: `invalid_printed_number`,
+            `invalid_printed_temporal`.
         retry_input_tokens: int | None
             Input tokens Clairic spent retrying this field.
         null_recovered: bool | None
             Flag Clairic sets without documenting it.
         p_null_method: str | None
-            How Clairic computed `p_null`, such as `ar_first_token_null_probability`.
+            How Clairic computed `p_null`. Seen so far: `ar_first_token_null_probability`
+            (single values), `first_item_null_probability` (lists), `schema_disallows_null`
+            (`nullable=False`).
         confidence_method: str | None
-            How Clairic computed `confidence`, such as `ar_sequence_probability`.
+            How Clairic computed `confidence`. Seen so far: `ar_sequence_probability`.
     """
 
     valid: bool
@@ -161,12 +166,16 @@ class GeneratedAnswer(Answer):
     confidence_method: str | None = None
 
 
+# Generated answers split by shape: single values always carry decoder, raw, tokens and one
+# span, while lists never carry decoder, raw or tokens and have one span per item
+# (_GeneratedListAnswer). Merging the two would make those fields optional everywhere.
 class _GeneratedValueAnswer(GeneratedAnswer):
     """Generated answer holding one value: text, number, boolean, enum, object, source-only.
 
     Attributes:
         decoder: str
-            Decoder that produced the value, such as `parallel-ar-json-scalar-v1`.
+            Decoder that produced the value. Seen so far: `parallel-ar-json-scalar-v1`; the
+            schema also names `native_source_scalar_v1`.
         raw: str
             The JSON Clairic wrote, before validation.
         tokens: int
@@ -175,9 +184,9 @@ class _GeneratedValueAnswer(GeneratedAnswer):
             Location of the value in the input, or `None` when the value is not printed there
             exactly once. Always `None` for booleans and objects.
         grounding_method: str | None
-            How Clairic grounded the value in the input, such as `literal_source`.
+            How Clairic grounded the value in the input. Seen so far: `literal_source`.
         span_method: str | None
-            How Clairic located the span, such as `unique_literal_match`.
+            How Clairic located the span. Seen so far: `unique_literal_match`.
     """
 
     decoder: str
@@ -281,7 +290,8 @@ class SourceOnlyAnswer(_GeneratedValueAnswer, Generic[S]):
         printed_value: str | None
             The value as printed in the input.
         normalization_method: str | None
-            How Clairic normalized the printed text, such as `printed_temporal_v1`.
+            How Clairic normalized the printed text. Seen so far: `printed_temporal_v1`,
+            `printed_number_v1`.
     """
 
     type: Literal["number", "date", "time", "datetime"]

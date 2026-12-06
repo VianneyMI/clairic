@@ -151,6 +151,16 @@ class Text(Spec):
             Minimum length of the answer, sent as `minLength`.
         max_length: int | None
             Maximum length of the answer, sent as `maxLength`.
+
+    Usage:
+    >>> from typing import Annotated
+    >>> from pydantic import BaseModel
+    >>> from clairic import TextAnswer
+    >>> class Ticket(BaseModel):
+    ...     number: Annotated[TextAnswer, Text(pattern=r"^T-[0-9]+$", max_length=10)]
+    ...     status: Annotated[TextAnswer, Text(enum=("open", "closed"))]
+    >>> Text(min_length=1, max_length=10).to_payload()
+    {'minLength': 1, 'maxLength': 10}
     """
 
     field_type: ClassVar[str] = "text"
@@ -191,6 +201,15 @@ class Number(Spec):
             Value the answer must exceed, sent as `exclusiveMinimum`.
         exclusive_maximum: float | None
             Value the answer must stay below, sent as `exclusiveMaximum`.
+
+    Usage:
+    >>> from typing import Annotated
+    >>> from pydantic import BaseModel
+    >>> from clairic import NumberAnswer
+    >>> class Invoice(BaseModel):
+    ...     total: Annotated[NumberAnswer[float], Number(unit="USD", decimals=2, minimum=0)]
+    >>> Number(unit="USD", decimals=2, minimum=0).to_payload()
+    {'unit': 'USD', 'decimals': 2, 'minimum': 0}
     """
 
     field_type: ClassVar[str] = "number"
@@ -222,6 +241,15 @@ class Boolean(Spec):
             Whether the answer may be null (Clairic's default). With `False`, Clairic must
             answer; when the input lacks the value it invents one and still marks it valid,
             so check `confidence`.
+
+    Usage:
+    >>> from typing import Annotated
+    >>> from pydantic import BaseModel
+    >>> from clairic import BooleanAnswer
+    >>> class Invoice(BaseModel):
+    ...     paid: Annotated[BooleanAnswer, Boolean(nullable=False)]
+    >>> Boolean(nullable=False).to_payload()
+    {'nullable': False}
     """
 
     field_type: ClassVar[str] = "boolean"
@@ -240,6 +268,15 @@ class Enum(Spec):
             Whether the answer may be null (Clairic's default). With `False`, Clairic must
             answer; when the input lacks the value it invents one and still marks it valid,
             so check `confidence`.
+
+    Usage:
+    >>> from typing import Annotated, Literal
+    >>> from pydantic import BaseModel
+    >>> from clairic import EnumAnswer
+    >>> class Invoice(BaseModel):
+    ...     method: Annotated[EnumAnswer[Literal["card", "cash"]], Enum(nullable=False)]
+    >>> Enum(nullable=False).to_payload()
+    {'nullable': False}
     """
 
     field_type: ClassVar[str] = "enum"
@@ -258,6 +295,18 @@ class Object(Spec):
             Whether the object may be null (Clairic's default). With `False`, Clairic must
             answer; when the input lacks the value it invents one and still marks it valid,
             so check `confidence`.
+
+    Usage:
+    >>> from typing import Annotated
+    >>> from pydantic import BaseModel
+    >>> from clairic import ObjectAnswer
+    >>> class Party(BaseModel):
+    ...     name: str | None
+    ...     email: str | None
+    >>> class Invoice(BaseModel):
+    ...     buyer: Annotated[ObjectAnswer[Party], Object(nullable=False)]
+    >>> Object(nullable=False).to_payload()
+    {'nullable': False}
     """
 
     field_type: ClassVar[str] = "object"
@@ -279,6 +328,15 @@ class Compute(Spec):
             Number of decimals to round to, between 0 and 6. Values are rounded half-up.
         null_threshold: float | None
             Probability of absence above which the value is `None`, in (0, 1]. Defaults to 0.5.
+
+    Usage:
+    >>> from typing import Annotated
+    >>> from pydantic import BaseModel
+    >>> from clairic import ComputeAnswer
+    >>> class Lease(BaseModel):
+    ...     total: Annotated[ComputeAnswer[float], Compute(unit="EUR", decimals=2)]
+    >>> Compute(unit="EUR", decimals=2).to_payload()
+    {'unit': 'EUR', 'decimals': 2}
     """
 
     field_type: ClassVar[str] = "compute"
@@ -389,6 +447,15 @@ class List(Spec):
             items only. Probes in December 2026 saw no effect.
         enum: tuple[str | float, ...] | None
             Allowed item values.
+
+    Usage:
+    >>> from typing import Annotated
+    >>> from pydantic import BaseModel
+    >>> from clairic import ListAnswer
+    >>> class Shipment(BaseModel):
+    ...     tags: Annotated[ListAnswer[str], List(max_items=5, enum=("urgent", "fragile"))]
+    >>> List(max_items=5, enum=("urgent", "fragile")).to_payload()
+    {'max_items': 5, 'enum': ['urgent', 'fragile']}
     """
 
     field_type: ClassVar[str] = "list"
