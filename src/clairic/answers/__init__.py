@@ -6,7 +6,7 @@ the answer: the value and the metadata Clairic attaches to it.
 
 Clairic answers in two ways. `GeneratedAnswer` subclasses (text, number, boolean, enum, object,
 lists and source-only fields) are written by Clairic as JSON, then checked against the field's
-options: they report `valid`, `complete` and the raw output, and an invalid answer has no value.
+settings: they report `valid`, `complete` and the raw output, and an invalid answer has no value.
 `TypedAnswer` subclasses (date, time, datetime, duration, compute) are scored: Clairic reports its
 best candidate as `guess`. Estimates and forecasts carry a distribution.
 

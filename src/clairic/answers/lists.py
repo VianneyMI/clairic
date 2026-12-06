@@ -3,17 +3,28 @@
 from __future__ import annotations
 
 import datetime as dt
-from typing import Annotated, Any, Generic, Literal, TypeVar
+from typing import Annotated, Any, Generic, Literal, cast
 
 from pydantic import BaseModel, BeforeValidator
+from typing_extensions import TypeVar
 
-from clairic.answers._base import GeneratedAnswer, Span
+from clairic.answers._base import GeneratedAnswer, Span, settings_class
+from clairic.settings import ListSettings, SourceOnlyListSettings
 
 L = TypeVar("L", int, float, dt.date)
 """Item type of a source-only list."""
 
 V = TypeVar("V", bound=str | int | float | dt.date | BaseModel)
 """Item type of a list: `str`, `int` (sends `integer: true`), `float`, `date` or a plain model."""
+
+
+ListSettingsT = TypeVar("ListSettingsT", bound=ListSettings, default=ListSettings)
+"""Settings of ListAnswer: `ListSettings` (the default) or a subclass of it."""
+
+SourceOnlyListSettingsT = TypeVar(
+    "SourceOnlyListSettingsT", bound=SourceOnlyListSettings, default=SourceOnlyListSettings
+)
+"""Settings of SourceOnlyListAnswer: `SourceOnlyListSettings` (the default) or a subclass of it."""
 
 
 def _empty_if_none(value: Any) -> Any:
@@ -39,7 +50,7 @@ class _GeneratedListAnswer(GeneratedAnswer):
     spans: list[Span | None] | None = None
 
 
-class ListAnswer(_GeneratedListAnswer, Generic[V]):
+class ListAnswer(_GeneratedListAnswer, Generic[V, ListSettingsT]):
     """Answer to a `list` field, in input order.
 
     Parametrize with the item type: `str`, `int` (whole numbers, sends `integer: true`), `float`,
@@ -57,8 +68,13 @@ class ListAnswer(_GeneratedListAnswer, Generic[V]):
     value: Annotated[list[V], BeforeValidator(_empty_if_none)]
     property_spans: list[dict[str, Span | None]] | None = None
 
+    @property
+    def settings(self) -> type[ListSettingsT]:
+        """The settings class the field was declared with, read from the answer's type."""
+        return cast("type[ListSettingsT]", settings_class(type(self)))
 
-class SourceOnlyListAnswer(_GeneratedListAnswer, Generic[L]):
+
+class SourceOnlyListAnswer(_GeneratedListAnswer, Generic[L, SourceOnlyListSettingsT]):
     """Answer to a source-only `list` field: numbers or dates printed in the input.
 
     Parametrize with `int`, `float` or `date`; the field is sent with `source_only: true`. Clairic
@@ -71,3 +87,8 @@ class SourceOnlyListAnswer(_GeneratedListAnswer, Generic[L]):
     """
 
     value: Annotated[list[L], BeforeValidator(_empty_if_none)]
+
+    @property
+    def settings(self) -> type[SourceOnlyListSettingsT]:
+        """The settings class the field was declared with, read from the answer's type."""
+        return cast("type[SourceOnlyListSettingsT]", settings_class(type(self)))

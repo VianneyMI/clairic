@@ -209,7 +209,7 @@ class Clairic(_ClientBase):
         """Extract the fields of `model` from `state`.
 
         Each field of `model` declares its Clairic type through its answer type, its
-        options through an `Annotated` spec, and its instructions through
+        settings through the answer's last type argument, and its instructions through
         `Field(description=...)`.
 
         Args:

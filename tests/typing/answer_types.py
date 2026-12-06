@@ -12,7 +12,7 @@ techniques:
 # pyright: reportUnnecessaryTypeIgnoreComment=true
 
 import datetime as dt
-from typing import Annotated, Literal, assert_type
+from typing import Literal, assert_type
 
 from pydantic import BaseModel
 
@@ -37,7 +37,24 @@ from clairic.answers import (
     TextAnswer,
 )
 from clairic.result import Result
-from clairic.specs import Estimate, Forecast
+from clairic.settings import DateEstimateSettings, EstimateSettings, ForecastSettings
+
+
+class PaymentDays(EstimateSettings):
+    min = 0
+    max = 120
+    step = 1
+
+
+class SaleYear(DateEstimateSettings):
+    min = dt.date(2026, 1, 1)
+    max = dt.date(2027, 1, 1)
+
+
+class TwoSteps(ForecastSettings):
+    min = 0
+    max = 10
+    horizon = 2
 
 
 class Line(BaseModel):
@@ -64,9 +81,9 @@ class Extraction(BaseModel):
     amounts: SourceOnlyListAnswer[float]
     contacts: ListAnswer[str]
     dates: ListAnswer[dt.date]
-    days_to_pay: Annotated[EstimateAnswer[int], Estimate(min=0, max=120, step=1)]
-    sale: Annotated[DateEstimateAnswer, Estimate(min=dt.date(2026, 1, 1), max=dt.date(2027, 1, 1))]
-    visitors: Annotated[ForecastAnswer, Forecast(min=0, max=10, horizon=2)]
+    days_to_pay: EstimateAnswer[int, PaymentDays]
+    sale: DateEstimateAnswer[SaleYear]
+    visitors: ForecastAnswer[TwoSteps]
 
 
 def check(data: Extraction) -> None:

@@ -3,14 +3,25 @@
 from __future__ import annotations
 
 import datetime as dt
-from typing import Generic, Literal
+from typing import Generic, Literal, cast
 
 from pydantic import BaseModel, ConfigDict
+from typing_extensions import TypeVar
 
-from clairic.answers._base import Answer, N
+from clairic.answers._base import Answer, N, settings_class
+from clairic.settings import DateEstimateSettings, EstimateSettings, ForecastSettings
+
+EstimateSettingsT = TypeVar("EstimateSettingsT", bound=EstimateSettings)
+"""Settings of EstimateAnswer: a subclass of `EstimateSettings`, required."""
+
+DateEstimateSettingsT = TypeVar("DateEstimateSettingsT", bound=DateEstimateSettings)
+"""Settings of DateEstimateAnswer: a subclass of `DateEstimateSettings`, required."""
+
+ForecastSettingsT = TypeVar("ForecastSettingsT", bound=ForecastSettings)
+"""Settings of ForecastAnswer: a subclass of `ForecastSettings`, required."""
 
 
-class EstimateAnswer(Answer, Generic[N]):
+class EstimateAnswer(Answer, Generic[N, EstimateSettingsT]):
     """Answer to a numeric `estimate` field: a distribution over the `[min, max]` range.
 
     An estimate predicts a value the input does not state, such as a likely sale price, from the
@@ -48,8 +59,13 @@ class EstimateAnswer(Answer, Generic[N]):
     p_above: float
     quantiles: list[N] | None = None
 
+    @property
+    def settings(self) -> type[EstimateSettingsT]:
+        """The settings class the field was declared with, read from the answer's type."""
+        return cast("type[EstimateSettingsT]", settings_class(type(self)))
 
-class DateEstimateAnswer(Answer):
+
+class DateEstimateAnswer(Answer, Generic[DateEstimateSettingsT]):
     """Answer to an `estimate` field with date bounds: a distribution over dates.
 
     With a `"month"` or `"year"` step, every date is the first day of its period.
@@ -76,6 +92,11 @@ class DateEstimateAnswer(Answer):
     p10: dt.date
     p90: dt.date
     quantiles: list[dt.date] | None = None
+
+    @property
+    def settings(self) -> type[DateEstimateSettingsT]:
+        """The settings class the field was declared with, read from the answer's type."""
+        return cast("type[DateEstimateSettingsT]", settings_class(type(self)))
 
 
 class ForecastStep(BaseModel):
@@ -112,7 +133,7 @@ class ForecastStep(BaseModel):
     quantiles: list[float] | None = None
 
 
-class ForecastAnswer(Answer):
+class ForecastAnswer(Answer, Generic[ForecastSettingsT]):
     """Answer to a `forecast` field: one estimate per future step of a series.
 
     Clairic reads the history as plain text in the input (a CSV export, a pasted table, rows
@@ -142,3 +163,8 @@ class ForecastAnswer(Answer):
     p10: list[float]
     p90: list[float]
     steps: list[ForecastStep]
+
+    @property
+    def settings(self) -> type[ForecastSettingsT]:
+        """The settings class the field was declared with, read from the answer's type."""
+        return cast("type[ForecastSettingsT]", settings_class(type(self)))

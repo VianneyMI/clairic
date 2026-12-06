@@ -1,5 +1,5 @@
 import datetime as dt
-from typing import Annotated, Any
+from typing import Any
 
 import pytest
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -15,7 +15,13 @@ from clairic.answers import (
     TextAnswer,
 )
 from clairic.result import Result, Usage
-from clairic.specs import Estimate, Forecast
+from clairic.settings import EstimateSettings, ForecastSettings
+
+
+class PaymentDays(EstimateSettings):
+    min = 0
+    max = 120
+    step = 1
 
 
 class InvoiceExtraction(BaseModel):
@@ -24,7 +30,7 @@ class InvoiceExtraction(BaseModel):
     total: NumberAnswer[float]
     contacts: ListAnswer[str]
     po_number: TextAnswer
-    days_to_pay: Annotated[EstimateAnswer[int], Estimate(min=0, max=120, step=1)]
+    days_to_pay: EstimateAnswer[int, PaymentDays]
 
 
 class Invoice(BaseModel):
@@ -142,8 +148,13 @@ def test_values_as_fills_a_subset_of_fields() -> None:
 def test_values_as_exports_forecasts_as_lists() -> None:
     """Should export a forecast as the list of its point forecasts."""
 
+    class ThreeDays(ForecastSettings):
+        min = 0
+        max = 5000
+        horizon = 3
+
     class VisitorsExtraction(BaseModel):
-        next: Annotated[ForecastAnswer, Forecast(min=0, max=5000, horizon=3)]
+        next: ForecastAnswer[ThreeDays]
 
     class Visitors(BaseModel):
         next: list[float]
@@ -161,6 +172,7 @@ def test_result_round_trips_through_json() -> None:
 
     assert restored == result
     assert restored.values_as(Invoice) == result.values_as(Invoice)
+    assert restored.data.days_to_pay.settings is PaymentDays  # settings live in the type
 
 
 def test_result_with_aliases_round_trips_through_json() -> None:

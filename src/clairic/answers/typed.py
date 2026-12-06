@@ -3,9 +3,18 @@
 from __future__ import annotations
 
 import datetime as dt
-from typing import Generic, Literal
+from typing import Generic, Literal, cast
 
-from clairic.answers._base import N, TypedAnswer
+from typing_extensions import TypeVar
+
+from clairic.answers._base import N, TypedAnswer, settings_class
+from clairic.settings import (
+    ComputeSettings,
+    DateSettings,
+    DatetimeSettings,
+    DurationSettings,
+    TimeSettings,
+)
 from clairic.settings.literals import DurationUnit
 
 __all__ = [
@@ -18,7 +27,23 @@ __all__ = [
 ]
 
 
-class ComputeAnswer(TypedAnswer, Generic[N]):
+ComputeSettingsT = TypeVar("ComputeSettingsT", bound=ComputeSettings, default=ComputeSettings)
+"""Settings of ComputeAnswer: `ComputeSettings` (the default) or a subclass of it."""
+
+DateSettingsT = TypeVar("DateSettingsT", bound=DateSettings, default=DateSettings)
+"""Settings of DateAnswer: `DateSettings` (the default) or a subclass of it."""
+
+TimeSettingsT = TypeVar("TimeSettingsT", bound=TimeSettings, default=TimeSettings)
+"""Settings of TimeAnswer: `TimeSettings` (the default) or a subclass of it."""
+
+DatetimeSettingsT = TypeVar("DatetimeSettingsT", bound=DatetimeSettings, default=DatetimeSettings)
+"""Settings of DatetimeAnswer: `DatetimeSettings` (the default) or a subclass of it."""
+
+DurationSettingsT = TypeVar("DurationSettingsT", bound=DurationSettings, default=DurationSettings)
+"""Settings of DurationAnswer: `DurationSettings` (the default) or a subclass of it."""
+
+
+class ComputeAnswer(TypedAnswer, Generic[N, ComputeSettingsT]):
     """Answer to a `compute` field: a number Clairic derives from the input, such as a total.
 
     Parametrize with `int` for whole numbers (`ComputeAnswer[int]` sends `integer: true`) or with
@@ -37,8 +62,13 @@ class ComputeAnswer(TypedAnswer, Generic[N]):
     value: N | None
     guess: N | None = None
 
+    @property
+    def settings(self) -> type[ComputeSettingsT]:
+        """The settings class the field was declared with, read from the answer's type."""
+        return cast("type[ComputeSettingsT]", settings_class(type(self)))
 
-class DateAnswer(TypedAnswer):
+
+class DateAnswer(TypedAnswer, Generic[DateSettingsT]):
     """Answer to a `date` field, read from the input or worked out from it.
 
     Pass `reference_date` when extracting to anchor dates written without a year and relative
@@ -55,8 +85,13 @@ class DateAnswer(TypedAnswer):
     value: dt.date | None
     guess: dt.date | None = None
 
+    @property
+    def settings(self) -> type[DateSettingsT]:
+        """The settings class the field was declared with, read from the answer's type."""
+        return cast("type[DateSettingsT]", settings_class(type(self)))
 
-class TimeAnswer(TypedAnswer):
+
+class TimeAnswer(TypedAnswer, Generic[TimeSettingsT]):
     """Answer to a `time` field: a time of day, without time zone.
 
     Attributes:
@@ -70,8 +105,13 @@ class TimeAnswer(TypedAnswer):
     value: dt.time | None
     guess: dt.time | None = None
 
+    @property
+    def settings(self) -> type[TimeSettingsT]:
+        """The settings class the field was declared with, read from the answer's type."""
+        return cast("type[TimeSettingsT]", settings_class(type(self)))
 
-class DatetimeAnswer(TypedAnswer):
+
+class DatetimeAnswer(TypedAnswer, Generic[DatetimeSettingsT]):
     """Answer to a `datetime` field: a date and time of day, without time zone.
 
     Attributes:
@@ -85,12 +125,18 @@ class DatetimeAnswer(TypedAnswer):
     value: dt.datetime | None
     guess: dt.datetime | None = None
 
+    @property
+    def settings(self) -> type[DatetimeSettingsT]:
+        """The settings class the field was declared with, read from the answer's type."""
+        return cast("type[DatetimeSettingsT]", settings_class(type(self)))
 
-class DurationAnswer(TypedAnswer, Generic[N]):
+
+class DurationAnswer(TypedAnswer, Generic[N, DurationSettingsT]):
     """Answer to a `duration` field: a length of time expressed in `unit`.
 
     Parametrize with `int` for whole units (`DurationAnswer[int]` sends `integer: true`) or with
-    `float`. Choose the unit with the `Duration` spec; it defaults to seconds.
+    `float`. Choose the unit with `DurationSettings`, as in `DurationAnswer[float, Hours]`; it
+    defaults to seconds.
 
     Attributes:
         value: N | None
@@ -105,3 +151,8 @@ class DurationAnswer(TypedAnswer, Generic[N]):
     value: N | None
     guess: N | None = None
     unit: DurationUnit
+
+    @property
+    def settings(self) -> type[DurationSettingsT]:
+        """The settings class the field was declared with, read from the answer's type."""
+        return cast("type[DurationSettingsT]", settings_class(type(self)))

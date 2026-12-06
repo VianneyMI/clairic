@@ -3,12 +3,21 @@
 from __future__ import annotations
 
 import datetime as dt
-from typing import Generic, Literal, TypeVar
+from typing import Generic, Literal, cast
 
 from pydantic import BaseModel
+from typing_extensions import TypeVar
 
-from clairic.answers._base import GeneratedAnswer, N, Span
+from clairic.answers._base import GeneratedAnswer, N, Span, settings_class
 from clairic.answers.labels import Decoder, GroundingMethod, NormalizationMethod, SpanMethod
+from clairic.settings import (
+    BooleanSettings,
+    EnumSettings,
+    NumberSettings,
+    ObjectSettings,
+    SourceOnlySettings,
+    TextSettings,
+)
 
 E = TypeVar("E", bound=str)
 """Allowed values of an enum answer, given as `Literal["a", "b", ...]`."""
@@ -18,6 +27,26 @@ M = TypeVar("M", bound=BaseModel)
 
 S = TypeVar("S", int, float, dt.date, dt.time, dt.datetime)
 """Value type of a source-only answer."""
+
+TextSettingsT = TypeVar("TextSettingsT", bound=TextSettings, default=TextSettings)
+"""Settings of TextAnswer: `TextSettings` (the default) or a subclass of it."""
+
+NumberSettingsT = TypeVar("NumberSettingsT", bound=NumberSettings, default=NumberSettings)
+"""Settings of NumberAnswer: `NumberSettings` (the default) or a subclass of it."""
+
+BooleanSettingsT = TypeVar("BooleanSettingsT", bound=BooleanSettings, default=BooleanSettings)
+"""Settings of BooleanAnswer: `BooleanSettings` (the default) or a subclass of it."""
+
+EnumSettingsT = TypeVar("EnumSettingsT", bound=EnumSettings, default=EnumSettings)
+"""Settings of EnumAnswer: `EnumSettings` (the default) or a subclass of it."""
+
+ObjectSettingsT = TypeVar("ObjectSettingsT", bound=ObjectSettings, default=ObjectSettings)
+"""Settings of ObjectAnswer: `ObjectSettings` (the default) or a subclass of it."""
+
+SourceOnlySettingsT = TypeVar(
+    "SourceOnlySettingsT", bound=SourceOnlySettings, default=SourceOnlySettings
+)
+"""Settings of SourceOnlyAnswer: `SourceOnlySettings` (the default) or a subclass of it."""
 
 
 # Generated answers split by shape: single values always carry decoder, raw, tokens and one
@@ -50,7 +79,7 @@ class _GeneratedValueAnswer(GeneratedAnswer):
     span_method: SpanMethod | None = None
 
 
-class TextAnswer(_GeneratedValueAnswer):
+class TextAnswer(_GeneratedValueAnswer, Generic[TextSettingsT]):
     """Answer to a `text` field.
 
     Attributes:
@@ -62,8 +91,13 @@ class TextAnswer(_GeneratedValueAnswer):
     type: Literal["text"] = "text"
     value: str | None
 
+    @property
+    def settings(self) -> type[TextSettingsT]:
+        """The settings class the field was declared with, read from the answer's type."""
+        return cast("type[TextSettingsT]", settings_class(type(self)))
 
-class NumberAnswer(_GeneratedValueAnswer, Generic[N]):
+
+class NumberAnswer(_GeneratedValueAnswer, Generic[N, NumberSettingsT]):
     """Answer to a `number` field, read from the input or computed from it.
 
     Parametrize with `int` for whole numbers (`NumberAnswer[int]` sends `integer: true`) or with
@@ -79,8 +113,13 @@ class NumberAnswer(_GeneratedValueAnswer, Generic[N]):
     type: Literal["number"] = "number"
     value: N | None
 
+    @property
+    def settings(self) -> type[NumberSettingsT]:
+        """The settings class the field was declared with, read from the answer's type."""
+        return cast("type[NumberSettingsT]", settings_class(type(self)))
 
-class BooleanAnswer(_GeneratedValueAnswer):
+
+class BooleanAnswer(_GeneratedValueAnswer, Generic[BooleanSettingsT]):
     """Answer to a `boolean` field: a yes or no question about the input.
 
     Attributes:
@@ -91,8 +130,13 @@ class BooleanAnswer(_GeneratedValueAnswer):
     type: Literal["boolean"] = "boolean"
     value: bool | None
 
+    @property
+    def settings(self) -> type[BooleanSettingsT]:
+        """The settings class the field was declared with, read from the answer's type."""
+        return cast("type[BooleanSettingsT]", settings_class(type(self)))
 
-class EnumAnswer(_GeneratedValueAnswer, Generic[E]):
+
+class EnumAnswer(_GeneratedValueAnswer, Generic[E, EnumSettingsT]):
     """Answer to an `enum` field: one value from a closed set.
 
     Parametrize with the allowed values, as in `EnumAnswer[Literal["card", "transfer", "cash"]]`;
@@ -107,8 +151,13 @@ class EnumAnswer(_GeneratedValueAnswer, Generic[E]):
     type: Literal["enum"] = "enum"
     value: E | None
 
+    @property
+    def settings(self) -> type[EnumSettingsT]:
+        """The settings class the field was declared with, read from the answer's type."""
+        return cast("type[EnumSettingsT]", settings_class(type(self)))
 
-class ObjectAnswer(_GeneratedValueAnswer, Generic[M]):
+
+class ObjectAnswer(_GeneratedValueAnswer, Generic[M, ObjectSettingsT]):
     """Answer to an `object` field: several related values read together, such as a party.
 
     Parametrize with a plain Pydantic model whose fields are `str`, `int`, `float`, `bool` or a
@@ -124,8 +173,13 @@ class ObjectAnswer(_GeneratedValueAnswer, Generic[M]):
     type: Literal["object"] = "object"
     value: M | None
 
+    @property
+    def settings(self) -> type[ObjectSettingsT]:
+        """The settings class the field was declared with, read from the answer's type."""
+        return cast("type[ObjectSettingsT]", settings_class(type(self)))
 
-class SourceOnlyAnswer(_GeneratedValueAnswer, Generic[S]):
+
+class SourceOnlyAnswer(_GeneratedValueAnswer, Generic[S, SourceOnlySettingsT]):
     """Answer to a source-only field: a number, date, time or datetime printed in the input.
 
     Parametrize with `int`, `float`, `date`, `time` or `datetime`. The field is sent with
@@ -150,3 +204,8 @@ class SourceOnlyAnswer(_GeneratedValueAnswer, Generic[S]):
     value: S | None
     printed_value: str | None = None
     normalization_method: NormalizationMethod | None = None
+
+    @property
+    def settings(self) -> type[SourceOnlySettingsT]:
+        """The settings class the field was declared with, read from the answer's type."""
+        return cast("type[SourceOnlySettingsT]", settings_class(type(self)))

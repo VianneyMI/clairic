@@ -2,7 +2,7 @@ import datetime as dt
 from typing import Annotated, Any, Literal
 
 import pytest
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from recorded import answers, load, state
 
 from clairic._compile import build_data, fields_payload
@@ -25,7 +25,49 @@ from clairic.answers import (
     TimeAnswer,
 )
 from clairic.errors import ModelDefinitionError
-from clairic.specs import Compute, Date, Duration, Estimate, Forecast, List, Number, Text
+from clairic.settings import (
+    ComputeSettings,
+    DateEstimateSettings,
+    DurationSettings,
+    EstimateSettings,
+    ForecastSettings,
+    ListSettings,
+    NumberSettings,
+    SourceOnlySettings,
+    TextSettings,
+)
+
+
+class UsdAmount(NumberSettings):
+    unit = "USD"
+    decimals = 2
+
+
+class PaymentDays(EstimateSettings):
+    min = 0
+    max = 120
+    step = 1
+
+
+class Days(DurationSettings):
+    unit = "days"
+
+
+class Hours(DurationSettings):
+    unit = "hours"
+
+
+class SaleMonths(DateEstimateSettings):
+    min = dt.date(2026, 1, 1)
+    max = dt.date(2027, 1, 1)
+    step = "month"
+
+
+class DailyVisitors(ForecastSettings):
+    min = 0
+    max = 5000
+    horizon = 4
+    interval = "day"
 
 
 class Invoice(BaseModel):
@@ -33,12 +75,10 @@ class Invoice(BaseModel):
 
     invoice_number: TextAnswer
     due_date: DateAnswer = Field(description="Issue date plus the net payment days")
-    total: Annotated[NumberAnswer[float], Number(decimals=2, unit="USD")] = Field(
-        description="Amount due including shipping"
-    )
+    total: NumberAnswer[float, UsdAmount] = Field(description="Amount due including shipping")
     contacts: ListAnswer[str]
     po_number: TextAnswer = Field(description="Purchase order number")
-    days_to_pay: Annotated[EstimateAnswer[int], Estimate(min=0, max=120, step=1)] = Field(
+    days_to_pay: EstimateAnswer[int, PaymentDays] = Field(
         description="Days after issue until this invoice is paid"
     )
 
@@ -59,17 +99,14 @@ def test_every_field_type_compiles_with_its_implied_options() -> None:
         when: DateAnswer
         at: TimeAnswer
         meeting: DatetimeAnswer
-        wait: Annotated[DurationAnswer[int], Duration(unit="days")]
+        wait: DurationAnswer[int, Days]
         waited: DurationAnswer[float]
         names: ListAnswer[str]
         quantities: ListAnswer[int]
         prices: ListAnswer[float]
         dates: ListAnswer[dt.date]
-        sale: Annotated[
-            DateEstimateAnswer,
-            Estimate(min=dt.date(2026, 1, 1), max=dt.date(2027, 1, 1), step="month"),
-        ]
-        visitors: Annotated[ForecastAnswer, Forecast(min=0, max=5000, horizon=4, interval="day")]
+        sale: DateEstimateAnswer[SaleMonths]
+        visitors: ForecastAnswer[DailyVisitors]
 
     assert fields_payload(Everything) == {
         "count": {"type": "number", "integer": True},
@@ -110,25 +147,35 @@ def test_aliased_answers_are_read_back_into_the_model() -> None:
     assert data.total_usd.value == 10
 
 
+class TicketNumber(TextSettings):
+    nullable = True
+    pattern = r"^T-\d+$"
+    min_length = 1
+    max_length = 10
+    knowledge = False
+
+
+class BoundedAmount(NumberSettings):
+    unit = "USD"
+    decimals = 2
+    nullable = True
+    knowledge = False
+    minimum = 0
+    maximum = 1000
+    exclusive_minimum = -1
+    exclusive_maximum = 1001
+
+
+class Flags(ListSettings):
+    max_items = 3
+    unit = "flag"
+    knowledge = False
+
+
 class OptionsAll(BaseModel):
-    ticket: Annotated[
-        TextAnswer,
-        Text(nullable=True, pattern=r"^T-\d+$", min_length=1, max_length=10, knowledge=False),
-    ]
-    amount: Annotated[
-        NumberAnswer[float],
-        Number(
-            unit="USD",
-            decimals=2,
-            nullable=True,
-            knowledge=False,
-            minimum=0,
-            maximum=1000,
-            exclusive_minimum=-1,
-            exclusive_maximum=1001,
-        ),
-    ]
-    flags: Annotated[ListAnswer[str], List(max_items=3, unit="flag", knowledge=False)]
+    ticket: TextAnswer[TicketNumber]
+    amount: NumberAnswer[float, BoundedAmount]
+    flags: ListAnswer[str, Flags]
 
 
 def test_text_number_and_list_options_compile_to_the_recorded_request() -> None:
@@ -140,14 +187,19 @@ def test_text_number_and_list_options_compile_to_the_recorded_request() -> None:
     assert fields_payload(OptionsAll) == expected["fields"]
 
 
+class Euros(ComputeSettings):
+    unit = "EUR"
+
+
+class Deposit(ComputeSettings):
+    decimals = 2
+    null_threshold = 0.5
+
+
 class Rent(BaseModel):
     total_rent: ComputeAnswer[float] = Field(description="Total rent over the lease")
-    total_rent_int: Annotated[ComputeAnswer[int], Compute(unit="EUR")] = Field(
-        description="Total rent over the lease"
-    )
-    deposit: Annotated[ComputeAnswer[float], Compute(decimals=2, null_threshold=0.5)] = Field(
-        description="The deposit"
-    )
+    total_rent_int: ComputeAnswer[int, Euros] = Field(description="Total rent over the lease")
+    deposit: ComputeAnswer[float, Deposit] = Field(description="The deposit")
 
 
 def test_compute_fields_compile_to_the_recorded_request() -> None:
@@ -263,8 +315,11 @@ class Line(BaseModel):
 def test_lists_of_objects_compile_to_the_recorded_request() -> None:
     """Should send object items with integer and enum properties (invoice_full, HTTP 200)."""
 
+    class FiftyLines(ListSettings):
+        max_items = 50
+
     class Lines(BaseModel):
-        lines: Annotated[ListAnswer[Line], List(max_items=50)]
+        lines: ListAnswer[Line, FiftyLines]
 
     expected = load("invoice_full")["request"]
     assert isinstance(expected, dict)
@@ -288,11 +343,15 @@ def test_property_options_follow_the_annotation() -> None:
     }
 
 
+class PrintedCents(SourceOnlySettings):
+    decimals = 2
+
+
 class PrintedOrder(BaseModel):
     placed: SourceOnlyAnswer[dt.date]
     placed_time: SourceOnlyAnswer[dt.time]
     shipped: SourceOnlyAnswer[dt.datetime]
-    total: Annotated[SourceOnlyAnswer[float], Number(decimals=2)]
+    total: SourceOnlyAnswer[float, PrintedCents]
     items: SourceOnlyAnswer[int]
 
 
@@ -342,13 +401,15 @@ def test_source_only_lists_compile_and_parse() -> None:
     assert payments.dates.value == [dt.date(2026, 1, 5), dt.date(2026, 2, 5)]
 
 
+class Known(TextSettings):
+    knowledge = True
+
+
 class Knowledge(BaseModel):
     landmark_country: TextAnswer = Field(description="Country where the landmark is")
-    landmark_country_known: Annotated[TextAnswer, Text(knowledge=True)] = Field(
-        description="Country where the landmark is"
-    )
+    landmark_country_known: TextAnswer[Known] = Field(description="Country where the landmark is")
     supplier_city: TextAnswer = Field(description="City where the supplier is headquartered")
-    supplier_city_known: Annotated[TextAnswer, Text(knowledge=True)] = Field(
+    supplier_city_known: TextAnswer[Known] = Field(
         description="City where the supplier is headquartered"
     )
 
@@ -371,8 +432,11 @@ def test_knowledge_lets_text_answers_come_from_prior_knowledge() -> None:
 def test_nested_payload_values_are_copied() -> None:
     """Should not let a caller mutate a cached list option."""
 
+    class OpenOrClosed(TextSettings):
+        enum = ("open", "closed")
+
     class Status(BaseModel):
-        status: Annotated[TextAnswer, Text(enum=("open", "closed"))]
+        status: TextAnswer[OpenOrClosed]
 
     fields_payload(Status)["status"]["enum"].append("lost")
 
@@ -398,32 +462,63 @@ class _Unparametrized(BaseModel):
     total: NumberAnswer  # type: ignore[type-arg]
 
 
-class _MissingSpec(BaseModel):
-    days: EstimateAnswer[int]
+class _HalfSteps(EstimateSettings):
+    min = 0
+    max = 10
+    step = 0.5
 
 
-class _WrongSpec(BaseModel):
-    total: Annotated[NumberAnswer[float], Text()]
+class _NoStep(EstimateSettings):
+    min = 0
+    max = 10
 
 
-class _TwoSpecs(BaseModel):
-    total: Annotated[NumberAnswer[float], Number(decimals=1), Number(decimals=2)]
+class _TwoDecimals(ListSettings):
+    decimals = 2
+
+
+class _KnownItems(ListSettings):
+    knowledge = True
+
+
+class _UnitItems(ListSettings):
+    unit = "USD"
+
+
+class _BareForecast(BaseModel):
+    visitors: ForecastAnswer  # type: ignore[type-arg]
+
+
+class _WrongSettings(BaseModel):
+    total: NumberAnswer[float, PaymentDays]  # pyright: ignore[reportInvalidTypeArguments]
+
+
+class _NotSettings(BaseModel):
+    total: NumberAnswer[float, int]  # pyright: ignore[reportInvalidTypeArguments]
+
+
+class _BareRequiredSettings(BaseModel):
+    days: EstimateAnswer[int, EstimateSettings]
+
+
+class _SettingsInAnnotated(BaseModel):
+    total: Annotated[NumberAnswer[float], UsdAmount]
 
 
 class _DateBoundsOnNumbers(BaseModel):
-    when: Annotated[EstimateAnswer[int], Estimate(min=dt.date(2026, 1, 1), max=dt.date(2027, 1, 1))]
+    when: EstimateAnswer[int, SaleMonths]  # pyright: ignore[reportInvalidTypeArguments]
 
 
 class _NumberBoundsOnDates(BaseModel):
-    when: Annotated[DateEstimateAnswer, Estimate(min=0, max=10)]
+    when: DateEstimateAnswer[PaymentDays]  # pyright: ignore[reportInvalidTypeArguments]
 
 
 class _FractionalStep(BaseModel):
-    days: Annotated[EstimateAnswer[int], Estimate(min=0, max=10, step=0.5)]
+    days: EstimateAnswer[int, _HalfSteps]
 
 
 class _MissingStep(BaseModel):
-    days: Annotated[EstimateAnswer[int], Estimate(min=0, max=10)]
+    days: EstimateAnswer[int, _NoStep]
 
 
 class _InvalidName(BaseModel):
@@ -439,15 +534,15 @@ class _Empty(BaseModel):
 
 
 class _TextListDecimals(BaseModel):
-    tags: Annotated[ListAnswer[str], List(decimals=2)]
+    tags: ListAnswer[str, _TwoDecimals]
 
 
 class _DateListDecimals(BaseModel):
-    dates: Annotated[ListAnswer[dt.date], List(decimals=2)]
+    dates: ListAnswer[dt.date, _TwoDecimals]
 
 
 class _DateListKnowledge(BaseModel):
-    dates: Annotated[ListAnswer[dt.date], List(knowledge=True)]
+    dates: ListAnswer[dt.date, _KnownItems]
 
 
 class _BoolList(BaseModel):
@@ -466,8 +561,8 @@ class _BytesList(BaseModel):
     blobs: ListAnswer[bytes]  # pyright: ignore[reportInvalidTypeArguments]
 
 
-class _NumberSpecOnCompute(BaseModel):
-    total: Annotated[ComputeAnswer[float], Number(decimals=2)]
+class _NumberSettingsOnCompute(BaseModel):
+    total: ComputeAnswer[float, UsdAmount]  # pyright: ignore[reportInvalidTypeArguments]
 
 
 class _StrEnum(BaseModel):
@@ -498,8 +593,8 @@ class _DateProperty(BaseModel):
     when: dt.date
 
 
-class _SpecProperty(BaseModel):
-    total: Annotated[float, Number(decimals=2)]
+class _SettingsProperty(BaseModel):
+    total: Annotated[float, UsdAmount]
 
 
 class _BadPropertyName(BaseModel):
@@ -522,8 +617,8 @@ class _ObjectOfDate(BaseModel):
     party: ObjectAnswer[_DateProperty]
 
 
-class _ObjectWithSpecProperty(BaseModel):
-    party: ObjectAnswer[_SpecProperty]
+class _ObjectWithSettingsProperty(BaseModel):
+    party: ObjectAnswer[_SettingsProperty]
 
 
 class _ObjectWithBadName(BaseModel):
@@ -539,7 +634,7 @@ class _ObjectOfAnswer(BaseModel):
 
 
 class _ObjectListUnit(BaseModel):
-    lines: Annotated[ListAnswer[_Nested], List(unit="USD")]
+    lines: ListAnswer[_Nested, _UnitItems]
 
 
 class _BoolSourceOnly(BaseModel):
@@ -550,24 +645,16 @@ class _StrSourceOnly(BaseModel):
     name: SourceOnlyAnswer[str]  # pyright: ignore[reportInvalidTypeArguments]
 
 
-class _TextSpecOnSourceOnly(BaseModel):
-    total: Annotated[SourceOnlyAnswer[float], Text()]
+class _NumberSettingsOnSourceOnly(BaseModel):
+    total: SourceOnlyAnswer[float, UsdAmount]  # pyright: ignore[reportInvalidTypeArguments]
 
 
-class _SourceOnlyKnowledge(BaseModel):
-    total: Annotated[SourceOnlyAnswer[float], Number(knowledge=True)]
-
-
-class _SourceOnlyNullThreshold(BaseModel):
-    placed: Annotated[SourceOnlyAnswer[dt.date], Date(null_threshold=0.5)]
+class _SettingsOnSourceOnlyDate(BaseModel):
+    placed: SourceOnlyAnswer[dt.date, PrintedCents]
 
 
 class _StrSourceOnlyList(BaseModel):
     names: SourceOnlyListAnswer[str]  # pyright: ignore[reportInvalidTypeArguments]
-
-
-class _SourceOnlyListKnowledge(BaseModel):
-    amounts: Annotated[SourceOnlyListAnswer[float], List(knowledge=True)]
 
 
 class _BoolNumber(BaseModel):
@@ -580,11 +667,13 @@ class _BoolNumber(BaseModel):
         (_NotAnAnswer, "annotate the field with a Clairic answer type"),
         (_Optional, "do not wrap them in Optional"),
         (_Unparametrized, r"NumberAnswer\[float\]"),
-        (_MissingSpec, "add an Estimate"),
-        (_WrongSpec, "use Number"),
-        (_TwoSpecs, "at most one spec"),
-        (_DateBoundsOnNumbers, "use DateEstimateAnswer"),
-        (_NumberBoundsOnDates, "needs date bounds"),
+        (_BareForecast, "ForecastAnswer needs settings"),
+        (_WrongSettings, "PaymentDays does not apply to NumberAnswer; use a subclass of Number"),
+        (_NotSettings, "int does not apply to NumberAnswer"),
+        (_BareRequiredSettings, "EstimateSettings leaves max, min unset"),
+        (_SettingsInAnnotated, r"pass UsdAmount as the answer's last type argument"),
+        (_DateBoundsOnNumbers, "use a subclass of EstimateSettings"),
+        (_NumberBoundsOnDates, "use a subclass of DateEstimateSettings"),
         (_FractionalStep, "whole-number step"),
         (_MissingStep, "whole-number step"),
         (_InvalidName, "field names must match"),
@@ -597,18 +686,16 @@ class _BoolNumber(BaseModel):
         (_DatetimeList, "parametrize ListAnswer with str, int, float, date or a Pydantic model"),
         (_TimeList, "parametrize ListAnswer with str, int, float, date or a Pydantic model"),
         (_BytesList, "parametrize ListAnswer with str, int, float, date or a Pydantic model"),
-        (_NumberSpecOnCompute, "use Compute"),
+        (_NumberSettingsOnCompute, "use a subclass of ComputeSettings"),
         (_BoolSourceOnly, "parametrize SourceOnlyAnswer with int, float, date, time or datetime"),
         (_StrSourceOnly, "parametrize SourceOnlyAnswer with int, float, date, time or datetime"),
-        (_TextSpecOnSourceOnly, "use Number"),
-        (_SourceOnlyKnowledge, "cannot take knowledge"),
-        (_SourceOnlyNullThreshold, "cannot take null_threshold"),
+        (_NumberSettingsOnSourceOnly, "use a subclass of SourceOnlySettings"),
+        (_SettingsOnSourceOnlyDate, r"SourceOnlyAnswer\[date\] takes no settings"),
         (_StrSourceOnlyList, "parametrize SourceOnlyListAnswer with int, float or date"),
-        (_SourceOnlyListKnowledge, "cannot take knowledge"),
         (_ObjectOfNested, "object properties must be"),
         (_ObjectOfList, "object properties must be"),
         (_ObjectOfDate, "object properties must be"),
-        (_ObjectWithSpecProperty, "take no spec"),
+        (_ObjectWithSettingsProperty, "take no settings"),
         (_ObjectWithBadName, "field names must match"),
         (_EmptyObject, "an object needs one"),
         (_ObjectOfAnswer, "Pydantic model of plain fields"),
@@ -636,7 +723,7 @@ def test_recorded_types_compile_and_read_back() -> None:
         order_id: TextAnswer
         amount_with_tax: NumberAnswer[float]
         delivery_date: DateAnswer
-        rain_exposure: Annotated[DurationAnswer[float], Duration(unit="hours")]
+        rain_exposure: DurationAnswer[float, Hours]
         damage: ListAnswer[str]
         quantities: ListAnswer[int]
 
@@ -645,3 +732,43 @@ def test_recorded_types_compile_and_read_back() -> None:
 
     assert data.rain_exposure.unit == "hours"
     assert data.quantities.value == [2, 1, 4]
+
+
+def test_missing_required_settings_fail_when_the_model_is_defined() -> None:
+    """Should refuse an estimate without settings as soon as the model class is defined."""
+    with pytest.raises(TypeError, match="Too few arguments"):
+
+        class Missing(BaseModel):
+            days: EstimateAnswer[int]  # pyright: ignore[reportInvalidTypeArguments]
+
+        _ = Missing
+
+
+def test_answers_expose_the_settings_of_their_type() -> None:
+    """Should read the settings class from the annotation, with the default when omitted."""
+    data = build_data(Invoice, answers("invoice"))
+
+    assert data.total.settings is UsdAmount
+    assert data.total.settings.unit == "USD"
+    assert data.days_to_pay.settings.max == 120
+    assert data.invoice_number.settings is TextSettings
+    assert data.contacts.settings is ListSettings
+
+
+def test_attribute_docstrings_are_sent_as_instructions() -> None:
+    """Should send attribute docstrings as instructions when use_attribute_docstrings is set."""
+
+    class Documented(BaseModel):
+        model_config = ConfigDict(use_attribute_docstrings=True)
+
+        total: NumberAnswer[float, UsdAmount]
+        """Amount due including shipping"""
+
+    assert fields_payload(Documented) == {
+        "total": {
+            "type": "number",
+            "instructions": "Amount due including shipping",
+            "unit": "USD",
+            "decimals": 2,
+        }
+    }

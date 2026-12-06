@@ -2,7 +2,7 @@ import datetime as dt
 import json
 import warnings
 from collections.abc import Callable
-from typing import Annotated, Any
+from typing import Any
 
 import httpx2
 import pytest
@@ -20,13 +20,13 @@ from clairic import (
     ClairicInvalidAnswerWarning,
     ContextWindowExceededError,
     DateAnswer,
-    Estimate,
     EstimateAnswer,
+    EstimateSettings,
     InvalidRequestError,
     ListAnswer,
     ModelDefinitionError,
-    Number,
     NumberAnswer,
+    NumberSettings,
     SourceOnlyAnswer,
     TextAnswer,
 )
@@ -36,15 +36,24 @@ TOKEN = "test-token"
 URL = f"https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/run/@cf/cloudflare/clairic"
 
 
+class UsdAmount(NumberSettings):
+    unit = "USD"
+    decimals = 2
+
+
+class PaymentDays(EstimateSettings):
+    min = 0
+    max = 120
+    step = 1
+
+
 class InvoiceExtraction(BaseModel):
     invoice_number: TextAnswer
     due_date: DateAnswer = Field(description="Issue date plus the net payment days")
-    total: Annotated[NumberAnswer[float], Number(decimals=2, unit="USD")] = Field(
-        description="Amount due including shipping"
-    )
+    total: NumberAnswer[float, UsdAmount] = Field(description="Amount due including shipping")
     contacts: ListAnswer[str]
     po_number: TextAnswer = Field(description="Purchase order number")
-    days_to_pay: Annotated[EstimateAnswer[int], Estimate(min=0, max=120, step=1)] = Field(
+    days_to_pay: EstimateAnswer[int, PaymentDays] = Field(
         description="Days after issue until this invoice is paid"
     )
 

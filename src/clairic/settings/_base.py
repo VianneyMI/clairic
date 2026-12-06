@@ -21,7 +21,7 @@ from typing import (
 
 from pydantic import ConfigDict, TypeAdapter, ValidationError
 
-__all__ = ["FieldSettings", "payload_of", "settings_of"]
+__all__ = ["FieldSettings", "missing_settings", "payload_of", "settings_of"]
 
 
 class _SettingsMeta(type):
@@ -131,7 +131,7 @@ def _validate(cls: type[FieldSettings]) -> None:
                 f"{cls.__name__}.{name} is not a setting of {schema.owner.__name__}; its settings "
                 f"are {', '.join(schema.types)}"
             )
-    missing = sorted(name for name in schema.required if not hasattr(cls, name))
+    missing = missing_settings(cls)
     if missing:
         names = ", ".join(missing[:-1]) + " and " + missing[-1] if len(missing) > 1 else missing[0]
         raise TypeError(f"{cls.__name__} must set {names}")
@@ -179,6 +179,20 @@ def _describe(expected: Any) -> str:
     if isinstance(expected, type):
         return expected.__name__
     return str(expected).replace("typing.", "").replace("datetime.", "")
+
+
+def missing_settings(settings: type[FieldSettings]) -> list[str]:
+    """Return the required settings a class leaves unset, which only a field type's class can do.
+
+    Usage:
+    >>> from clairic.settings import EstimateSettings
+    >>> missing_settings(EstimateSettings)
+    ['max', 'min']
+    """
+    schema = _schema(settings)
+    if schema is None:
+        return []
+    return sorted(name for name in schema.required if not hasattr(settings, name))
 
 
 def settings_of(settings: type[FieldSettings]) -> dict[str, Any]:

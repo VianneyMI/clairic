@@ -2,7 +2,7 @@
 
 Prints a summary of what changed, property by property, then the full line diff. Exits with
 status 1 when a schema changed. Clairic is in preview and Cloudflare does not announce schema
-changes, so a change here means the answer models or specs may need an update.
+changes, so a change here means the answer models or settings may need an update.
 
 Options:
     --update         Overwrite the vendored copies with the published schemas and exit 0.

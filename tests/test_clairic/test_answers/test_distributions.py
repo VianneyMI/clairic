@@ -4,20 +4,77 @@ from pydantic import BaseModel
 from recorded import answers
 
 from clairic.answers import DateEstimateAnswer, EstimateAnswer, ForecastAnswer
+from clairic.settings import DateEstimateSettings, EstimateSettings, ForecastSettings
+
+# Settings as sent in estimate_quantiles and forecast_ok.
+
+
+class LogPrice(EstimateSettings):
+    unit = "USD"
+    min = 50_000
+    max = 5_000_000
+    step = 1000
+    scale = "log"
+
+
+class LinearPrice(EstimateSettings):
+    unit = "USD"
+    min = 50_000
+    max = 5_000_000
+    step = 1000
+
+
+class DaysOnMarket(EstimateSettings):
+    min = 0
+    max = 365
+    step = 1
+
+
+class SaleDay(DateEstimateSettings):
+    min = dt.date(2026, 4, 1)
+    max = dt.date(2027, 4, 1)
+    step = 1
+
+
+class SaleMonth(DateEstimateSettings):
+    min = dt.date(2026, 4, 1)
+    max = dt.date(2027, 4, 1)
+    step = "month"
+
+
+class DogAge(EstimateSettings):
+    min = 0
+    max = 100
+    step = 1
+
+
+class Tomorrow(ForecastSettings):
+    min = 0
+    max = 5000
+    horizon = 1
+    interval = "day"
+
+
+class NextFourDays(ForecastSettings):
+    min = 100
+    max = 5000
+    horizon = 4
+    interval = "day"
+    scale = "log"
 
 
 class Estimates(BaseModel):
-    price_log: EstimateAnswer[int]
-    price_linear: EstimateAnswer[int]
-    days_on_market: EstimateAnswer[int]
-    sale_date: DateEstimateAnswer
-    sale_month: DateEstimateAnswer
-    unknowable: EstimateAnswer[int]
+    price_log: EstimateAnswer[int, LogPrice]
+    price_linear: EstimateAnswer[int, LinearPrice]
+    days_on_market: EstimateAnswer[int, DaysOnMarket]
+    sale_date: DateEstimateAnswer[SaleDay]
+    sale_month: DateEstimateAnswer[SaleMonth]
+    unknowable: EstimateAnswer[int, DogAge]
 
 
 class Forecasts(BaseModel):
-    next_day: ForecastAnswer
-    next_days: ForecastAnswer
+    next_day: ForecastAnswer[Tomorrow]
+    next_days: ForecastAnswer[NextFourDays]
 
 
 def test_estimates_parse_numeric_and_date_distributions() -> None:
@@ -48,7 +105,9 @@ def test_estimate_value_is_the_mean_rounded_to_the_step_grid() -> None:
 
 def test_estimate_without_quantiles_leaves_them_unset() -> None:
     """Should set quantiles to None when the request did not ask for them."""
-    parsed = EstimateAnswer[int].model_validate(answers("estimate_no_quantiles")["price_log"])
+    parsed = EstimateAnswer[int, LogPrice].model_validate(
+        answers("estimate_no_quantiles")["price_log"]
+    )
 
     assert parsed.quantiles is None
 

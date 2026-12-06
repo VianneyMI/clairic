@@ -1,7 +1,7 @@
 """Extractions against the real Cloudflare API. Run with `uv run pytest -m live`."""
 
 import datetime as dt
-from typing import Annotated, Literal
+from typing import Literal
 
 import pytest
 from pydantic import BaseModel, Field
@@ -14,22 +14,23 @@ from clairic import (
     ComputeAnswer,
     DateAnswer,
     DateEstimateAnswer,
+    DateEstimateSettings,
     DatetimeAnswer,
-    Duration,
     DurationAnswer,
+    DurationSettings,
     EnumAnswer,
-    Estimate,
     EstimateAnswer,
-    Forecast,
+    EstimateSettings,
     ForecastAnswer,
-    List,
+    ForecastSettings,
     ListAnswer,
-    Number,
+    ListSettings,
     NumberAnswer,
+    NumberSettings,
     ObjectAnswer,
     SourceOnlyAnswer,
-    Text,
     TextAnswer,
+    TextSettings,
     TimeAnswer,
 )
 
@@ -44,15 +45,22 @@ EMAIL = (
 )
 
 
+class UsdAmount(NumberSettings):
+    unit = "USD"
+    decimals = 2
+
+
+class Hours(DurationSettings):
+    unit = "hours"
+
+
 class Claim(BaseModel):
     order_id: TextAnswer = Field(description="Order number")
-    amount_paid: Annotated[NumberAnswer[float], Number(decimals=2, unit="USD")] = Field(
-        description="Total paid including tax"
-    )
+    amount_paid: NumberAnswer[float, UsdAmount] = Field(description="Total paid including tax")
     delivery_date: DateAnswer = Field(description="Date the order was delivered")
     delivery_time: TimeAnswer = Field(description="Time of day the order was delivered")
     meeting: DatetimeAnswer = Field(description="When the meeting is booked")
-    rain_exposure: Annotated[DurationAnswer[float], Duration(unit="hours")] = Field(
+    rain_exposure: DurationAnswer[float, Hours] = Field(
         description="How long the parcel sat outside"
     )
     damage: ListAnswer[str] = Field(description="Each kind of damage described")
@@ -87,14 +95,22 @@ def test_every_single_value_and_list_type(clairic: Clairic) -> None:
     assert result.values_as(Claimed).tracking_number is None
 
 
+class LogPrice(EstimateSettings):
+    min = 50_000
+    max = 5_000_000
+    step = 1000
+    scale = "log"
+
+
+class SaleMonth(DateEstimateSettings):
+    min = dt.date(2026, 4, 1)
+    max = dt.date(2027, 4, 1)
+    step = "month"
+
+
 class Pricing(BaseModel):
-    price: Annotated[
-        EstimateAnswer[int], Estimate(min=50_000, max=5_000_000, step=1000, scale="log")
-    ] = Field(description="Likely sale price of the subject")
-    sale_month: Annotated[
-        DateEstimateAnswer,
-        Estimate(min=dt.date(2026, 4, 1), max=dt.date(2027, 4, 1), step="month"),
-    ] = Field(description="Month the subject sells")
+    price: EstimateAnswer[int, LogPrice] = Field(description="Likely sale price of the subject")
+    sale_month: DateEstimateAnswer[SaleMonth] = Field(description="Month the subject sells")
 
 
 def test_numeric_and_date_estimates(clairic: Clairic) -> None:
@@ -111,10 +127,15 @@ def test_numeric_and_date_estimates(clairic: Clairic) -> None:
     assert data.sale_month.median.day == 1
 
 
+class NextThreeDays(ForecastSettings):
+    min = 0
+    max = 5000
+    horizon = 3
+    interval = "day"
+
+
 class Visitors(BaseModel):
-    visitors: Annotated[ForecastAnswer, Forecast(min=0, max=5000, horizon=3, interval="day")] = (
-        Field(description="Visitors on each of the next days")
-    )
+    visitors: ForecastAnswer[NextThreeDays] = Field(description="Visitors on each of the next days")
 
 
 def test_forecast(clairic: Clairic) -> None:
@@ -142,15 +163,30 @@ def test_text_list_with_repeated_items(clairic: Clairic) -> None:
     assert len(result.data.attendees.spans) == len(result.data.attendees.value)
 
 
+class TicketNumber(TextSettings):
+    pattern = r"^T-\d+$"
+    min_length = 1
+    max_length = 10
+    knowledge = False
+
+
+class BoundedAmount(NumberSettings):
+    unit = "USD"
+    decimals = 2
+    minimum = 0
+    maximum = 1000
+    exclusive_minimum = -1
+
+
+class ThreeFlags(ListSettings):
+    max_items = 3
+    knowledge = False
+
+
 class Ticket(BaseModel):
-    ticket: Annotated[
-        TextAnswer, Text(pattern=r"^T-\d+$", min_length=1, max_length=10, knowledge=False)
-    ]
-    amount: Annotated[
-        NumberAnswer[float],
-        Number(unit="USD", decimals=2, minimum=0, maximum=1000, exclusive_minimum=-1),
-    ]
-    flags: Annotated[ListAnswer[str], List(max_items=3, knowledge=False)]
+    ticket: TextAnswer[TicketNumber]
+    amount: NumberAnswer[float, BoundedAmount]
+    flags: ListAnswer[str, ThreeFlags]
 
 
 def test_text_number_and_list_options_are_accepted(clairic: Clairic) -> None:

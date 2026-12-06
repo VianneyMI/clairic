@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-from typing import NamedTuple, TypeVar
+from typing import Any, NamedTuple, TypeVar, cast
 
 from pydantic import BaseModel, ConfigDict
+from typing_extensions import NoDefault
 
 from clairic.answers.labels import ConfidenceMethod, FailureReason, PNullMethod
+from clairic.settings import FieldSettings
 
 N = TypeVar("N", int, float)
 """Numeric value type of an answer: `int` sends `integer: true` to Clairic."""
@@ -28,11 +30,49 @@ class Span(NamedTuple):
     end: int
 
 
+def settings_class(answer: type[BaseModel]) -> Any:
+    """Return the settings type argument of a parametrized answer class.
+
+    For a class whose settings are optional and not given, such as `NumberAnswer[float]` or a
+    bare `TextAnswer`, return the settings TypeVar's default. Return `None` when the settings are
+    required and missing, as for a bare `ForecastAnswer`. The result is not checked: it is what
+    the annotation says, possibly not a settings class.
+
+    Usage:
+    >>> from clairic.answers import NumberAnswer, TextAnswer
+    >>> settings_class(NumberAnswer[float]).__name__
+    'NumberSettings'
+    >>> settings_class(TextAnswer).__name__
+    'TextSettings'
+    """
+    metadata = answer.__pydantic_generic_metadata__
+    if metadata["args"]:
+        return metadata["args"][-1]
+    origin = metadata["origin"] or answer
+    variable = origin.__pydantic_generic_metadata__["parameters"][-1]
+    default = getattr(variable, "__default__", NoDefault)
+    return None if default is NoDefault else default
+
+
+def settings_bound(answer: type[BaseModel]) -> type[FieldSettings]:
+    """Return the settings class an answer class accepts: the bound of its settings TypeVar.
+
+    Usage:
+    >>> from clairic.answers import EstimateAnswer
+    >>> settings_bound(EstimateAnswer).__name__
+    'EstimateSettings'
+    """
+    origin = answer.__pydantic_generic_metadata__["origin"] or answer
+    variable = origin.__pydantic_generic_metadata__["parameters"][-1]
+    return cast("type[FieldSettings]", variable.__bound__)
+
+
 class Answer(BaseModel):
     """Base class of every Clairic answer.
 
     Answers are immutable. Keys Clairic adds in the future are kept and readable through
-    `model_extra`.
+    `model_extra`. Every answer class takes its field's settings class as its last type argument,
+    and returns it as `settings`: the settings are read from the type, not from Clairic's answer.
     """
 
     model_config = ConfigDict(frozen=True, extra="allow")
@@ -58,17 +98,17 @@ class TypedAnswer(Answer):
 
 
 class GeneratedAnswer(Answer):
-    """Answer Clairic writes as JSON and checks against the field's options.
+    """Answer Clairic writes as JSON and checks against the field's settings.
 
     Text, number, boolean, enum, object, list and source-only fields are generated. When the
-    written value breaks the field's options, for example a source-only value Clairic cannot
+    written value breaks the field's settings, for example a source-only value Clairic cannot
     normalize, the answer is invalid: `valid` is `False`, `value` is `None` (an empty list for
     lists) and `failure_reason` says why. Any invalid or incomplete answer also sets
     `Result.truncated`.
 
     Attributes:
         valid: bool
-            Whether the written value satisfied the field's options.
+            Whether the written value satisfied the field's settings.
         complete: bool
             Whether generation ended normally.
             For example, a list cut short by `max_items` is incomplete.
