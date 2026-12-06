@@ -6,9 +6,16 @@ import datetime as dt
 from typing import Generic, Literal
 
 from clairic.answers._base import N, TypedAnswer
+from clairic.settings.literals import DurationUnit
 
-DurationUnit = Literal["seconds", "minutes", "hours", "days", "weeks", "months", "years"]
-"""Unit in which Clairic expresses a duration."""
+__all__ = [
+    "ComputeAnswer",
+    "DateAnswer",
+    "DatetimeAnswer",
+    "DurationAnswer",
+    "DurationUnit",
+    "TimeAnswer",
+]
 
 
 class ComputeAnswer(TypedAnswer, Generic[N]):

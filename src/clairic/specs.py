@@ -24,9 +24,9 @@ from __future__ import annotations
 import dataclasses
 import datetime as dt
 import math
-from typing import Any, ClassVar, Literal, cast, get_args
+from typing import Any, ClassVar, cast, get_args
 
-from clairic.answers import DurationUnit
+from clairic.settings.literals import CalendarStep, DurationUnit, Interval, Scale
 
 __all__ = [
     "Boolean",
@@ -46,15 +46,6 @@ __all__ = [
     "Text",
     "Time",
 ]
-
-Scale = Literal["linear", "log"]
-"""Grid on which estimates and forecasts spread their distribution."""
-
-Interval = Literal["step", "minute", "hour", "day", "week", "month", "quarter", "year"]
-"""Spacing between the steps of a forecast."""
-
-CalendarStep = Literal["month", "year"]
-"""Step for estimates with date bounds that snaps dates to the first day of a month or year."""
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)

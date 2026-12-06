@@ -83,3 +83,4 @@ testpaths = ["tests", "src"]
 pythonpath = ["scripts", "tests"]
 markers = ["live: calls the real Cloudflare API (needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN)"]
 addopts = "-m 'not live' --doctest-modules --import-mode=importlib"
+doctest_optionflags = ["ELLIPSIS"]
