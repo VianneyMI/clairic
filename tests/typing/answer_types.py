@@ -1,7 +1,13 @@
 """Static typing guarantees of extraction models, checked by pyright (never executed).
 
-`reportUnnecessaryTypeIgnoreComment` turns each `pyright: ignore` below into an assertion that
-the line is a type error.
+pyright checks this file as part of `uv run pyright`; pytest only imports it. It uses two
+techniques:
+
+- `assert_type(expression, T)` fails pyright unless the expression's inferred type is exactly `T`,
+  so it pins the types users see in their editor, such as `list[Line]` for a list of objects.
+- `reportUnnecessaryTypeIgnoreComment` turns each `pyright: ignore` below into an assertion that
+  the line is a type error, such as reading `valid` on a typed answer or declaring
+  `ListAnswer[bytes]`. If the line ever stops being an error, pyright fails.
 """
 # pyright: reportUnnecessaryTypeIgnoreComment=true
 

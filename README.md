@@ -205,7 +205,7 @@ Object properties come from a plain model whose fields are `str`, `int`, `float`
 `| None`.
 
 Some options behave unexpectedly in December 2026 probes. With `nullable=False`, Clairic invents a
-missing value and still marks it valid. `knowledge=True` showed no effect. `compute` totals were
+missing value and still marks it valid. `knowledge=True` lets text answers come from prior knowledge ("France" for the Eiffel Tower), but not reliably. `compute` totals were
 sometimes wrong, with a low `confidence`. Import specs by name (`from clairic import Enum, List`),
 since `Enum` and `List` shadow standard names.
 

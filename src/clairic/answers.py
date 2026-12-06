@@ -178,7 +178,9 @@ class GeneratedAnswer(Answer):
             Probability of the returned value, `null` included; 0 when the answer is invalid.
         log_probability: float | None
             Log probability of the generated sequence: the sum of the log probabilities of the
-            tokens Clairic wrote. For a valid answer, `confidence` equals its exponential.
+            tokens Clairic wrote. For a valid answer, `confidence` equals its exponential. See
+            https://cookbook.openai.com/examples/using_logprobs and
+            https://en.wikipedia.org/wiki/Log_probability.
         failure_reason: FailureReason | None
             Why the answer is invalid, such as `invalid_printed_number`.
         retry_input_tokens: int | None

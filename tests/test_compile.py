@@ -342,6 +342,32 @@ def test_source_only_lists_compile_and_parse() -> None:
     assert payments.dates.value == [dt.date(2026, 1, 5), dt.date(2026, 2, 5)]
 
 
+class Knowledge(BaseModel):
+    landmark_country: TextAnswer = Field(description="Country where the landmark is")
+    landmark_country_known: Annotated[TextAnswer, Text(knowledge=True)] = Field(
+        description="Country where the landmark is"
+    )
+    supplier_city: TextAnswer = Field(description="City where the supplier is headquartered")
+    supplier_city_known: Annotated[TextAnswer, Text(knowledge=True)] = Field(
+        description="City where the supplier is headquartered"
+    )
+
+
+def test_knowledge_lets_text_answers_come_from_prior_knowledge() -> None:
+    """Should answer a fact the input does not state only with knowledge (knowledge_effect)."""
+
+    expected = load("knowledge_effect")["request"]
+    assert isinstance(expected, dict)
+    assert fields_payload(Knowledge) == expected["fields"]
+
+    data = build_data(Knowledge, answers("knowledge_effect"))
+
+    assert data.landmark_country.value is None
+    assert data.landmark_country_known.value == "France"
+    assert data.landmark_country_known.span is None
+    assert data.supplier_city_known.value is None  # not reliable: Cupertino only when asked alone
+
+
 def test_nested_payload_values_are_copied() -> None:
     """Should not let a caller mutate a cached list option."""
 

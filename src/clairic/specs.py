@@ -140,8 +140,10 @@ class Text(Spec):
             answer; when the input lacks the value it invents one and still marks it valid,
             so check `confidence`.
         knowledge: bool | None
-            Allow answers from prior knowledge that do not appear in the input. Probes in
-            December 2026 saw no effect: answers missing from the input stayed null.
+            Allow answers from prior knowledge that do not appear in the input; such answers
+            have no `span`. In December 2026 probes it turned some null text answers into known
+            facts ("France" for the Eiffel Tower), while number answers already drew on prior
+            knowledge without it.
         enum: tuple[str, ...] | None
             Allowed values. For a closed set of choices, prefer `EnumAnswer`.
         pattern: str | None
@@ -189,8 +191,10 @@ class Number(Spec):
             answer; when the input lacks the value it invents one and still marks it valid,
             so check `confidence`.
         knowledge: bool | None
-            Allow answers from prior knowledge that do not appear in the input. Probes in
-            December 2026 saw no effect: answers missing from the input stayed null.
+            Allow answers from prior knowledge that do not appear in the input; such answers
+            have no `span`. In December 2026 probes it turned some null text answers into known
+            facts ("France" for the Eiffel Tower), while number answers already drew on prior
+            knowledge without it.
         enum: tuple[float, ...] | None
             Allowed values.
         minimum: float | None
@@ -444,7 +448,7 @@ class List(Spec):
             Maximum number of items. A longer list comes back with `complete=False`.
         knowledge: bool | None
             Allow items from prior knowledge that do not appear in the input. Text and number
-            items only. Probes in December 2026 saw no effect.
+            items only.
         enum: tuple[str | float, ...] | None
             Allowed item values.
 
