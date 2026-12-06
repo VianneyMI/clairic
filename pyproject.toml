@@ -76,10 +76,10 @@ include = ["src", "tests", "scripts", "examples"]
 pythonVersion = "3.11"
 typeCheckingMode = "strict"
 venv = ".venv"
-extraPaths = ["src", "scripts"]
+extraPaths = ["src", "scripts", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "src"]
-pythonpath = ["scripts"]
+pythonpath = ["scripts", "tests"]
 markers = ["live: calls the real Cloudflare API (needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN)"]
-addopts = "-m 'not live' --doctest-modules"
+addopts = "-m 'not live' --doctest-modules --import-mode=importlib"

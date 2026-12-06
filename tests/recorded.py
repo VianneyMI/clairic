@@ -1,4 +1,7 @@
-"""Access to responses recorded from the live Clairic API (see tests/fixtures/responses)."""
+"""Access to responses recorded from the live Clairic API and to the vendored schemas.
+
+See tests/fixtures/responses and tests/fixtures/schemas.
+"""
 
 from __future__ import annotations
 
@@ -7,6 +10,7 @@ from pathlib import Path
 from typing import Any, TypedDict, cast
 
 RESPONSES = Path(__file__).parent / "fixtures" / "responses"
+SCHEMAS = Path(__file__).parent / "fixtures" / "schemas"
 
 
 class Recording(TypedDict):

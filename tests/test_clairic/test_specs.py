@@ -7,9 +7,9 @@ test (tests/fixtures/responses/err_*.json).
 import datetime as dt
 import json
 import math
-from pathlib import Path
 
 import pytest
+from recorded import SCHEMAS
 
 from clairic.specs import (
     Boolean,
@@ -83,9 +83,9 @@ FULLY_SET: list[Spec] = [
 ]
 
 SCHEMA_FIELD_KEYS = set(
-    json.loads((Path(__file__).parent / "fixtures" / "schemas" / "schema-input.json").read_text())[
-        "properties"
-    ]["fields"]["additionalProperties"]["properties"]
+    json.loads((SCHEMAS / "schema-input.json").read_text())["properties"]["fields"][
+        "additionalProperties"
+    ]["properties"]
 )
 
 
