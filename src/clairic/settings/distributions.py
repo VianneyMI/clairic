@@ -33,10 +33,14 @@ class EstimateSettings(FieldSettings, _declares=True):
             Unit label, such as `"USD"`.
 
     Usage:
+    >>> from pydantic import BaseModel
+    >>> from clairic import EstimateAnswer
     >>> class PaymentDays(EstimateSettings):
     ...     min = 0
     ...     max = 120
     ...     step = 1
+    >>> class Invoice(BaseModel):
+    ...     days_to_pay: EstimateAnswer[int, PaymentDays]
     >>> class Unbounded(EstimateSettings):
     ...     min = 0
     Traceback (most recent call last):

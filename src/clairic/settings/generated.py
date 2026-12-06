@@ -96,10 +96,14 @@ class NumberSettings(
             Value the answer must stay below, sent as `exclusiveMaximum`.
 
     Usage:
+    >>> from pydantic import BaseModel
+    >>> from clairic import NumberAnswer
     >>> class UsdAmount(NumberSettings):
     ...     unit = "USD"
     ...     decimals = 2
     ...     minimum = 0
+    >>> class Invoice(BaseModel):
+    ...     total: NumberAnswer[float, UsdAmount]
     >>> class TooPrecise(NumberSettings):
     ...     decimals = 7
     Traceback (most recent call last):

@@ -10,6 +10,10 @@ settings: they report `valid`, `complete` and the raw output, and an invalid ans
 `TypedAnswer` subclasses (date, time, datetime, duration, compute) are scored: Clairic reports its
 best candidate as `guess`. Estimates and forecasts carry a distribution.
 
+Each answer class takes the field's settings class as its last type argument, such as
+`NumberAnswer[float, UsdAmount]` (see `clairic.settings`), and returns it as `settings`. Settings
+are optional, except for estimates and forecasts, whose bounds are required.
+
 Clairic answers with `value = None` when the input does not determine the value. Typed output
 constrains the shape of an answer, not its correctness: use `confidence`, `p_null`, `valid` and
 the percentile range to decide which answers to act on and which to review.
