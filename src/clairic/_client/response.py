@@ -49,6 +49,7 @@ def parse_response(response: httpx2.Response, model: type[M]) -> Result[M]:
     Call it directly from `extract`: the invalid-answer warning points two frames up, at the
     caller of `extract`.
     """
+
     status_code = response.status_code
     request_id = response.headers.get("cf-ai-req-id")
     try:
@@ -86,6 +87,7 @@ def parse_response(response: httpx2.Response, model: type[M]) -> Result[M]:
 
 def _invalid_answers_message(answers: dict[str, Any]) -> str:
     """Name the fields whose raw answer Clairic marks invalid or incomplete."""
+
     invalid = [name for name, answer in answers.items() if _is_invalid(answer)]
     if not invalid:
         return "Clairic reported truncated: true"
@@ -102,6 +104,7 @@ def _is_invalid(answer: Any) -> bool:
 
 def _api_error(status_code: int, envelope: _Envelope, request_id: str | None) -> APIError:
     """Return the typed error for an error response, from its status code and first error."""
+
     first = envelope.errors[0] if envelope.errors else _ErrorItem()
     message = first.message or f"HTTP {status_code}"
     if status_code == 401:

@@ -33,17 +33,20 @@ def fields_payload(model: type[BaseModel]) -> dict[str, dict[str, Any]]:
         ModelDefinitionError:
             When a field of `model` cannot be sent to Clairic. The message names the field.
     """
+
     return {name: copy.deepcopy(field) for name, field in _compile(model)}
 
 
 def build_data(model: type[M], answers: dict[str, Any]) -> M:
     """Return an instance of `model` holding the answers Clairic returned, keyed by field name."""
+
     return model.model_validate(answers)
 
 
 @functools.cache
 def _compile(model: type[BaseModel]) -> tuple[tuple[str, dict[str, Any]], ...]:
     """Compile every field of `model` once; `fields_payload` hands out copies."""
+
     if not model.model_fields:
         raise ModelDefinitionError(f"{model.__name__} has no fields; Clairic needs at least one")
     return tuple(
@@ -55,6 +58,7 @@ def _compile_field(
     model: type[BaseModel], attribute: str, info: FieldInfo
 ) -> tuple[str, dict[str, Any]]:
     """Return a field's Clairic name and definition: type, instructions, settings, options."""
+
     where = f"{model.__name__}.{attribute}"
     name = clairic_name(where, attribute, info)
     answer = read_annotation(where, info)

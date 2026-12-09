@@ -139,6 +139,7 @@ class _BoolNumber(BaseModel):
 
 def test_missing_required_settings_fail_when_the_model_is_defined() -> None:
     """Should refuse an estimate without settings as soon as the model class is defined."""
+
     with pytest.raises(TypeError, match="Too few arguments"):
 
         class Missing(BaseModel):
@@ -180,6 +181,7 @@ def test_invalid_models_are_rejected_with_the_field_name(
     model: type[BaseModel], message: str
 ) -> None:
     """Should raise ModelDefinitionError naming the problem before any request."""
+
     with pytest.raises(ModelDefinitionError, match=message) as raised:
         fields_payload(model)
 

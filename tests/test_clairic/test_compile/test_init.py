@@ -82,6 +82,7 @@ class Invoice(BaseModel):
 
 def test_reference_invoice_compiles_to_the_documented_fields() -> None:
     """Should produce the `fields` object of the Clairic reference invoice example."""
+
     request = load("invoice")["request"]
     assert isinstance(request, dict)
 
@@ -308,6 +309,7 @@ def test_nested_payload_values_are_copied() -> None:
 
 def test_payload_is_a_fresh_copy_on_every_call() -> None:
     """Should not let a caller mutate the cached compilation."""
+
     fields_payload(Invoice)["total"]["decimals"] = 6
 
     assert fields_payload(Invoice)["total"]["decimals"] == 2
@@ -337,6 +339,7 @@ def test_recorded_types_compile_and_read_back() -> None:
 
 def test_answers_expose_the_settings_of_their_type() -> None:
     """Should read the settings class from the annotation, with the default when omitted."""
+
     data = build_data(Invoice, answers("invoice"))
 
     assert data.total.settings is UsdAmount
@@ -375,6 +378,7 @@ def test_invalid_models_are_rejected_with_the_field_name(
     model: type[BaseModel], message: str
 ) -> None:
     """Should raise ModelDefinitionError naming the problem before any request."""
+
     with pytest.raises(ModelDefinitionError, match=message) as raised:
         fields_payload(model)
 

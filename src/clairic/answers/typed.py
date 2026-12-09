@@ -65,6 +65,7 @@ class ComputeAnswer(TypedAnswer, Generic[N, ComputeSettingsT]):
     @property
     def settings(self) -> type[ComputeSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
+
         return cast("type[ComputeSettingsT]", settings_class(type(self)))
 
 
@@ -88,6 +89,7 @@ class DateAnswer(TypedAnswer, Generic[DateSettingsT]):
     @property
     def settings(self) -> type[DateSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
+
         return cast("type[DateSettingsT]", settings_class(type(self)))
 
 
@@ -108,6 +110,7 @@ class TimeAnswer(TypedAnswer, Generic[TimeSettingsT]):
     @property
     def settings(self) -> type[TimeSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
+
         return cast("type[TimeSettingsT]", settings_class(type(self)))
 
 
@@ -128,6 +131,7 @@ class DatetimeAnswer(TypedAnswer, Generic[DatetimeSettingsT]):
     @property
     def settings(self) -> type[DatetimeSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
+
         return cast("type[DatetimeSettingsT]", settings_class(type(self)))
 
 
@@ -155,4 +159,5 @@ class DurationAnswer(TypedAnswer, Generic[N, DurationSettingsT]):
     @property
     def settings(self) -> type[DurationSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
+
         return cast("type[DurationSettingsT]", settings_class(type(self)))

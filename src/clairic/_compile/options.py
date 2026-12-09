@@ -32,6 +32,7 @@ from clairic.settings._base import payload_of, settings_of
 
 def field_type(answer: AnswerAnnotation) -> str:
     """Return the Clairic field type: the answer's `type`, or the source-only value's type."""
+
     if answer.origin is SourceOnlyAnswer:
         return SOURCE_ONLY_TYPES[answer.argument]
     return answer.origin.model_fields["type"].default
@@ -39,6 +40,7 @@ def field_type(answer: AnswerAnnotation) -> str:
 
 def type_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
     """Return the options an answer type implies, such as `integer` and list `items`."""
+
     options = _OPTIONS.get(answer.origin)
     return options(where, answer) if options else {}
 
@@ -61,6 +63,7 @@ def _object_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
 
 def _source_only_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
     """Reject settings on source-only dates, times and datetimes: they apply to numbers only."""
+
     payload = payload_of(answer.settings)
     if answer.argument not in NUMBERS and payload:
         raise ModelDefinitionError(
@@ -87,6 +90,7 @@ def _list_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
 
 def _estimate_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
     """Require a whole-number step for whole-number estimates."""
+
     step = settings_of(answer.settings)["step"]
     if answer.argument is int and not (isinstance(step, (int, float)) and float(step).is_integer()):
         raise ModelDefinitionError(
@@ -101,6 +105,7 @@ def _check_list_settings(where: str, answer: AnswerAnnotation, items: str) -> No
     decimals applies to number items (err_text_list_decimals, err_list_date_decimals);
     knowledge applies to text and number items.
     """
+
     values = settings_of(answer.settings)
     if values.get("decimals") is not None and items != "number":
         raise ModelDefinitionError(

@@ -36,6 +36,7 @@ class UsdAmount(NumberSettings):
 
 def test_settings_cannot_be_changed() -> None:
     """Should refuse to set or delete a setting once the class is defined."""
+
     with pytest.raises(AttributeError, match="cannot be changed"):
         UsdAmount.decimals = 3
     with pytest.raises(AttributeError, match="cannot be changed"):
@@ -46,12 +47,14 @@ def test_settings_cannot_be_changed() -> None:
 
 def test_settings_cannot_be_instantiated() -> None:
     """Should refuse instances: settings classes are passed as type arguments."""
+
     with pytest.raises(TypeError, match="not instantiated"):
         UsdAmount()
 
 
 def test_unknown_setting_is_refused() -> None:
     """Should refuse a name that is not a setting of the field type, such as a typo."""
+
     with pytest.raises(TypeError, match=r"Typo\.decimal is not a setting of NumberSettings"):
         define_settings("Typo", NumberSettings, decimal=2)
 
@@ -68,24 +71,28 @@ def test_private_names_are_allowed() -> None:
 
 def test_settings_need_a_field_type() -> None:
     """Should refuse a subclass of FieldSettings itself, which belongs to no field type."""
+
     with pytest.raises(TypeError, match="subclass the settings class of a field type"):
         define_settings("Loose", FieldSettings)
 
 
 def test_wrong_type_is_refused() -> None:
     """Should check every setting with Pydantic in strict mode when the class is defined."""
+
     with pytest.raises(TypeError, match=r"Quoted\.decimals must be int \| None, got '2'"):
         define_settings("Quoted", NumberSettings, decimals="2")
 
 
 def test_bool_is_refused_for_a_number() -> None:
     """Should refuse True for an int setting, which pyright accepts since bool subclasses int."""
+
     with pytest.raises(TypeError, match=r"Flagged\.decimals"):
         define_settings("Flagged", NumberSettings, decimals=True)
 
 
 def test_list_is_refused_for_a_tuple() -> None:
     """Should require tuples for enum values, so settings stay immutable."""
+
     with pytest.raises(TypeError, match=r"Listed\.enum"):
         define_settings("Listed", TextSettings, enum=["open", "closed"])
 
@@ -101,6 +108,7 @@ def test_int_is_accepted_for_a_float() -> None:
 
 def test_missing_required_settings_are_named() -> None:
     """Should name every required setting a class leaves unset."""
+
     with pytest.raises(TypeError, match="Empty must set max and min"):
         define_settings("Empty", EstimateSettings)
 
@@ -118,6 +126,7 @@ def test_settings_are_inherited_and_checked_again() -> None:
 
 def test_settings_of_lists_every_setting() -> None:
     """Should return every setting of the field type, None when unset."""
+
     assert settings_of(UsdAmount) == {
         "unit": "USD",
         "decimals": 2,
@@ -167,6 +176,7 @@ def test_enum_values_are_sent_as_a_list() -> None:
 
 def test_duration_unit_defaults_to_seconds() -> None:
     """Should always send a duration unit, defaulting to seconds as the API does."""
+
     assert payload_of(DurationSettings) == {"unit": "seconds"}
 
 
@@ -357,6 +367,7 @@ def test_payload_only_uses_keys_the_api_accepts(
     settings: type[FieldSettings], field_type: str
 ) -> None:
     """Should send only keys the Clairic API accepts for the settings' field type."""
+
     assert set(payload_of(settings)) <= ACCEPTED_KEYS[field_type]
 
 
@@ -367,11 +378,13 @@ def test_payload_keys_exist_in_the_published_schema(
     settings: type[FieldSettings], field_type: str
 ) -> None:
     """Should only send keys the vendored Clairic input schema defines, so drift shows up here."""
+
     assert set(payload_of(settings)) <= SCHEMA_FIELD_KEYS
 
 
 def test_every_settings_class_has_a_fully_set_example() -> None:
     """Should cover every field type's settings class in FULLY_SET."""
+
     bases = {settings.__mro__[1] for settings, _ in FULLY_SET}
     import clairic.settings as package
 

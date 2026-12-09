@@ -26,6 +26,7 @@ def test_null_threshold_outside_zero_one_is_refused(
     base: type[FieldSettings], value: float
 ) -> None:
     """Should refuse a null_threshold outside (0, 1] (err_null_threshold_zero)."""
+
     with pytest.raises(ValueError, match=r"Lenient\.null_threshold must be in \(0, 1\]"):
         define_settings("Lenient", base, null_threshold=value)
 
@@ -34,12 +35,14 @@ def test_null_threshold_outside_zero_one_is_refused(
 @pytest.mark.parametrize("base", [ComputeSettings, DurationSettings])
 def test_decimals_outside_zero_six_are_refused(base: type[FieldSettings], value: int) -> None:
     """Should refuse decimals outside 0 to 6 (err_decimals_7)."""
+
     with pytest.raises(ValueError, match=r"Rounded\.decimals"):
         define_settings("Rounded", base, decimals=value)
 
 
 def test_unknown_duration_unit_is_refused() -> None:
     """Should refuse a duration unit Clairic does not know (err_bad_duration_unit)."""
+
     with pytest.raises(ValueError, match=r"Fortnights\.unit must be one of seconds, minutes"):
         define_settings("Fortnights", DurationSettings, unit="fortnights")
 

@@ -166,6 +166,7 @@ def test_values_as_exports_forecasts_as_lists() -> None:
 
 def test_result_round_trips_through_json() -> None:
     """Should restore an equal result from its JSON dump."""
+
     result = _result(InvoiceExtraction, "invoice")
 
     restored = Result[InvoiceExtraction].model_validate_json(result.model_dump_json())

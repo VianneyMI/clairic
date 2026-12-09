@@ -68,6 +68,7 @@ class AnswerAnnotation:
 
 def read_annotation(where: str, info: FieldInfo) -> AnswerAnnotation:
     """Return what a field's annotation says, after checking it describes a Clairic field."""
+
     origin, argument = _answer_class(where, info.annotation)
     _check_argument(where, origin, argument)
     settings = _settings(where, info, origin)
@@ -76,11 +77,13 @@ def read_annotation(where: str, info: FieldInfo) -> AnswerAnnotation:
 
 def is_settings(item: Any) -> bool:
     """Return whether `item` is a settings class."""
+
     return isinstance(item, type) and issubclass(item, FieldSettings)
 
 
 def is_plain_model(argument: Any) -> bool:
     """Return whether `argument` is a Pydantic model other than an answer, to describe objects."""
+
     return (
         isinstance(argument, type)
         and issubclass(argument, BaseModel)
@@ -90,6 +93,7 @@ def is_plain_model(argument: Any) -> bool:
 
 def is_str_literal(argument: Any) -> bool:
     """Return whether `argument` is one `Literal` of strings."""
+
     return get_origin(argument) is Literal and all(isinstance(v, str) for v in get_args(argument))
 
 
@@ -166,6 +170,7 @@ _SUPPORTED = ", ".join(
 
 def _answer_class(where: str, annotation: Any) -> tuple[type[BaseModel], Any]:
     """Return the unparametrized answer class of an annotation and its value type, if any."""
+
     metadata = getattr(annotation, "__pydantic_generic_metadata__", None)
     if isinstance(annotation, type) and issubclass(annotation, BaseModel) and metadata:
         origin = metadata["origin"] or annotation
@@ -186,6 +191,7 @@ def _answer_class(where: str, annotation: Any) -> tuple[type[BaseModel], Any]:
 
 def _check_argument(where: str, origin: type[BaseModel], argument: Any) -> None:
     """Reject value types Clairic cannot answer."""
+
     value_type = _VALUE_TYPES.get(origin)
     if value_type is not None and not value_type.accepts(argument):
         raise ModelDefinitionError(
@@ -195,6 +201,7 @@ def _check_argument(where: str, origin: type[BaseModel], argument: Any) -> None:
 
 def _settings(where: str, info: FieldInfo, origin: type[BaseModel]) -> type[FieldSettings]:
     """Return the settings class of a field, read from its annotation's last type argument."""
+
     for item in info.metadata:
         if is_settings(item):
             raise ModelDefinitionError(

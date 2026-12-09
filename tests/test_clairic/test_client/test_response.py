@@ -79,6 +79,7 @@ def test_error_responses_raise_typed_errors(
     has_request_id: bool,
 ) -> None:
     """Should map each recorded Cloudflare error to its exception with code and request id."""
+
     recorder = Recorder(fixture)
     expected_message = recorder.body["errors"][0]["message"]  # type: ignore[index]
 
@@ -178,6 +179,7 @@ def test_truncated_result_without_invalid_answers_still_warns() -> None:
 
 def test_untruncated_result_emits_no_warning() -> None:
     """Should not warn on a complete result."""
+
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         make_client(Recorder("invoice")).extract(INVOICE_STATE, InvoiceExtraction)

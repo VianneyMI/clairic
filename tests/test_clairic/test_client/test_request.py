@@ -26,6 +26,7 @@ from clairic import (
 
 def test_extract_sends_the_documented_request() -> None:
     """Should post the model, state and compiled fields with bearer authentication."""
+
     recorder = Recorder("invoice")
 
     make_client(recorder).extract(
@@ -43,6 +44,7 @@ def test_extract_sends_the_documented_request() -> None:
 
 def test_datetime_reference_date_is_sent_as_a_date() -> None:
     """Should send only the date part of a datetime reference date."""
+
     recorder = Recorder("invoice")
 
     make_client(recorder).extract(
@@ -54,6 +56,7 @@ def test_datetime_reference_date_is_sent_as_a_date() -> None:
 
 def test_invalid_model_fails_before_any_request() -> None:
     """Should raise ModelDefinitionError without sending a request."""
+
     recorder = Recorder("invoice")
 
     class Invalid(BaseModel):
@@ -67,6 +70,7 @@ def test_invalid_model_fails_before_any_request() -> None:
 
 def test_empty_state_fails_before_any_request() -> None:
     """Should reject an empty state without sending a request (err_empty_state)."""
+
     recorder = Recorder("err_empty_state")
 
     with pytest.raises(ValueError, match="state"):
@@ -95,6 +99,7 @@ def test_missing_credentials_raise_a_configuration_error(
     monkeypatch: pytest.MonkeyPatch, missing: str
 ) -> None:
     """Should name the missing environment variable."""
+
     monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", ACCOUNT_ID)
     monkeypatch.setenv("CLOUDFLARE_API_TOKEN", TOKEN)
     monkeypatch.delenv(missing)

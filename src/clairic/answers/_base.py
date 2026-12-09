@@ -45,6 +45,7 @@ def settings_class(answer: type[BaseModel]) -> Any:
     >>> settings_class(TextAnswer).__name__
     'TextSettings'
     """
+
     metadata = answer.__pydantic_generic_metadata__
     if metadata["args"]:
         return metadata["args"][-1]
@@ -62,6 +63,7 @@ def settings_bound(answer: type[BaseModel]) -> type[FieldSettings]:
     >>> settings_bound(EstimateAnswer).__name__
     'EstimateSettings'
     """
+
     origin = answer.__pydantic_generic_metadata__["origin"] or answer
     variable = origin.__pydantic_generic_metadata__["parameters"][-1]
     return cast("type[FieldSettings]", variable.__bound__)

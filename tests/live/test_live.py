@@ -77,6 +77,7 @@ class Claimed(BaseModel):
 
 def test_every_single_value_and_list_type(clairic: Clairic) -> None:
     """Should extract every single-value and list type from a real response."""
+
     result = clairic.extract(EMAIL, Claim, reference_date=dt.date(2026, 3, 3))
     data = result.data
 
@@ -115,6 +116,7 @@ class Pricing(BaseModel):
 
 def test_numeric_and_date_estimates(clairic: Clairic) -> None:
     """Should return distributions ordered from p10 to p90."""
+
     homes = (
         "Comparable sales, same street, 2025: 12 Oak St, 1,650 sqft, sold $402,000. "
         "18 Oak St, 1,720 sqft, sold $431,000. Subject: 21 Oak St, 1,700 sqft. Listed 2026-04-01."
@@ -140,6 +142,7 @@ class Visitors(BaseModel):
 
 def test_forecast(clairic: Clairic) -> None:
     """Should return one forecast step per horizon step."""
+
     series = "date,visitors\n" + "\n".join(f"2026-09-{d:02d},{1000 + 10 * d}" for d in range(1, 29))
 
     forecast = clairic.extract(series, Visitors).data.visitors
@@ -276,6 +279,7 @@ def test_source_only_fields(clairic: Clairic) -> None:
 
 def test_invalid_token_raises_authentication_error() -> None:
     """Should raise AuthenticationError for a token Cloudflare rejects."""
+
     client = Clairic(account_id="0123456789abcdef0123456789abcdef", api_token="invalid")
     with client, pytest.raises(AuthenticationError):
         client.extract("Total $10.", Visitors)
@@ -284,6 +288,7 @@ def test_invalid_token_raises_authentication_error() -> None:
 @pytest.mark.anyio
 async def test_async_client(async_clairic: AsyncClairic) -> None:
     """Should extract with the async client."""
+
     async with async_clairic as client:
         result = await client.extract(EMAIL, Claim, reference_date=dt.date(2026, 3, 3))
 

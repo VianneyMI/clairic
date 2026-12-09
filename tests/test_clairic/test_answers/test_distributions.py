@@ -79,6 +79,7 @@ class Forecasts(BaseModel):
 
 def test_estimates_parse_numeric_and_date_distributions() -> None:
     """Should parse numeric and date estimates, with 99 quantiles when they were requested."""
+
     parsed = Estimates.model_validate(answers("estimate_quantiles"))
 
     price = parsed.price_log
@@ -96,6 +97,7 @@ def test_estimates_parse_numeric_and_date_distributions() -> None:
 
 def test_estimate_value_is_the_mean_rounded_to_the_step_grid() -> None:
     """Should match the documented point-estimate semantics on recorded estimates."""
+
     parsed = Estimates.model_validate(answers("estimate_quantiles"))
 
     assert parsed.price_linear.value == round(parsed.price_linear.mean, -3)
@@ -105,6 +107,7 @@ def test_estimate_value_is_the_mean_rounded_to_the_step_grid() -> None:
 
 def test_estimate_without_quantiles_leaves_them_unset() -> None:
     """Should set quantiles to None when the request did not ask for them."""
+
     parsed = EstimateAnswer[int, LogPrice].model_validate(
         answers("estimate_no_quantiles")["price_log"]
     )
@@ -114,6 +117,7 @@ def test_estimate_without_quantiles_leaves_them_unset() -> None:
 
 def test_forecasts_expose_parallel_lists_and_steps() -> None:
     """Should parse both the per-step lists and the steps of a forecast."""
+
     parsed = Forecasts.model_validate(answers("forecast_ok"))
 
     forecast = parsed.next_days

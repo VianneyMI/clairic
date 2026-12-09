@@ -140,6 +140,7 @@ def test_unknown_keys_are_kept_in_model_extra() -> None:
 
 def test_answers_are_immutable() -> None:
     """Should refuse attribute assignment on an answer."""
+
     parsed = TextAnswer.model_validate(answers("invoice")["invoice_number"])
 
     with pytest.raises(ValidationError):

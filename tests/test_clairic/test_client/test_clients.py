@@ -53,6 +53,7 @@ def test_connection_failure_raises_api_connection_error() -> None:
 
 def test_repr_does_not_reveal_the_token() -> None:
     """Should leave the API token out of the client representation."""
+
     client = Clairic(account_id=ACCOUNT_ID, api_token=TOKEN)
 
     assert TOKEN not in repr(client)
@@ -90,6 +91,7 @@ async def test_async_extract_returns_typed_answers() -> None:
 @pytest.mark.anyio
 async def test_async_error_responses_raise_typed_errors() -> None:
     """Should map errors with the async client like with the sync one."""
+
     async with make_async_client(Recorder("err_list_no_items")) as client:
         with pytest.raises(InvalidRequestError) as raised:
             await client.extract(INVOICE_STATE, InvoiceExtraction)

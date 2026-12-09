@@ -37,6 +37,7 @@ def test_launch_era_text_answers_are_rejected() -> None:
 
 def test_integer_answer_rejects_a_fractional_number() -> None:
     """Should reject a fractional value for a field declared with an int parameter."""
+
     raw = answers("types_present")["amount_with_tax"]
 
     with pytest.raises(ValidationError):

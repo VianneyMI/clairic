@@ -14,6 +14,7 @@ FIELD_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_.\-]{0,63}$")
 
 def clairic_name(where: str, attribute: str, info: FieldInfo) -> str:
     """Return the field name sent to Clairic: the alias when set, else the attribute name."""
+
     if info.validation_alias is not None and info.validation_alias != info.alias:
         raise ModelDefinitionError(
             f"{where}: validation_alias is not supported; use alias to rename the field"

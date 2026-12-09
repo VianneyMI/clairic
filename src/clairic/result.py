@@ -105,6 +105,7 @@ class Result(BaseModel, Generic[M]):
             target: type[P]
                 Pydantic model with plain value fields, such as `total: float | None`.
         """
+
         values: dict[str, Any] = {}
         for attribute in type(self.data).model_fields:
             answer = getattr(self.data, attribute)

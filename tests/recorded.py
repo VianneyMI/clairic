@@ -22,11 +22,13 @@ class Recording(TypedDict):
 
 def load(name: str) -> Recording:
     """Return the recording stored in `fixtures/responses/<name>.json`."""
+
     return cast(Recording, json.loads((RESPONSES / f"{name}.json").read_text()))
 
 
 def answers(name: str) -> dict[str, dict[str, Any]]:
     """Return the raw `answers` object of a successful recording."""
+
     response = load(name)["response"]
     assert isinstance(response, dict)
     return cast(dict[str, dict[str, Any]], response["result"]["answers"])
@@ -34,6 +36,7 @@ def answers(name: str) -> dict[str, dict[str, Any]]:
 
 def state(name: str) -> str:
     """Return the `state` sent in a recording."""
+
     request = load(name)["request"]
     assert isinstance(request, dict)
     return cast(str, request["state"])

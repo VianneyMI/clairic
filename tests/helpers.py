@@ -33,6 +33,7 @@ def define_settings(name: str, base: type[FieldSettings], **settings: Any) -> ty
         class Typo(NumberSettings):
             decimal = 2
     """
+
     return types.new_class(name, (base,), exec_body=lambda namespace: namespace.update(settings))
 
 

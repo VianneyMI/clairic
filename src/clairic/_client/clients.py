@@ -41,6 +41,7 @@ class _ClientBase:
 @contextlib.contextmanager
 def _transport_errors() -> Generator[None]:
     """Turn httpx2 transport failures into clairic's connection errors."""
+
     try:
         yield
     except httpx2.TimeoutException as error:
@@ -127,6 +128,7 @@ class Clairic(_ClientBase):
             APIConnectionError:
                 When Cloudflare cannot be reached; `APITimeoutError` on timeout.
         """
+
         payload = body(state, model, reference_date)
         with _transport_errors():
             response = self._http_client.post(self._url, json=payload, headers=self._headers)
@@ -134,6 +136,7 @@ class Clairic(_ClientBase):
 
     def close(self) -> None:
         """Close the HTTP connections, unless the HTTP client was passed in."""
+
         if self._owns_http_client:
             self._http_client.close()
 
@@ -193,6 +196,7 @@ class AsyncClairic(_ClientBase):
         self, state: str, model: type[M], *, reference_date: dt.date | None = None
     ) -> Result[M]:
         """Extract the fields of `model` from `state`. See `Clairic.extract`."""
+
         payload = body(state, model, reference_date)
         with _transport_errors():
             response = await self._http_client.post(self._url, json=payload, headers=self._headers)
@@ -200,6 +204,7 @@ class AsyncClairic(_ClientBase):
 
     async def aclose(self) -> None:
         """Close the HTTP connections, unless the HTTP client was passed in."""
+
         if self._owns_http_client:
             await self._http_client.aclose()
 

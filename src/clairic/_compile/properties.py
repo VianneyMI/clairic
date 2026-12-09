@@ -25,6 +25,7 @@ def properties(where: str, model: type[BaseModel]) -> dict[str, dict[str, Any]]:
     Properties are text, number, boolean or enum (err_object_property_date). A field's alias sets
     the property name and its description the property's instructions.
     """
+
     if not model.model_fields:
         raise ModelDefinitionError(f"{where}: {model.__name__} has no fields; an object needs one")
     result: dict[str, dict[str, Any]] = {}
@@ -41,6 +42,7 @@ def properties(where: str, model: type[BaseModel]) -> dict[str, dict[str, Any]]:
 
 def _property_type(where: str, annotation: Any) -> dict[str, Any]:
     """Return the Clairic type of a property, unwrapping `| None`."""
+
     if get_origin(annotation) in (Union, UnionType):
         members = [arg for arg in get_args(annotation) if arg is not type(None)]
         if len(members) == 1:

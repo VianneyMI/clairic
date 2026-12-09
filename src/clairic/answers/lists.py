@@ -71,6 +71,7 @@ class ListAnswer(_GeneratedListAnswer, Generic[V, ListSettingsT]):
     @property
     def settings(self) -> type[ListSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
+
         return cast("type[ListSettingsT]", settings_class(type(self)))
 
 
@@ -91,4 +92,5 @@ class SourceOnlyListAnswer(_GeneratedListAnswer, Generic[L, SourceOnlyListSettin
     @property
     def settings(self) -> type[SourceOnlyListSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
+
         return cast("type[SourceOnlyListSettingsT]", settings_class(type(self)))

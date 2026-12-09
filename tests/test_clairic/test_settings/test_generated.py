@@ -17,6 +17,7 @@ def test_decimals_outside_zero_six_are_refused(
     base: type[NumberSettings] | type[SourceOnlySettings], value: int
 ) -> None:
     """Should refuse decimals outside 0 to 6 (err_decimals_7)."""
+
     with pytest.raises(ValueError, match=r"Rounded\.decimals must be between 0 and 6"):
         define_settings("Rounded", base, decimals=value)
 
@@ -25,6 +26,7 @@ def test_decimals_outside_zero_six_are_refused(
 def test_source_only_settings_refuse_what_clairic_forbids(name: str) -> None:
     """Should have no knowledge nor null_threshold (err_knowledge_source_only,
     err_source_only_null_threshold)."""
+
     with pytest.raises(TypeError, match="is not a setting of SourceOnlySettings"):
         define_settings("Printed", SourceOnlySettings, **{name: True})
 

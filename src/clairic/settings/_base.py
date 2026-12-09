@@ -101,6 +101,7 @@ class FieldSettings(metaclass=_SettingsMeta):
 
 def _declare(cls: type[FieldSettings], keys: Mapping[str, str]) -> None:
     """Record the settings a field type's settings class declares as `ClassVar`."""
+
     types: dict[str, Any] = {}
     for name, hint in get_type_hints(cls).items():
         if name.startswith("_"):
@@ -114,11 +115,13 @@ def _declare(cls: type[FieldSettings], keys: Mapping[str, str]) -> None:
 
 def _schema(settings: type[FieldSettings]) -> _Schema | None:
     """Return the schema of the field type `settings` belongs to, if any."""
+
     return next((_SCHEMAS[base] for base in settings.__mro__ if base in _SCHEMAS), None)
 
 
 def _validate(cls: type[FieldSettings]) -> None:
     """Check the names, types and presence of the settings a subclass sets."""
+
     schema = _schema(cls)
     if schema is None:
         raise TypeError(
@@ -141,6 +144,7 @@ def _validate(cls: type[FieldSettings]) -> None:
 
 def _check_type(cls: type[FieldSettings], name: str, value: Any, expected: Any) -> None:
     """Check a setting against its declared type with Pydantic in strict mode."""
+
     try:
         _adapter(expected).validate_python(value)
     except ValidationError:
@@ -161,11 +165,13 @@ def _adapter(expected: Any) -> TypeAdapter[Any]:
 
 def _members(expected: Any) -> tuple[Any, ...]:
     """Return the members of a union, or the type itself."""
+
     return get_args(expected) if get_origin(expected) in (Union, UnionType) else (expected,)
 
 
 def _choices(expected: Any) -> tuple[str, ...]:
     """Return the strings a Literal member of `expected` allows."""
+
     return tuple(
         value
         for member in _members(expected)
@@ -176,6 +182,7 @@ def _choices(expected: Any) -> tuple[str, ...]:
 
 def _describe(expected: Any) -> str:
     """Name a declared type for error messages: `int | None`, `date`."""
+
     if isinstance(expected, type):
         return expected.__name__
     return str(expected).replace("typing.", "").replace("datetime.", "")
@@ -189,6 +196,7 @@ def missing_settings(settings: type[FieldSettings]) -> list[str]:
     >>> missing_settings(EstimateSettings)
     ['max', 'min']
     """
+
     schema = _schema(settings)
     if schema is None:
         return []
@@ -205,6 +213,7 @@ def settings_of(settings: type[FieldSettings]) -> dict[str, Any]:
     >>> settings_of(Required)
     {'nullable': False}
     """
+
     schema = _schema(settings)
     if schema is None:
         return {}
@@ -225,6 +234,7 @@ def payload_of(settings: type[FieldSettings]) -> dict[str, Any]:
     >>> payload_of(Code)
     {'enum': ['A', 'B'], 'maxLength': 1}
     """
+
     schema = _schema(settings)
     keys: Mapping[str, str] = schema.keys if schema else {}
     payload: dict[str, Any] = {}

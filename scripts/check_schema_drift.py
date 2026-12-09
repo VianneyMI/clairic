@@ -48,6 +48,7 @@ def diff(old: Any, new: Any, path: tuple[str, ...] = ()) -> list[Change]:
     are compared as sets, so a new enum member shows up as one added value. Lists of objects
     of the same length are compared item by item.
     """
+
     if isinstance(old, dict) and isinstance(new, dict):
         old_obj, new_obj = cast("dict[str, Any]", old), cast("dict[str, Any]", new)
         changes: list[Change] = []
@@ -107,6 +108,7 @@ def _readable(path: tuple[str, ...]) -> _Path:
     `properties` introduces a property name, `additionalProperties` is any key (`*`), `items` is
     a list item (`[]`) and a number is a position in a list.
     """
+
     out = _Path()
     i = 0
     while i < len(path):
@@ -159,6 +161,7 @@ class _Sections:
 
 def summarize(name: str, changes: list[Change]) -> str:
     """Render the changes of one schema file as a Markdown section, most disruptive first."""
+
     sections = _Sections()
     for change in changes:
         where = _readable(change.path)
@@ -205,6 +208,7 @@ def summarize(name: str, changes: list[Change]) -> str:
 
 def report(sections: list[str]) -> str:
     """Render the full Markdown report from the per-file sections."""
+
     if not sections:
         return "## Clairic schema drift\n\nThe published schemas match the vendored copies.\n"
     return "\n".join(

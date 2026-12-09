@@ -61,6 +61,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "D"]
 ignore = [
     "D100", "D104", "D105", "D107",  # module, package, magic and __init__ docstrings are optional
     "D203", "D213",                  # use D211 and D212 (Google style)
+    "D202",                          # one blank line separates a docstring from the code after it
 ]
 
 [tool.ruff.lint.pydocstyle]

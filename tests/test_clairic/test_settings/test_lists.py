@@ -13,12 +13,14 @@ def test_decimals_outside_zero_six_are_refused(
     base: type[ListSettings] | type[SourceOnlyListSettings], value: int
 ) -> None:
     """Should refuse decimals outside 0 to 6 (err_decimals_7)."""
+
     with pytest.raises(ValueError, match=r"Rounded\.decimals"):
         define_settings("Rounded", base, decimals=value)
 
 
 def test_source_only_lists_take_no_knowledge() -> None:
     """Should have no knowledge setting (err_knowledge_source_only)."""
+
     with pytest.raises(TypeError, match="is not a setting of SourceOnlyListSettings"):
         define_settings("Printed", SourceOnlyListSettings, knowledge=True)
 
