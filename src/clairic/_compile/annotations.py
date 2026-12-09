@@ -10,6 +10,11 @@ from typing import Any, Literal, cast, get_args, get_origin
 from pydantic import BaseModel
 from pydantic.fields import FieldInfo
 
+from clairic._compile.type_systems import (
+    NUMBER_TYPES,
+    PYTHON_TO_CLAIRIC_LIST_ITEM_TYPE,
+    PYTHON_TO_CLAIRIC_SOURCE_ONLY_TYPE,
+)
 from clairic.answers import (
     Answer,
     BooleanAnswer,
@@ -33,19 +38,6 @@ from clairic.answers._base import read_settings_bound, read_settings_class
 from clairic.errors import ModelDefinitionError
 from clairic.settings import FieldSettings
 from clairic.settings._base import find_missing_settings
-
-NUMBERS = (int, float)
-SOURCE_ONLY_TYPES: dict[Any, str] = {
-    int: "number",
-    float: "number",
-    dt.date: "date",
-    dt.time: "time",
-    dt.datetime: "datetime",
-}
-"""Value types of source-only answers, with the Clairic field type each one is sent as."""
-
-LIST_ITEMS: dict[Any, str] = {str: "text", int: "number", float: "number", dt.date: "date"}
-"""Item types of lists other than objects, with the Clairic `items` each one is sent as."""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -107,7 +99,7 @@ class _ValueType:
 
 
 def _is_number(argument: Any) -> bool:
-    return argument in NUMBERS
+    return argument in NUMBER_TYPES
 
 
 _NUMBER = "int or float"
@@ -129,7 +121,7 @@ _VALUE_TYPES: dict[type[BaseModel], _ValueType] = {
     ),
     SourceOnlyAnswer: _ValueType(
         "SourceOnlyAnswer[date]",
-        lambda argument: argument in SOURCE_ONLY_TYPES,
+        lambda argument: argument in PYTHON_TO_CLAIRIC_SOURCE_ONLY_TYPE,
         "int, float, date, time or datetime",
     ),
     SourceOnlyListAnswer: _ValueType(
@@ -139,7 +131,7 @@ _VALUE_TYPES: dict[type[BaseModel], _ValueType] = {
     ),
     ListAnswer: _ValueType(
         "ListAnswer[str]",
-        lambda argument: argument in LIST_ITEMS or is_plain_model(argument),
+        lambda argument: argument in PYTHON_TO_CLAIRIC_LIST_ITEM_TYPE or is_plain_model(argument),
         "str, int, float, date or a Pydantic model",
     ),
 }

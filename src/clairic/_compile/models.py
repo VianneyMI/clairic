@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import functools
+from collections.abc import Mapping
 from typing import Any, TypeVar
 
 from pydantic import BaseModel
@@ -12,6 +13,7 @@ from pydantic.fields import FieldInfo
 from clairic._compile.annotations import read_annotation
 from clairic._compile.names import resolve_clairic_name
 from clairic._compile.options import build_type_options, resolve_field_type
+from clairic.answers._base import RawAnswer
 from clairic.errors import ModelDefinitionError
 from clairic.settings._base import build_settings_payload
 
@@ -29,7 +31,7 @@ def compile_fields(model: type[BaseModel]) -> dict[str, dict[str, Any]]:
     return {name: copy.deepcopy(field) for name, field in _compile(model)}
 
 
-def build_data(model: type[M], answers: dict[str, Any]) -> M:
+def build_data(model: type[M], answers: Mapping[str, RawAnswer]) -> M:
     """Return an instance of `model` holding the answers Clairic returned, keyed by field name."""
 
     return model.model_validate(answers)

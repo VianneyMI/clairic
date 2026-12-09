@@ -1,17 +1,49 @@
-"""Base classes of every answer, the numeric value type and spans."""
+"""Base classes of every answer, the raw answer, the numeric value type and spans."""
 
 from __future__ import annotations
 
-from typing import Any, NamedTuple, TypeVar, cast
+from typing import Any, NamedTuple, Required, TypeVar, cast
 
-from pydantic import BaseModel, ConfigDict
-from typing_extensions import NoDefault
+from pydantic import BaseModel, ConfigDict, with_config
+from typing_extensions import NoDefault, TypedDict
 
 from clairic.answers.labels import ConfidenceMethod, FailureReason, PNullMethod
 from clairic.settings import FieldSettings
 
 N = TypeVar("N", int, float)
 """Numeric value type of an answer: `int` sends `integer: true` to Clairic."""
+
+
+# Pydantic validates a TypedDict from typing_extensions only, on Python < 3.12. `extra="allow"`
+# keeps the keys of one answer type, such as `median` or `spans`, for the answer class to read.
+@with_config(ConfigDict(extra="allow"))
+class RawAnswer(TypedDict, total=False):
+    """One answer as Clairic returns it, before it is validated into an answer class.
+
+    Every answer has `type` and `value`. The other keys depend on the answer type; the ones
+    below are common to most of them.
+
+    Attributes:
+        type: str
+            The Clairic field type of the answer, such as `text` or `estimate`.
+        value: Any
+            The extracted, generated or computed value, `None` when there is none.
+        valid: bool
+            False when Clairic marks a generated answer invalid.
+        complete: bool
+            False when Clairic marks a generated answer incomplete.
+        confidence: float
+            Clairic's confidence in the value.
+        p_null: float
+            Probability that the source holds no value for the field.
+    """
+
+    type: Required[str]
+    value: Required[Any]
+    valid: bool
+    complete: bool
+    confidence: float
+    p_null: float
 
 
 class Span(NamedTuple):

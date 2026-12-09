@@ -198,10 +198,8 @@ def test_boolean_and_enum_answers_parse() -> None:
 def test_enum_value_outside_the_literal_is_rejected() -> None:
     """Should refuse an enum answer whose value is not one of the declared values."""
 
-    raw = {
-        **answers("generated_types"),
-        "method": {**answers("generated_types")["method"], "value": "bitcoin"},
-    }
+    raw = answers("generated_types")
+    raw["method"]["value"] = "bitcoin"
 
     with pytest.raises(ValidationError, match="method"):
         build_data(Payment, raw)

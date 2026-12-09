@@ -9,6 +9,8 @@ import json
 from pathlib import Path
 from typing import Any, TypedDict, cast
 
+from clairic.answers._base import RawAnswer
+
 RESPONSES = Path(__file__).parent / "fixtures" / "responses"
 SCHEMAS = Path(__file__).parent / "fixtures" / "schemas"
 
@@ -26,12 +28,12 @@ def load(name: str) -> Recording:
     return cast(Recording, json.loads((RESPONSES / f"{name}.json").read_text()))
 
 
-def answers(name: str) -> dict[str, dict[str, Any]]:
+def answers(name: str) -> dict[str, RawAnswer]:
     """Return the raw `answers` object of a successful recording."""
 
     response = load(name)["response"]
     assert isinstance(response, dict)
-    return cast(dict[str, dict[str, Any]], response["result"]["answers"])
+    return cast(dict[str, RawAnswer], response["result"]["answers"])
 
 
 def state(name: str) -> str:

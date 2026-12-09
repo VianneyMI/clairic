@@ -118,6 +118,19 @@ def test_non_json_response_raises_api_error() -> None:
         make_client(handler).extract(INVOICE_STATE, InvoiceExtraction)
 
 
+@pytest.mark.parametrize("result", [None, {}])
+def test_successful_response_without_a_clairic_result_raises_api_error(
+    result: dict[str, Any] | None,
+) -> None:
+    """Should raise APIError when a successful response carries no Clairic result."""
+
+    def drop_result(body: dict[str, Any]) -> None:
+        body["result"] = result
+
+    with pytest.raises(APIError, match="Unexpected response from Cloudflare"):
+        make_client(Recorder("invoice", drop_result)).extract(INVOICE_STATE, InvoiceExtraction)
+
+
 def test_answers_that_do_not_fit_the_model_raise_api_error() -> None:
     """Should raise APIError naming the model when an answer does not validate."""
 

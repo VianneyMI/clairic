@@ -7,14 +7,14 @@ from typing import Any, get_args
 
 from pydantic import BaseModel
 
-from clairic._compile.annotations import (
-    LIST_ITEMS,
-    NUMBERS,
-    SOURCE_ONLY_TYPES,
-    AnswerAnnotation,
-    is_plain_model,
-)
+from clairic._compile.annotations import AnswerAnnotation, is_plain_model
 from clairic._compile.properties import compile_properties
+from clairic._compile.type_systems import (
+    NUMBER_TYPES,
+    PYTHON_TO_CLAIRIC_LIST_ITEM_TYPE,
+    PYTHON_TO_CLAIRIC_SOURCE_ONLY_TYPE,
+    ClairicType,
+)
 from clairic.answers import (
     ComputeAnswer,
     DurationAnswer,
@@ -30,11 +30,11 @@ from clairic.errors import ModelDefinitionError
 from clairic.settings._base import build_settings_payload, read_settings
 
 
-def resolve_field_type(answer: AnswerAnnotation) -> str:
+def resolve_field_type(answer: AnswerAnnotation) -> ClairicType:
     """Return the Clairic field type: the answer's `type`, or the source-only value's type."""
 
     if answer.origin is SourceOnlyAnswer:
-        return SOURCE_ONLY_TYPES[answer.argument]
+        return PYTHON_TO_CLAIRIC_SOURCE_ONLY_TYPE[answer.argument]
     return answer.origin.model_fields["type"].default
 
 
@@ -65,7 +65,7 @@ def _build_source_only_options(where: str, answer: AnswerAnnotation) -> dict[str
     """Reject settings on source-only dates, times and datetimes: they apply to numbers only."""
 
     payload = build_settings_payload(answer.settings)
-    if answer.argument not in NUMBERS and payload:
+    if answer.argument not in NUMBER_TYPES and payload:
         raise ModelDefinitionError(
             f"{where}: SourceOnlyAnswer[{answer.argument.__name__}] takes no settings; "
             f"{', '.join(payload)} apply to numbers only"
@@ -74,7 +74,7 @@ def _build_source_only_options(where: str, answer: AnswerAnnotation) -> dict[str
 
 
 def _build_source_only_list_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
-    items = LIST_ITEMS[answer.argument]
+    items = PYTHON_TO_CLAIRIC_LIST_ITEM_TYPE[answer.argument]
     _check_list_settings(where, answer, items)
     return {"items": items, "source_only": True, **_build_integer_option(answer.argument)}
 
@@ -85,7 +85,7 @@ def _build_list_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
         return {
             "items": {"type": "object", "properties": compile_properties(where, answer.argument)}
         }
-    items = LIST_ITEMS[answer.argument]
+    items = PYTHON_TO_CLAIRIC_LIST_ITEM_TYPE[answer.argument]
     _check_list_settings(where, answer, items)
     return {"items": items, **_build_integer_option(answer.argument)}
 
@@ -101,7 +101,7 @@ def _build_estimate_options(where: str, answer: AnswerAnnotation) -> dict[str, A
     return {}
 
 
-def _check_list_settings(where: str, answer: AnswerAnnotation, items: str) -> None:
+def _check_list_settings(where: str, answer: AnswerAnnotation, items: ClairicType) -> None:
     """Reject list settings that do not apply to the item type, as the live API does.
 
     decimals applies to number items (err_text_list_decimals, err_list_date_decimals);

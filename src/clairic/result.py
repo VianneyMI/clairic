@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, Literal, TypeVar
 
 from pydantic import (
     BaseModel,
@@ -71,7 +71,7 @@ class Result(BaseModel, Generic[M]):
             True when some generated answers are invalid or incomplete; their `value` is `None`.
             Clairic never truncates the input. The client also emits
             `ClairicInvalidAnswerWarning` naming those fields.
-        model: str
+        model: Literal["clairic-27b"] | str
             Clairic model that answered.
         request_id: str | None
             Workers AI request id, to quote when contacting Cloudflare.
@@ -82,7 +82,7 @@ class Result(BaseModel, Generic[M]):
     data: M
     usage: Usage
     truncated: bool
-    model: str
+    model: Literal["clairic-27b"] | str
     request_id: str | None = None
 
     @field_serializer("data", mode="wrap")
