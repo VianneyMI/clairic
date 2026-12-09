@@ -1,7 +1,7 @@
 import datetime as dt
 
 from pydantic import BaseModel
-from recorded import answers
+from recorded import read_answers
 
 from clairic.answers import DateEstimateAnswer, EstimateAnswer, ForecastAnswer
 from clairic.settings import DateEstimateSettings, EstimateSettings, ForecastSettings
@@ -80,7 +80,7 @@ class Forecasts(BaseModel):
 def test_estimates_parse_numeric_and_date_distributions() -> None:
     """Should parse numeric and date estimates, with 99 quantiles when they were requested."""
 
-    parsed = Estimates.model_validate(answers("estimate_quantiles"))
+    parsed = Estimates.model_validate(read_answers("estimate_quantiles"))
 
     price = parsed.price_log
     assert price.value == 442000
@@ -98,7 +98,7 @@ def test_estimates_parse_numeric_and_date_distributions() -> None:
 def test_estimate_value_is_the_mean_rounded_to_the_step_grid() -> None:
     """Should match the documented point-estimate semantics on recorded estimates."""
 
-    parsed = Estimates.model_validate(answers("estimate_quantiles"))
+    parsed = Estimates.model_validate(read_answers("estimate_quantiles"))
 
     assert parsed.price_linear.value == round(parsed.price_linear.mean, -3)
     assert parsed.days_on_market.value == round(parsed.days_on_market.mean)
@@ -109,7 +109,7 @@ def test_estimate_without_quantiles_leaves_them_unset() -> None:
     """Should set quantiles to None when the request did not ask for them."""
 
     parsed = EstimateAnswer[int, LogPrice].model_validate(
-        answers("estimate_no_quantiles")["price_log"]
+        read_answers("estimate_no_quantiles")["price_log"]
     )
 
     assert parsed.quantiles is None
@@ -118,7 +118,7 @@ def test_estimate_without_quantiles_leaves_them_unset() -> None:
 def test_forecasts_expose_parallel_lists_and_steps() -> None:
     """Should parse both the per-step lists and the steps of a forecast."""
 
-    parsed = Forecasts.model_validate(answers("forecast_ok"))
+    parsed = Forecasts.model_validate(read_answers("forecast_ok"))
 
     forecast = parsed.next_days
     assert len(forecast.value) == len(forecast.steps) == 4

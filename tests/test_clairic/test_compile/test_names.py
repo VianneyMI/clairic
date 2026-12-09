@@ -2,7 +2,7 @@
 
 import pytest
 from pydantic import BaseModel, Field
-from recorded import answers
+from recorded import read_answers
 
 from clairic._compile import build_data, compile_fields
 from clairic.answers import NumberAnswer, TextAnswer
@@ -26,7 +26,7 @@ def test_aliased_answers_are_read_back_into_the_model() -> None:
         invoice_number: TextAnswer = Field(alias="invoice.number")
         total_usd: NumberAnswer[float] = Field(alias="total-usd")
 
-    data = build_data(Aliased, answers("options_state_text"))
+    data = build_data(Aliased, read_answers("options_state_text"))
 
     assert data.invoice_number.value == "INV-9"
     assert data.total_usd.value == 10

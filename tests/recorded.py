@@ -28,7 +28,7 @@ def load(name: str) -> Recording:
     return cast(Recording, json.loads((RESPONSES / f"{name}.json").read_text()))
 
 
-def answers(name: str) -> dict[str, RawAnswer]:
+def read_answers(name: str) -> dict[str, RawAnswer]:
     """Return the raw `answers` object of a successful recording."""
 
     response = load(name)["response"]
@@ -36,7 +36,7 @@ def answers(name: str) -> dict[str, RawAnswer]:
     return cast(dict[str, RawAnswer], response["result"]["answers"])
 
 
-def state(name: str) -> str:
+def read_state(name: str) -> str:
     """Return the `state` sent in a recording."""
 
     request = load(name)["request"]

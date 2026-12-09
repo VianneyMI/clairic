@@ -3,7 +3,7 @@ from typing import Any
 
 import pytest
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from recorded import answers, load
+from recorded import load, read_answers
 
 from clairic._compile import build_data
 from clairic.answers import (
@@ -161,7 +161,7 @@ def test_values_as_exports_forecasts_as_lists() -> None:
 
     visitors = _result(VisitorsExtraction, "forecast_no_interval").values_as(Visitors)
 
-    assert visitors.next == answers("forecast_no_interval")["next"]["value"]
+    assert visitors.next == read_answers("forecast_no_interval")["next"]["value"]
 
 
 def test_result_round_trips_through_json() -> None:

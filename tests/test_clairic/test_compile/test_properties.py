@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 import pytest
 from pydantic import BaseModel, Field
-from recorded import answers, load
+from recorded import load, read_answers
 
 from clairic._compile import build_data, compile_fields
 from clairic.answers import ObjectAnswer
@@ -51,7 +51,7 @@ def test_objects_compile_to_the_recorded_request() -> None:
 def test_objects_parse_with_null_properties() -> None:
     """Should parse objects whose properties the input lacks as None, and absent objects."""
 
-    parties = build_data(Parties, answers("objects"))
+    parties = build_data(Parties, read_answers("objects"))
 
     assert parties.buyer.value == Party(name="Maya Chen", email="maya@example.com", phone=None)
     assert parties.seller.value is not None

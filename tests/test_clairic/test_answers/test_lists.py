@@ -1,7 +1,7 @@
 import datetime as dt
 
 from pydantic import BaseModel
-from recorded import answers
+from recorded import read_answers
 
 from clairic.answers import ListAnswer
 
@@ -16,7 +16,7 @@ class Lists(BaseModel):
 def test_lists_share_one_shape() -> None:
     """Should parse text, number and date lists with per-item confidences and null probabilities."""
 
-    parsed = Lists.model_validate(answers("lists"))
+    parsed = Lists.model_validate(read_answers("lists"))
 
     assert parsed.dates.value == [dt.date(2026, 1, 12), dt.date(2026, 2, 2)]
     assert parsed.dates.spans is None
@@ -32,7 +32,7 @@ def test_lists_share_one_shape() -> None:
 def test_list_cut_short_by_max_items_is_incomplete() -> None:
     """Should report a list that overflows max_items as incomplete, with confidence 0."""
 
-    parsed = Lists.model_validate(answers("lists"))
+    parsed = Lists.model_validate(read_answers("lists"))
 
     assert parsed.first_color.complete is False
     assert parsed.first_color.confidence == 0
@@ -41,7 +41,7 @@ def test_list_cut_short_by_max_items_is_incomplete() -> None:
 def test_null_list_value_reads_as_empty() -> None:
     """Should read a null list value as an empty list, as the schema allows for invalid lists."""
 
-    raw = {**answers("lists")["colors"], "value": None, "valid": False}
+    raw = {**read_answers("lists")["colors"], "value": None, "valid": False}
 
     parsed = ListAnswer[str].model_validate(raw)
 

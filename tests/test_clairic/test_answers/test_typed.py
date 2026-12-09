@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from recorded import answers
+from recorded import read_answers
 
 from clairic.answers import DateAnswer, DatetimeAnswer, DurationAnswer, TimeAnswer, TypedAnswer
 
@@ -14,7 +14,7 @@ class Typed(BaseModel):
 def test_typed_answers_keep_a_guess() -> None:
     """Should parse date, time, datetime and duration answers as typed answers with a guess."""
 
-    parsed = Typed.model_validate(answers("types_present"))
+    parsed = Typed.model_validate(read_answers("types_present"))
 
     for answer in (
         parsed.delivery_date,

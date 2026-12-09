@@ -1,6 +1,6 @@
 import pytest
 from pydantic import ValidationError
-from recorded import answers
+from recorded import read_answers
 
 from clairic.answers import GeneratedAnswer, NumberAnswer, TextAnswer
 
@@ -8,7 +8,7 @@ from clairic.answers import GeneratedAnswer, NumberAnswer, TextAnswer
 def test_generated_answers_carry_decoder_metadata() -> None:
     """Should expose the validation and decoding metadata of generated answers."""
 
-    parsed = TextAnswer.model_validate(answers("invoice")["invoice_number"])
+    parsed = TextAnswer.model_validate(read_answers("invoice")["invoice_number"])
 
     assert isinstance(parsed, GeneratedAnswer)
     assert parsed.valid is True
@@ -38,7 +38,7 @@ def test_launch_era_text_answers_are_rejected() -> None:
 def test_integer_answer_rejects_a_fractional_number() -> None:
     """Should reject a fractional value for a field declared with an int parameter."""
 
-    raw = answers("types_present")["amount_with_tax"]
+    raw = read_answers("types_present")["amount_with_tax"]
 
     with pytest.raises(ValidationError):
         NumberAnswer[int].model_validate(raw)

@@ -2,7 +2,7 @@ import datetime as dt
 
 import pytest
 from pydantic import BaseModel, ValidationError
-from recorded import answers, state
+from recorded import read_answers, read_state
 
 from clairic.answers import (
     DateAnswer,
@@ -45,7 +45,7 @@ class TypesAbsent(BaseModel):
 def test_single_value_answers_parse_the_recorded_values() -> None:
     """Should parse every single-value and list type from a recorded response."""
 
-    parsed = TypesPresent.model_validate(answers("types_present"))
+    parsed = TypesPresent.model_validate(read_answers("types_present"))
 
     assert parsed.order_id.value == "A-55120"
     assert parsed.amount_with_tax.value == pytest.approx(140.39)
@@ -68,14 +68,14 @@ def test_spans_slice_the_input_to_the_extracted_text() -> None:
     class Invoice(BaseModel):
         invoice_number: TextAnswer
 
-    invoice = Invoice.model_validate(answers("invoice"))
+    invoice = Invoice.model_validate(read_answers("invoice"))
     span = invoice.invoice_number.span
     assert span is not None
     assert span == Span(8, 16)
-    assert state("invoice")[span.start : span.end] == invoice.invoice_number.value
+    assert read_state("invoice")[span.start : span.end] == invoice.invoice_number.value
 
-    text = state("types_present")
-    parsed = TypesPresent.model_validate(answers("types_present"))
+    text = read_state("types_present")
+    parsed = TypesPresent.model_validate(read_answers("types_present"))
     assert parsed.damage.spans is not None
     spans = [s for s in parsed.damage.spans if s is not None]
     assert [text[s.start : s.end] for s in spans] == parsed.damage.value
@@ -94,8 +94,8 @@ def test_values_repeated_in_the_input_have_no_span() -> None:
     Recorded in list_repeated_items: Alice and Bob each appear more than once, Carol once.
     """
 
-    text = state("list_repeated_items")
-    parsed = Notes.model_validate(answers("list_repeated_items"))
+    text = read_state("list_repeated_items")
+    parsed = Notes.model_validate(read_answers("list_repeated_items"))
 
     assert parsed.attendees.value == ["Alice", "Bob", "Carol"]
     assert parsed.attendees.spans is not None
@@ -111,7 +111,7 @@ def test_values_repeated_in_the_input_have_no_span() -> None:
 def test_absent_values_are_none() -> None:
     """Should return None values with a high p_null, and a guess for typed answers only."""
 
-    parsed = TypesAbsent.model_validate(answers("types_absent"))
+    parsed = TypesAbsent.model_validate(read_answers("types_absent"))
 
     for answer in (parsed.order_id, parsed.amount):
         assert answer.value is None
@@ -130,7 +130,7 @@ def test_absent_values_are_none() -> None:
 def test_unknown_keys_are_kept_in_model_extra() -> None:
     """Should keep keys Clairic adds later instead of rejecting the answer."""
 
-    raw = {**answers("invoice")["invoice_number"], "explanation": "new upstream key"}
+    raw = {**read_answers("invoice")["invoice_number"], "explanation": "new upstream key"}
 
     parsed = TextAnswer.model_validate(raw)
 
@@ -141,7 +141,7 @@ def test_unknown_keys_are_kept_in_model_extra() -> None:
 def test_answers_are_immutable() -> None:
     """Should refuse attribute assignment on an answer."""
 
-    parsed = TextAnswer.model_validate(answers("invoice")["invoice_number"])
+    parsed = TextAnswer.model_validate(read_answers("invoice")["invoice_number"])
 
     with pytest.raises(ValidationError):
         parsed.value = "edited"  # type: ignore[misc]

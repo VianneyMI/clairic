@@ -5,7 +5,7 @@ from typing import Any, Literal
 
 import pytest
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from recorded import answers, load, state
+from recorded import load, read_answers, read_state
 
 from clairic._compile import build_data, compile_fields
 from clairic.answers import (
@@ -156,7 +156,7 @@ def test_compute_fields_compile_to_the_recorded_request() -> None:
 def test_compute_answers_are_typed_with_a_guess() -> None:
     """Should parse compute answers as typed answers carrying a guess."""
 
-    rent = build_data(Rent, answers("compute"))
+    rent = build_data(Rent, read_answers("compute"))
 
     assert rent.total_rent.value == 21600
     assert rent.total_rent.guess == 21600
@@ -186,7 +186,7 @@ def test_boolean_and_enum_fields_compile_to_the_recorded_request() -> None:
 def test_boolean_and_enum_answers_parse() -> None:
     """Should parse boolean and enum answers, with no span for booleans."""
 
-    payment = build_data(Payment, answers("generated_types"))
+    payment = build_data(Payment, read_answers("generated_types"))
 
     assert payment.paid.value is True
     assert payment.paid.span is None
@@ -198,7 +198,7 @@ def test_boolean_and_enum_answers_parse() -> None:
 def test_enum_value_outside_the_literal_is_rejected() -> None:
     """Should refuse an enum answer whose value is not one of the declared values."""
 
-    raw = answers("generated_types")
+    raw = read_answers("generated_types")
     raw["method"]["value"] = "bitcoin"
 
     with pytest.raises(ValidationError, match="method"):
@@ -229,8 +229,8 @@ def test_source_only_fields_compile_to_the_recorded_request() -> None:
 def test_source_only_answers_carry_the_printed_value() -> None:
     """Should normalize printed values and locate them, or mark the answer invalid."""
 
-    text = state("source_only")
-    order = build_data(PrintedOrder, answers("source_only"))
+    text = read_state("source_only")
+    order = build_data(PrintedOrder, read_answers("source_only"))
 
     assert order.shipped.value == dt.datetime(2026, 11, 5, 9, 30)
     assert order.shipped.printed_value == "2026-11-05T09:30"
@@ -256,7 +256,7 @@ def test_source_only_lists_compile_and_parse() -> None:
     assert isinstance(expected, dict)
     assert compile_fields(Payments) == expected["fields"]
 
-    payments = build_data(Payments, answers("source_only_lists"))
+    payments = build_data(Payments, read_answers("source_only_lists"))
 
     assert payments.amounts.value == []
     assert payments.amounts.valid is False
@@ -283,7 +283,7 @@ def test_knowledge_lets_text_answers_come_from_prior_knowledge() -> None:
     assert isinstance(expected, dict)
     assert compile_fields(Knowledge) == expected["fields"]
 
-    data = build_data(Knowledge, answers("knowledge_effect"))
+    data = build_data(Knowledge, read_answers("knowledge_effect"))
 
     assert data.landmark_country.value is None
     assert data.landmark_country_known.value == "France"
@@ -328,7 +328,7 @@ def test_recorded_types_compile_and_read_back() -> None:
         damage: ListAnswer[str]
         quantities: ListAnswer[int]
 
-    raw: dict[str, Any] = answers("types_present")
+    raw: dict[str, Any] = read_answers("types_present")
     data = build_data(Recorded, raw)
 
     assert data.rain_exposure.unit == "hours"
@@ -338,7 +338,7 @@ def test_recorded_types_compile_and_read_back() -> None:
 def test_answers_expose_the_settings_of_their_type() -> None:
     """Should read the settings class from the annotation, with the default when omitted."""
 
-    data = build_data(Invoice, answers("invoice"))
+    data = build_data(Invoice, read_answers("invoice"))
 
     assert data.total.settings is UsdAmount
     assert data.total.settings.unit == "USD"
