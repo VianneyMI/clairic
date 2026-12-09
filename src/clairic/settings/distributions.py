@@ -56,6 +56,8 @@ class EstimateSettings(FieldSettings, _declares=True):
 
     @classmethod
     def _check(cls) -> None:
+        """Check the ranges of `min`, `max`, `step` and `scale`."""
+
         check_number_bounds(cls.__name__, cls.min, cls.max, cls.step, cls.scale)
 
 
@@ -100,6 +102,8 @@ class DateEstimateSettings(FieldSettings, _declares=True):
 
     @classmethod
     def _check(cls) -> None:
+        """Check the ranges of `min`, `max` and `step`."""
+
         check_date_bounds(cls.__name__, cls.min, cls.max, cls.step)
 
 
@@ -150,5 +154,7 @@ class ForecastSettings(FieldSettings, _declares=True):
 
     @classmethod
     def _check(cls) -> None:
+        """Check the ranges of `horizon`, `min`, `max`, `step` and `scale`."""
+
         check_horizon(cls.__name__, cls.horizon)
         check_number_bounds(cls.__name__, cls.min, cls.max, cls.step, cls.scale)

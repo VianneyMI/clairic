@@ -56,6 +56,12 @@ class Span(NamedTuple):
     >>> span = Span(8, 16)
     >>> state[span.start : span.end]
     'INV-2291'
+
+    Attributes:
+        start: int
+            Offset of the first character of the extracted text.
+        end: int
+            Offset just after the last character of the extracted text.
     """
 
     start: int

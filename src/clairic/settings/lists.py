@@ -45,6 +45,8 @@ class ListSettings(FieldSettings, _declares=True):
 
     @classmethod
     def _check(cls) -> None:
+        """Check the range of `decimals`."""
+
         check_decimals(cls.__name__, cls.decimals)
 
 
@@ -77,4 +79,6 @@ class SourceOnlyListSettings(FieldSettings, _declares=True):
 
     @classmethod
     def _check(cls) -> None:
+        """Check the range of `decimals`."""
+
         check_decimals(cls.__name__, cls.decimals)

@@ -43,6 +43,8 @@ class ComputeSettings(FieldSettings, _declares=True):
 
     @classmethod
     def _check(cls) -> None:
+        """Check the ranges of `decimals` and `null_threshold`."""
+
         check_decimals(cls.__name__, cls.decimals)
         check_null_threshold(cls.__name__, cls.null_threshold)
 
@@ -66,6 +68,8 @@ class DateSettings(FieldSettings, _declares=True):
 
     @classmethod
     def _check(cls) -> None:
+        """Check the range of `null_threshold`."""
+
         check_null_threshold(cls.__name__, cls.null_threshold)
 
 
@@ -85,6 +89,8 @@ class TimeSettings(FieldSettings, _declares=True):
 
     @classmethod
     def _check(cls) -> None:
+        """Check the range of `null_threshold`."""
+
         check_null_threshold(cls.__name__, cls.null_threshold)
 
 
@@ -104,6 +110,8 @@ class DatetimeSettings(FieldSettings, _declares=True):
 
     @classmethod
     def _check(cls) -> None:
+        """Check the range of `null_threshold`."""
+
         check_null_threshold(cls.__name__, cls.null_threshold)
 
 
@@ -136,5 +144,7 @@ class DurationSettings(FieldSettings, _declares=True):
 
     @classmethod
     def _check(cls) -> None:
+        """Check the ranges of `null_threshold` and `decimals`."""
+
         check_null_threshold(cls.__name__, cls.null_threshold)
         check_decimals(cls.__name__, cls.decimals)

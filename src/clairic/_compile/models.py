@@ -32,7 +32,14 @@ def compile_fields(model: type[BaseModel]) -> dict[str, dict[str, Any]]:
 
 
 def build_data(model: type[M], answers: Mapping[str, RawAnswer]) -> M:
-    """Return an instance of `model` holding the answers Clairic returned, keyed by field name."""
+    """Return an instance of `model` holding the answers Clairic returned, keyed by field name.
+
+    Args:
+        model: type[M]
+            The extraction model the request was compiled from.
+        answers: Mapping[str, RawAnswer]
+            The raw answers of the response, keyed by Clairic field name.
+    """
 
     return model.model_validate(answers)
 
@@ -51,7 +58,16 @@ def _compile(model: type[BaseModel]) -> tuple[tuple[str, dict[str, Any]], ...]:
 def _compile_field(
     model: type[BaseModel], attribute: str, info: FieldInfo
 ) -> tuple[str, dict[str, Any]]:
-    """Return a field's Clairic name and definition: type, instructions, settings, options."""
+    """Return a field's Clairic name and definition: type, instructions, settings, options.
+
+    Args:
+        model: type[BaseModel]
+            The extraction model the field belongs to.
+        attribute: str
+            The field's attribute name in `model`.
+        info: FieldInfo
+            Pydantic's description of the field: its annotation, alias, description and metadata.
+    """
 
     where = f"{model.__name__}.{attribute}"
     name = resolve_clairic_name(where, attribute, info)

@@ -58,7 +58,15 @@ class AnswerAnnotation:
 
 
 def read_annotation(where: str, info: FieldInfo) -> AnswerAnnotation:
-    """Return what a field's annotation says, after checking it describes a Clairic field."""
+    """Return what a field's annotation says, after checking it describes a Clairic field.
+
+    Args:
+        where: str
+            The location of the field in error messages: `Model.attribute`, such as
+            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        info: FieldInfo
+            Pydantic's description of the field: its annotation, alias, description and metadata.
+    """
 
     origin, argument = _split_annotation(where, info.annotation)
     _check_argument(where, origin, argument)
@@ -191,7 +199,15 @@ _SUPPORTED = ", ".join(
 
 
 def _split_annotation(where: str, annotation: Any) -> tuple[type[BaseModel], Any]:
-    """Return the unparametrized answer class of an annotation and its value type, if any."""
+    """Return the unparametrized answer class of an annotation and its value type, if any.
+
+    Args:
+        where: str
+            The location of the field in error messages: `Model.attribute`, such as
+            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        annotation: Any
+            The field's annotation, such as `NumberAnswer[float, UsdAmount]`.
+    """
 
     metadata = getattr(annotation, "__pydantic_generic_metadata__", None)
     if isinstance(annotation, type) and issubclass(annotation, BaseModel) and metadata:
@@ -212,7 +228,17 @@ def _split_annotation(where: str, annotation: Any) -> tuple[type[BaseModel], Any
 
 
 def _check_argument(where: str, origin: type[BaseModel], argument: Any) -> None:
-    """Reject value types Clairic cannot answer."""
+    """Reject value types Clairic cannot answer.
+
+    Args:
+        where: str
+            The location of the field in error messages: `Model.attribute`, such as
+            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        origin: type[BaseModel]
+            The unparametrized answer class, such as `NumberAnswer`.
+        argument: Any
+            The value type the annotation gives, such as `float`.
+    """
 
     rule = _ACCEPTED_TYPE_ARGUMENTS.get(origin)
     if rule is not None and not rule.accepts(argument):
@@ -223,7 +249,17 @@ def _check_argument(where: str, origin: type[BaseModel], argument: Any) -> None:
 
 
 def _read_settings(where: str, info: FieldInfo, origin: type[BaseModel]) -> type[FieldSettings]:
-    """Return the settings class of a field, read from its annotation's last type argument."""
+    """Return the settings class of a field, read from its annotation's last type argument.
+
+    Args:
+        where: str
+            The location of the field in error messages: `Model.attribute`, such as
+            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        info: FieldInfo
+            Pydantic's description of the field: its annotation, alias, description and metadata.
+        origin: type[BaseModel]
+            The unparametrized answer class, whose settings TypeVar bounds the settings class.
+    """
 
     for item in info.metadata:
         if is_settings(item):

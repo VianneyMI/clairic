@@ -39,30 +39,80 @@ def resolve_field_type(answer: AnswerAnnotation) -> ClairicType:
 
 
 def build_type_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
-    """Return the options an answer type implies, such as `integer` and list `items`."""
+    """Return the options an answer type implies, such as `integer` and list `items`.
+
+    Args:
+        where: str
+            The location of the field in error messages: `Model.attribute`, such as
+            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        answer: AnswerAnnotation
+            What the field's annotation says: its answer class, value type and settings class.
+    """
 
     options = _OPTION_BUILDERS.get(answer.origin)
     return options(where, answer) if options else {}
 
 
 def _build_integer_option(argument: Any) -> dict[str, Any]:
+    """Return `integer: true` for an `int` value type, and nothing for any other."""
+
     return {"integer": True} if argument is int else {}
 
 
 def _build_number_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
+    """Return the options of numbers: `integer` for whole numbers.
+
+    Args:
+        where: str
+            The location of the field in error messages: `Model.attribute`, such as
+            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        answer: AnswerAnnotation
+            What the field's annotation says: its answer class, value type and settings class.
+    """
+
     return _build_integer_option(answer.argument)
 
 
 def _build_enum_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
+    """Return the options of enums: the allowed values of the `Literal`.
+
+    Args:
+        where: str
+            The location of the field in error messages: `Model.attribute`, such as
+            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        answer: AnswerAnnotation
+            What the field's annotation says: its answer class, value type and settings class.
+    """
+
     return {"enum": list(get_args(answer.argument))}
 
 
 def _build_object_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
+    """Return the options of objects: their `properties`.
+
+    Args:
+        where: str
+            The location of the field in error messages: `Model.attribute`, such as
+            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        answer: AnswerAnnotation
+            What the field's annotation says: its answer class, value type and settings class.
+    """
+
     return {"properties": compile_properties(where, answer.argument)}
 
 
 def _build_source_only_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
-    """Reject settings on source-only dates, times and datetimes: they apply to numbers only."""
+    """Return the options of source-only answers, rejecting settings on dates and times.
+
+    Settings apply to source-only numbers only.
+
+    Args:
+        where: str
+            The location of the field in error messages: `Model.attribute`, such as
+            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        answer: AnswerAnnotation
+            What the field's annotation says: its answer class, value type and settings class.
+    """
 
     payload = build_settings_payload(answer.settings)
     if answer.argument not in NUMBER_TYPES and payload:
@@ -74,12 +124,32 @@ def _build_source_only_options(where: str, answer: AnswerAnnotation) -> dict[str
 
 
 def _build_source_only_list_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
+    """Return the options of source-only lists: their `items` type.
+
+    Args:
+        where: str
+            The location of the field in error messages: `Model.attribute`, such as
+            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        answer: AnswerAnnotation
+            What the field's annotation says: its answer class, value type and settings class.
+    """
+
     items = PYTHON_TO_CLAIRIC_LIST_ITEM_TYPE[answer.argument]
     _check_list_settings(where, answer, items)
     return {"items": items, "source_only": True, **_build_integer_option(answer.argument)}
 
 
 def _build_list_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
+    """Return the options of lists: their `items`, a type or an object.
+
+    Args:
+        where: str
+            The location of the field in error messages: `Model.attribute`, such as
+            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        answer: AnswerAnnotation
+            What the field's annotation says: its answer class, value type and settings class.
+    """
+
     if is_plain_model(answer.argument):
         _check_list_settings(where, answer, "object")
         return {
@@ -91,7 +161,15 @@ def _build_list_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
 
 
 def _build_estimate_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
-    """Require a whole-number step for whole-number estimates."""
+    """Require a whole-number step for whole-number estimates.
+
+    Args:
+        where: str
+            The location of the field in error messages: `Model.attribute`, such as
+            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        answer: AnswerAnnotation
+            What the field's annotation says: its answer class, value type and settings class.
+    """
 
     step = read_settings(answer.settings)["step"]
     if answer.argument is int and not (isinstance(step, (int, float)) and float(step).is_integer()):
@@ -106,6 +184,15 @@ def _check_list_settings(where: str, answer: AnswerAnnotation, items: ClairicTyp
 
     decimals applies to number items (err_text_list_decimals, err_list_date_decimals);
     knowledge applies to text and number items.
+
+    Args:
+        where: str
+            The location of the field in error messages: `Model.attribute`, such as
+            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        answer: AnswerAnnotation
+            What the field's annotation says: its answer class, value type and settings class.
+        items: ClairicType
+            The Clairic type of the list's items, such as `number` or `object`.
     """
 
     values = read_settings(answer.settings)

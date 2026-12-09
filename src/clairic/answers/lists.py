@@ -28,6 +28,8 @@ SourceOnlyListSettingsT = TypeVar(
 
 
 def _replace_none_with_empty(value: Any) -> Any:
+    """Return an empty list for a `None` value, and any other value unchanged."""
+
     return [] if value is None else value
 
 

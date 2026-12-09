@@ -123,6 +123,8 @@ class NumberSettings(
 
     @classmethod
     def _check(cls) -> None:
+        """Check the range of `decimals`."""
+
         check_decimals(cls.__name__, cls.decimals)
 
 
@@ -231,4 +233,6 @@ class SourceOnlySettings(
 
     @classmethod
     def _check(cls) -> None:
+        """Check the range of `decimals`."""
+
         check_decimals(cls.__name__, cls.decimals)

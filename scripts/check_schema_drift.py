@@ -33,7 +33,18 @@ Kind = Literal["added", "removed", "changed", "values_added", "values_removed"]
 
 @dataclass(frozen=True)
 class Change:
-    """One difference between two JSON documents, located by its key path."""
+    """One difference between two JSON documents, located by its key path.
+
+    Attributes:
+        kind: Kind
+            What changed: a key added, removed or changed, or list values added or removed.
+        path: tuple[str, ...]
+            The keys leading to the change, from the document's root.
+        old: Any
+            The value before, for removals and changes.
+        new: Any
+            The value after, for additions and changes.
+    """
 
     kind: Kind
     path: tuple[str, ...]
@@ -47,6 +58,14 @@ def diff(old: Any, new: Any, path: tuple[str, ...] = ()) -> list[Change]:
     Objects are compared key by key. Lists of plain values (enums, `required`, `type` unions)
     are compared as sets, so a new enum member shows up as one added value. Lists of objects
     of the same length are compared item by item.
+
+    Args:
+        old: Any
+            The vendored JSON value.
+        new: Any
+            The published JSON value.
+        path: tuple[str, ...]
+            The keys leading to both values, from the document's root.
     """
 
     if isinstance(old, dict) and isinstance(new, dict):
@@ -86,19 +105,36 @@ def diff(old: Any, new: Any, path: tuple[str, ...] = ()) -> list[Change]:
 
 
 def _is_same(old: object, new: object) -> bool:
-    # `True == 1` in Python, but a schema that swaps one for the other has changed.
+    """Return whether two JSON scalars are equal and of the same type.
+
+    `True == 1` in Python, but a schema that swaps one for the other has changed.
+    """
+
     return type(old) is type(new) and old == new
 
 
 def _is_scalar(value: Any) -> bool:
+    """Return whether a JSON value is a scalar: null, a string, a number or a boolean."""
+
     return value is None or isinstance(value, (str, int, float, bool))
 
 
 @dataclass
 class _Path:
+    """A JSON Schema key path, rewritten as the property path a reader expects.
+
+    Attributes:
+        text: str
+            The readable path, such as `answers.*.span.type`.
+        names_property: bool
+            Whether the last segment is a property name, not a schema keyword.
+        keyword: str
+            The last segment when it is a schema keyword.
+    """
+
     text: str = ""
-    names_property: bool = False  # the last segment is a property name, not a schema keyword
-    keyword: str = ""  # the last segment when it is a schema keyword
+    names_property: bool = False
+    keyword: str = ""
 
 
 def _make_readable(path: tuple[str, ...]) -> _Path:
@@ -135,15 +171,21 @@ def _make_readable(path: tuple[str, ...]) -> _Path:
 
 
 def _format_value(value: Any, limit: int = 100) -> str:
+    """Return a JSON value as inline Markdown code, cut to `limit` characters."""
+
     text = json.dumps(value, ensure_ascii=False)
     return f"`{text if len(text) <= limit else text[: limit - 1] + '…'}`"
 
 
 def _format_values(values: list[Any]) -> str:
+    """Return JSON values as a comma-separated list of inline Markdown code."""
+
     return ", ".join(_format_value(v) for v in values)
 
 
 def _describe_new_property(schema: Any) -> str:
+    """Return the description of a new property's schema, or the schema itself."""
+
     if isinstance(schema, dict):
         description = cast("dict[str, Any]", schema).get("description")
         if isinstance(description, str):
@@ -153,6 +195,19 @@ def _describe_new_property(schema: Any) -> str:
 
 @dataclass
 class _Sections:
+    """The lines of a report section, grouped from the most to the least disruptive.
+
+    Attributes:
+        removed: list[str]
+            Properties and values removed.
+        changed: list[str]
+            Values changed.
+        added: list[str]
+            Properties and values added.
+        descriptions: list[str]
+            Descriptions added, removed or changed.
+    """
+
     removed: list[str] = field(default_factory=list[str])
     changed: list[str] = field(default_factory=list[str])
     added: list[str] = field(default_factory=list[str])
@@ -227,10 +282,14 @@ def render_report(sections: list[str]) -> str:
 
 
 def _normalize(text: str) -> str:
+    """Return JSON text indented and with sorted keys, so that diffs show real changes only."""
+
     return json.dumps(json.loads(text), indent=2, sort_keys=True) + "\n"
 
 
 def main(argv: list[str]) -> int:
+    """Compare the published schemas with the vendored copies; return 1 when they differ."""
+
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
     parser.add_argument("--update", action="store_true", help="overwrite the vendored copies")
     parser.add_argument("--report", type=Path, help="also write the summary as Markdown here")

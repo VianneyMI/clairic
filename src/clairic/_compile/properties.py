@@ -47,6 +47,13 @@ def compile_properties(where: str, model: type[BaseModel]) -> dict[str, Property
 
     Properties are text, number, boolean or enum (err_object_property_date). A field's alias sets
     the property name and its description the property's instructions.
+
+    Args:
+        where: str
+            The location of the field in error messages: `Model.attribute`, such as
+            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        model: type[BaseModel]
+            The plain Pydantic model that describes the object.
     """
 
     if not model.model_fields:
@@ -64,7 +71,15 @@ def compile_properties(where: str, model: type[BaseModel]) -> dict[str, Property
 
 
 def _compile_property(where: str, annotation: Any) -> PropertyDefinition:
-    """Return the Clairic type of a property, unwrapping `| None`."""
+    """Return the Clairic type of a property, unwrapping `| None`.
+
+    Args:
+        where: str
+            The location of the field in error messages: `Model.attribute`, such as
+            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        annotation: Any
+            The property's annotation, such as `str` or `int | None`.
+    """
 
     if get_origin(annotation) in (Union, UnionType):
         members = [arg for arg in get_args(annotation) if arg is not type(None)]

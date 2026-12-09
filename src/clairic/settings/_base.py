@@ -42,7 +42,19 @@ class _SettingsMeta(type):
 
 @dataclasses.dataclass(frozen=True)
 class _Schema:
-    """The settings a field type's settings class declares."""
+    """The settings a field type's settings class declares.
+
+    Attributes:
+        owner: type[FieldSettings]
+            The field type's settings class, such as `NumberSettings`.
+        types: dict[str, Any]
+            The type of each setting, by snake_case name.
+        required: frozenset[str]
+            The settings that have no default.
+        keys: Mapping[str, str]
+            The camelCase key Clairic expects for each setting whose name differs, such as
+            `max_length` sent as `maxLength`.
+    """
 
     owner: type[FieldSettings]
     types: dict[str, Any]
@@ -100,7 +112,14 @@ class FieldSettings(metaclass=_SettingsMeta):
 
 
 def _declare(cls: type[FieldSettings], keys: Mapping[str, str]) -> None:
-    """Record the settings a field type's settings class declares as `ClassVar`."""
+    """Record the settings a field type's settings class declares as `ClassVar`.
+
+    Args:
+        cls: type[FieldSettings]
+            The field type's settings class, such as `NumberSettings`.
+        keys: Mapping[str, str]
+            The camelCase key Clairic expects for each setting whose name differs.
+    """
 
     types: dict[str, Any] = {}
     for name, hint in get_type_hints(cls).items():
@@ -143,7 +162,18 @@ def _validate(cls: type[FieldSettings]) -> None:
 
 
 def _check_type(cls: type[FieldSettings], name: str, value: Any, expected: Any) -> None:
-    """Check a setting against its declared type with Pydantic in strict mode."""
+    """Check a setting against its declared type with Pydantic in strict mode.
+
+    Args:
+        cls: type[FieldSettings]
+            The settings class being defined, which error messages name.
+        name: str
+            The setting's name.
+        value: Any
+            The value the class sets.
+        expected: Any
+            The setting's declared type, such as `int | None`.
+    """
 
     try:
         _build_adapter(expected).validate_python(value)
@@ -160,6 +190,8 @@ def _check_type(cls: type[FieldSettings], name: str, value: Any, expected: Any) 
 
 @functools.cache
 def _build_adapter(expected: Any) -> TypeAdapter[Any]:
+    """Return a strict Pydantic validator for a declared setting type, built once per type."""
+
     return TypeAdapter(expected, config=ConfigDict(strict=True))
 
 

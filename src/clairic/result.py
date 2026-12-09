@@ -89,7 +89,17 @@ class Result(BaseModel, Generic[M]):
     def _serialize_data_by_alias(
         self, data: M, handler: SerializerFunctionWrapHandler, info: SerializationInfo
     ) -> Any:
-        # Answers arrive keyed by Clairic field name (the alias), so dump them the same way.
+        """Dump the answers by alias, since they arrive keyed by Clairic field name.
+
+        Args:
+            data: M
+                The extraction model to dump.
+            handler: SerializerFunctionWrapHandler
+                Pydantic's default serializer, unused: the model dumps itself.
+            info: SerializationInfo
+                The serialization context, whose `mode` is passed on.
+        """
+
         return data.model_dump(mode=info.mode, by_alias=True)
 
     def values_as(self, target: type[P]) -> P:
