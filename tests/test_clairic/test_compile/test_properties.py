@@ -7,7 +7,7 @@ import pytest
 from pydantic import BaseModel, Field
 from recorded import answers, load
 
-from clairic._compile import build_data, fields_payload
+from clairic._compile import build_data, compile_fields
 from clairic.answers import ObjectAnswer
 from clairic.errors import ModelDefinitionError
 from clairic.settings import NumberSettings
@@ -45,7 +45,7 @@ def test_objects_compile_to_the_recorded_request() -> None:
     expected = load("objects")["request"]
     assert isinstance(expected, dict)
 
-    assert fields_payload(Parties) == expected["fields"]
+    assert compile_fields(Parties) == expected["fields"]
 
 
 def test_objects_parse_with_null_properties() -> None:
@@ -69,7 +69,7 @@ def test_property_options_follow_the_annotation() -> None:
     class Model(BaseModel):
         shipment: ObjectAnswer[Shipment]
 
-    assert fields_payload(Model)["shipment"]["properties"] == {
+    assert compile_fields(Model)["shipment"]["properties"] == {
         "status": {"type": "enum", "enum": ["sent", "lost"]},
         "weight-kg": {"type": "number", "instructions": "Weight in kilograms"},
     }
@@ -144,6 +144,6 @@ def test_invalid_models_are_rejected_with_the_field_name(
     """Should raise ModelDefinitionError naming the problem before any request."""
 
     with pytest.raises(ModelDefinitionError, match=message) as raised:
-        fields_payload(model)
+        compile_fields(model)
 
     assert model.__name__ in str(raised.value)

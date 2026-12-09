@@ -8,7 +8,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from clairic._compile import fields_payload
+from clairic._compile import compile_fields
 from clairic._version import __version__
 from clairic.errors import ClairicConfigurationError
 
@@ -18,7 +18,7 @@ ACCOUNT_ID_VARIABLE = "CLOUDFLARE_ACCOUNT_ID"
 API_TOKEN_VARIABLE = "CLOUDFLARE_API_TOKEN"
 
 
-def credentials(account_id: str | None, api_token: str | None) -> tuple[str, str]:
+def resolve_credentials(account_id: str | None, api_token: str | None) -> tuple[str, str]:
     """Return the account id and API token, falling back to the environment variables."""
 
     account_id = account_id or os.environ.get(ACCOUNT_ID_VARIABLE)
@@ -34,13 +34,13 @@ def credentials(account_id: str | None, api_token: str | None) -> tuple[str, str
     return account_id, api_token
 
 
-def endpoint(base_url: str, account_id: str) -> str:
+def build_endpoint(base_url: str, account_id: str) -> str:
     """Return the URL of the Clairic model for an account."""
 
     return f"{base_url.rstrip('/')}/accounts/{account_id}/ai/run/@cf/cloudflare/clairic"
 
 
-def headers(api_token: str) -> dict[str, str]:
+def build_headers(api_token: str) -> dict[str, str]:
     """Return the request headers: the bearer token and the SDK's user agent."""
 
     return {
@@ -49,10 +49,12 @@ def headers(api_token: str) -> dict[str, str]:
     }
 
 
-def body(state: str, model: type[BaseModel], reference_date: dt.date | None) -> dict[str, Any]:
+def build_body(
+    state: str, model: type[BaseModel], reference_date: dt.date | None
+) -> dict[str, Any]:
     """Return the request body; the model is compiled first, so its errors come before any other."""
 
-    fields = fields_payload(model)
+    fields = compile_fields(model)
     if not state:
         raise ValueError("state must be a non-empty text")
     result: dict[str, Any] = {"model": "clairic", "state": state, "fields": fields}

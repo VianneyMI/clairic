@@ -12,7 +12,7 @@ FIELD_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_.\-]{0,63}$")
 """Field names the Clairic API accepts."""
 
 
-def clairic_name(where: str, attribute: str, info: FieldInfo) -> str:
+def resolve_clairic_name(where: str, attribute: str, info: FieldInfo) -> str:
     """Return the field name sent to Clairic: the alias when set, else the attribute name."""
 
     if info.validation_alias is not None and info.validation_alias != info.alias:

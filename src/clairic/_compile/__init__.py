@@ -16,17 +16,17 @@ from pydantic import BaseModel
 from pydantic.fields import FieldInfo
 
 from clairic._compile.annotations import read_annotation
-from clairic._compile.names import clairic_name
-from clairic._compile.options import field_type, type_options
+from clairic._compile.names import resolve_clairic_name
+from clairic._compile.options import build_type_options, resolve_field_type
 from clairic.errors import ModelDefinitionError
-from clairic.settings._base import payload_of
+from clairic.settings._base import build_settings_payload
 
-__all__ = ["build_data", "fields_payload"]
+__all__ = ["build_data", "compile_fields"]
 
 M = TypeVar("M", bound=BaseModel)
 
 
-def fields_payload(model: type[BaseModel]) -> dict[str, dict[str, Any]]:
+def compile_fields(model: type[BaseModel]) -> dict[str, dict[str, Any]]:
     """Return the Clairic `fields` object for an extraction model.
 
     Raises:
@@ -45,7 +45,7 @@ def build_data(model: type[M], answers: dict[str, Any]) -> M:
 
 @functools.cache
 def _compile(model: type[BaseModel]) -> tuple[tuple[str, dict[str, Any]], ...]:
-    """Compile every field of `model` once; `fields_payload` hands out copies."""
+    """Compile every field of `model` once; `compile_fields` hands out copies."""
 
     if not model.model_fields:
         raise ModelDefinitionError(f"{model.__name__} has no fields; Clairic needs at least one")
@@ -60,11 +60,11 @@ def _compile_field(
     """Return a field's Clairic name and definition: type, instructions, settings, options."""
 
     where = f"{model.__name__}.{attribute}"
-    name = clairic_name(where, attribute, info)
+    name = resolve_clairic_name(where, attribute, info)
     answer = read_annotation(where, info)
-    field: dict[str, Any] = {"type": field_type(answer)}
+    field: dict[str, Any] = {"type": resolve_field_type(answer)}
     if info.description:
         field["instructions"] = info.description
-    field.update(payload_of(answer.settings))
-    field.update(type_options(where, answer))
+    field.update(build_settings_payload(answer.settings))
+    field.update(build_type_options(where, answer))
     return name, field

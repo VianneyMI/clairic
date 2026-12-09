@@ -4,7 +4,7 @@ import pytest
 from helpers import define_settings
 
 from clairic.settings import ListSettings, SourceOnlyListSettings
-from clairic.settings._base import payload_of
+from clairic.settings._base import build_settings_payload
 
 
 @pytest.mark.parametrize("value", [-1, 7])
@@ -32,4 +32,4 @@ def test_list_enum_mixes_texts_and_numbers() -> None:
         max_items = 5
         enum = ("urgent", 1)
 
-    assert payload_of(Tags) == {"max_items": 5, "enum": ["urgent", 1]}
+    assert build_settings_payload(Tags) == {"max_items": 5, "enum": ["urgent", 1]}

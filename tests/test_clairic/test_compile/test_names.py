@@ -4,7 +4,7 @@ import pytest
 from pydantic import BaseModel, Field
 from recorded import answers
 
-from clairic._compile import build_data, fields_payload
+from clairic._compile import build_data, compile_fields
 from clairic.answers import NumberAnswer, TextAnswer
 from clairic.errors import ModelDefinitionError
 
@@ -16,7 +16,7 @@ def test_alias_is_the_clairic_field_name() -> None:
         invoice_number: TextAnswer = Field(alias="invoice.number")
         total_usd: NumberAnswer[float] = Field(alias="total-usd")
 
-    assert set(fields_payload(Aliased)) == {"invoice.number", "total-usd"}
+    assert set(compile_fields(Aliased)) == {"invoice.number", "total-usd"}
 
 
 def test_aliased_answers_are_read_back_into_the_model() -> None:
@@ -53,6 +53,6 @@ def test_invalid_models_are_rejected_with_the_field_name(
     """Should raise ModelDefinitionError naming the problem before any request."""
 
     with pytest.raises(ModelDefinitionError, match=message) as raised:
-        fields_payload(model)
+        compile_fields(model)
 
     assert model.__name__ in str(raised.value)

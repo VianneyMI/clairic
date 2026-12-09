@@ -15,7 +15,7 @@ from clairic.settings import (
     FieldSettings,
     TimeSettings,
 )
-from clairic.settings._base import payload_of
+from clairic.settings._base import build_settings_payload
 
 
 @pytest.mark.parametrize("value", [0, -0.1, 1.5])
@@ -54,4 +54,4 @@ def test_duration_unit_is_sent_with_the_other_settings() -> None:
         unit = "hours"
         decimals = 1
 
-    assert payload_of(Hours) == {"unit": "hours", "decimals": 1}
+    assert build_settings_payload(Hours) == {"unit": "hours", "decimals": 1}

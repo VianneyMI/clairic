@@ -21,7 +21,7 @@ from typing import (
 
 from pydantic import ConfigDict, TypeAdapter, ValidationError
 
-__all__ = ["FieldSettings", "missing_settings", "payload_of", "settings_of"]
+__all__ = ["FieldSettings", "build_settings_payload", "find_missing_settings", "read_settings"]
 
 
 class _SettingsMeta(type):
@@ -113,7 +113,7 @@ def _declare(cls: type[FieldSettings], keys: Mapping[str, str]) -> None:
     _SCHEMAS[cls] = _Schema(owner=cls, types=types, required=required, keys=keys)
 
 
-def _schema(settings: type[FieldSettings]) -> _Schema | None:
+def _find_schema(settings: type[FieldSettings]) -> _Schema | None:
     """Return the schema of the field type `settings` belongs to, if any."""
 
     return next((_SCHEMAS[base] for base in settings.__mro__ if base in _SCHEMAS), None)
@@ -122,7 +122,7 @@ def _schema(settings: type[FieldSettings]) -> _Schema | None:
 def _validate(cls: type[FieldSettings]) -> None:
     """Check the names, types and presence of the settings a subclass sets."""
 
-    schema = _schema(cls)
+    schema = _find_schema(cls)
     if schema is None:
         raise TypeError(
             f"{cls.__name__}: subclass the settings class of a field type, such as NumberSettings, "
@@ -134,7 +134,7 @@ def _validate(cls: type[FieldSettings]) -> None:
                 f"{cls.__name__}.{name} is not a setting of {schema.owner.__name__}; its settings "
                 f"are {', '.join(schema.types)}"
             )
-    missing = missing_settings(cls)
+    missing = find_missing_settings(cls)
     if missing:
         names = ", ".join(missing[:-1]) + " and " + missing[-1] if len(missing) > 1 else missing[0]
         raise TypeError(f"{cls.__name__} must set {names}")
@@ -146,9 +146,9 @@ def _check_type(cls: type[FieldSettings], name: str, value: Any, expected: Any) 
     """Check a setting against its declared type with Pydantic in strict mode."""
 
     try:
-        _adapter(expected).validate_python(value)
+        _build_adapter(expected).validate_python(value)
     except ValidationError:
-        choices = _choices(expected)
+        choices = _list_choices(expected)
         if isinstance(value, str) and choices:
             raise ValueError(
                 f"{cls.__name__}.{name} must be one of {', '.join(choices)}, got {value!r}"
@@ -159,22 +159,22 @@ def _check_type(cls: type[FieldSettings], name: str, value: Any, expected: Any) 
 
 
 @functools.cache
-def _adapter(expected: Any) -> TypeAdapter[Any]:
+def _build_adapter(expected: Any) -> TypeAdapter[Any]:
     return TypeAdapter(expected, config=ConfigDict(strict=True))
 
 
-def _members(expected: Any) -> tuple[Any, ...]:
+def _split_union(expected: Any) -> tuple[Any, ...]:
     """Return the members of a union, or the type itself."""
 
     return get_args(expected) if get_origin(expected) in (Union, UnionType) else (expected,)
 
 
-def _choices(expected: Any) -> tuple[str, ...]:
+def _list_choices(expected: Any) -> tuple[str, ...]:
     """Return the strings a Literal member of `expected` allows."""
 
     return tuple(
         value
-        for member in _members(expected)
+        for member in _split_union(expected)
         if get_origin(member) is Literal
         for value in get_args(member)
     )
@@ -188,39 +188,39 @@ def _describe(expected: Any) -> str:
     return str(expected).replace("typing.", "").replace("datetime.", "")
 
 
-def missing_settings(settings: type[FieldSettings]) -> list[str]:
+def find_missing_settings(settings: type[FieldSettings]) -> list[str]:
     """Return the required settings a class leaves unset, which only a field type's class can do.
 
     Usage:
     >>> from clairic.settings import EstimateSettings
-    >>> missing_settings(EstimateSettings)
+    >>> find_missing_settings(EstimateSettings)
     ['max', 'min']
     """
 
-    schema = _schema(settings)
+    schema = _find_schema(settings)
     if schema is None:
         return []
     return sorted(name for name in schema.required if not hasattr(settings, name))
 
 
-def settings_of(settings: type[FieldSettings]) -> dict[str, Any]:
+def read_settings(settings: type[FieldSettings]) -> dict[str, Any]:
     """Return every setting of a settings class with its value, `None` when unset.
 
     Usage:
     >>> from clairic.settings import BooleanSettings
     >>> class Required(BooleanSettings):
     ...     nullable = False
-    >>> settings_of(Required)
+    >>> read_settings(Required)
     {'nullable': False}
     """
 
-    schema = _schema(settings)
+    schema = _find_schema(settings)
     if schema is None:
         return {}
     return {name: getattr(settings, name, None) for name in schema.types}
 
 
-def payload_of(settings: type[FieldSettings]) -> dict[str, Any]:
+def build_settings_payload(settings: type[FieldSettings]) -> dict[str, Any]:
     """Return the settings a settings class sends to Clairic, leaving out the unset ones.
 
     Dates are sent as ISO dates, tuples as lists, and snake_case names under Clairic's camelCase
@@ -231,14 +231,14 @@ def payload_of(settings: type[FieldSettings]) -> dict[str, Any]:
     >>> class Code(TextSettings):
     ...     enum = ("A", "B")
     ...     max_length = 1
-    >>> payload_of(Code)
+    >>> build_settings_payload(Code)
     {'enum': ['A', 'B'], 'maxLength': 1}
     """
 
-    schema = _schema(settings)
+    schema = _find_schema(settings)
     keys: Mapping[str, str] = schema.keys if schema else {}
     payload: dict[str, Any] = {}
-    for name, value in settings_of(settings).items():
+    for name, value in read_settings(settings).items():
         if value is None:
             continue
         if isinstance(value, dt.date):

@@ -8,7 +8,7 @@ import pytest
 from helpers import define_settings
 
 from clairic.settings import NumberSettings, SourceOnlySettings, TextSettings
-from clairic.settings._base import payload_of
+from clairic.settings._base import build_settings_payload
 
 
 @pytest.mark.parametrize("value", [-1, 7])
@@ -39,7 +39,11 @@ def test_text_settings_send_their_pattern_and_lengths() -> None:
         min_length = 1
         max_length = 10
 
-    assert payload_of(TicketNumber) == {"pattern": r"^T-\d+$", "minLength": 1, "maxLength": 10}
+    assert build_settings_payload(TicketNumber) == {
+        "pattern": r"^T-\d+$",
+        "minLength": 1,
+        "maxLength": 10,
+    }
 
 
 def test_number_enum_accepts_whole_numbers() -> None:
@@ -48,4 +52,4 @@ def test_number_enum_accepts_whole_numbers() -> None:
     class Sizes(NumberSettings):
         enum = (1, 2.5)
 
-    assert payload_of(Sizes) == {"enum": [1, 2.5]}
+    assert build_settings_payload(Sizes) == {"enum": [1, 2.5]}

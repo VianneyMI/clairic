@@ -61,7 +61,7 @@ def parse_response(response: httpx2.Response, model: type[M]) -> Result[M]:
             request_id=request_id,
         ) from error
     if response.is_error or not envelope.success:
-        raise _api_error(status_code, envelope, request_id)
+        raise _build_api_error(status_code, envelope, request_id)
 
     try:
         result = _ResultBody.model_validate(envelope.result)
@@ -74,7 +74,7 @@ def parse_response(response: httpx2.Response, model: type[M]) -> Result[M]:
         ) from error
     if result.truncated:
         warnings.warn(
-            _invalid_answers_message(result.answers), ClairicInvalidAnswerWarning, stacklevel=3
+            _describe_invalid_answers(result.answers), ClairicInvalidAnswerWarning, stacklevel=3
         )
     return Result[model](
         data=data,
@@ -85,7 +85,7 @@ def parse_response(response: httpx2.Response, model: type[M]) -> Result[M]:
     )
 
 
-def _invalid_answers_message(answers: dict[str, Any]) -> str:
+def _describe_invalid_answers(answers: dict[str, Any]) -> str:
     """Name the fields whose raw answer Clairic marks invalid or incomplete."""
 
     invalid = [name for name, answer in answers.items() if _is_invalid(answer)]
@@ -102,7 +102,7 @@ def _is_invalid(answer: Any) -> bool:
     return fields.get("valid") is False or fields.get("complete") is False
 
 
-def _api_error(status_code: int, envelope: _Envelope, request_id: str | None) -> APIError:
+def _build_api_error(status_code: int, envelope: _Envelope, request_id: str | None) -> APIError:
     """Return the typed error for an error response, from its status code and first error."""
 
     first = envelope.errors[0] if envelope.errors else _ErrorItem()

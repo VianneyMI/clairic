@@ -30,7 +30,7 @@ class Span(NamedTuple):
     end: int
 
 
-def settings_class(answer: type[BaseModel]) -> Any:
+def read_settings_class(answer: type[BaseModel]) -> Any:
     """Return the settings type argument of a parametrized answer class.
 
     For a class whose settings are optional and not given, such as `NumberAnswer[float]` or a
@@ -40,9 +40,9 @@ def settings_class(answer: type[BaseModel]) -> Any:
 
     Usage:
     >>> from clairic.answers import NumberAnswer, TextAnswer
-    >>> settings_class(NumberAnswer[float]).__name__
+    >>> read_settings_class(NumberAnswer[float]).__name__
     'NumberSettings'
-    >>> settings_class(TextAnswer).__name__
+    >>> read_settings_class(TextAnswer).__name__
     'TextSettings'
     """
 
@@ -55,12 +55,12 @@ def settings_class(answer: type[BaseModel]) -> Any:
     return None if default is NoDefault else default
 
 
-def settings_bound(answer: type[BaseModel]) -> type[FieldSettings]:
+def read_settings_bound(answer: type[BaseModel]) -> type[FieldSettings]:
     """Return the settings class an answer class accepts: the bound of its settings TypeVar.
 
     Usage:
     >>> from clairic.answers import EstimateAnswer
-    >>> settings_bound(EstimateAnswer).__name__
+    >>> read_settings_bound(EstimateAnswer).__name__
     'EstimateSettings'
     """
 

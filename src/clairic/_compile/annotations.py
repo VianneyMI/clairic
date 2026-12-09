@@ -29,10 +29,10 @@ from clairic.answers import (
     TextAnswer,
     TimeAnswer,
 )
-from clairic.answers._base import settings_bound, settings_class
+from clairic.answers._base import read_settings_bound, read_settings_class
 from clairic.errors import ModelDefinitionError
 from clairic.settings import FieldSettings
-from clairic.settings._base import missing_settings
+from clairic.settings._base import find_missing_settings
 
 NUMBERS = (int, float)
 SOURCE_ONLY_TYPES: dict[Any, str] = {
@@ -69,9 +69,9 @@ class AnswerAnnotation:
 def read_annotation(where: str, info: FieldInfo) -> AnswerAnnotation:
     """Return what a field's annotation says, after checking it describes a Clairic field."""
 
-    origin, argument = _answer_class(where, info.annotation)
+    origin, argument = _split_annotation(where, info.annotation)
     _check_argument(where, origin, argument)
-    settings = _settings(where, info, origin)
+    settings = _read_settings(where, info, origin)
     return AnswerAnnotation(origin, argument, settings)
 
 
@@ -168,7 +168,7 @@ _SUPPORTED = ", ".join(
 )
 
 
-def _answer_class(where: str, annotation: Any) -> tuple[type[BaseModel], Any]:
+def _split_annotation(where: str, annotation: Any) -> tuple[type[BaseModel], Any]:
     """Return the unparametrized answer class of an annotation and its value type, if any."""
 
     metadata = getattr(annotation, "__pydantic_generic_metadata__", None)
@@ -199,7 +199,7 @@ def _check_argument(where: str, origin: type[BaseModel], argument: Any) -> None:
         )
 
 
-def _settings(where: str, info: FieldInfo, origin: type[BaseModel]) -> type[FieldSettings]:
+def _read_settings(where: str, info: FieldInfo, origin: type[BaseModel]) -> type[FieldSettings]:
     """Return the settings class of a field, read from its annotation's last type argument."""
 
     for item in info.metadata:
@@ -208,8 +208,9 @@ def _settings(where: str, info: FieldInfo, origin: type[BaseModel]) -> type[Fiel
                 f"{where}: pass {item.__name__} as the answer's last type argument, such as "
                 f"{origin.__name__}[..., {item.__name__}], not in Annotated"
             )
-    bound = settings_bound(origin)
-    settings = settings_class(cast("type[BaseModel]", info.annotation))  # checked by _answer_class
+    bound = read_settings_bound(origin)
+    # `_split_annotation` already checked that the annotation is an answer class.
+    settings = read_settings_class(cast("type[BaseModel]", info.annotation))
     if settings is None:
         raise ModelDefinitionError(
             f"{where}: {origin.__name__} needs settings: subclass {bound.__name__} and pass it as "
@@ -220,7 +221,7 @@ def _settings(where: str, info: FieldInfo, origin: type[BaseModel]) -> type[Fiel
             f"{where}: {getattr(settings, '__name__', repr(settings))} does not apply to "
             f"{origin.__name__}; use a subclass of {bound.__name__}"
         )
-    missing = missing_settings(settings)
+    missing = find_missing_settings(settings)
     if missing:
         raise ModelDefinitionError(
             f"{where}: {settings.__name__} leaves {', '.join(missing)} unset; subclass it and set "

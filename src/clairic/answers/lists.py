@@ -8,7 +8,7 @@ from typing import Annotated, Any, Generic, Literal, cast
 from pydantic import BaseModel, BeforeValidator
 from typing_extensions import TypeVar
 
-from clairic.answers._base import GeneratedAnswer, Span, settings_class
+from clairic.answers._base import GeneratedAnswer, Span, read_settings_class
 from clairic.settings import ListSettings, SourceOnlyListSettings
 
 L = TypeVar("L", int, float, dt.date)
@@ -27,7 +27,7 @@ SourceOnlyListSettingsT = TypeVar(
 """Settings of SourceOnlyListAnswer: `SourceOnlyListSettings` (the default) or a subclass of it."""
 
 
-def _empty_if_none(value: Any) -> Any:
+def _replace_none_with_empty(value: Any) -> Any:
     return [] if value is None else value
 
 
@@ -65,14 +65,14 @@ class ListAnswer(_GeneratedListAnswer, Generic[V, ListSettingsT]):
             For lists of objects read from a table, the location of each property, per row.
     """
 
-    value: Annotated[list[V], BeforeValidator(_empty_if_none)]
+    value: Annotated[list[V], BeforeValidator(_replace_none_with_empty)]
     property_spans: list[dict[str, Span | None]] | None = None
 
     @property
     def settings(self) -> type[ListSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
 
-        return cast("type[ListSettingsT]", settings_class(type(self)))
+        return cast("type[ListSettingsT]", read_settings_class(type(self)))
 
 
 class SourceOnlyListAnswer(_GeneratedListAnswer, Generic[L, SourceOnlyListSettingsT]):
@@ -87,10 +87,10 @@ class SourceOnlyListAnswer(_GeneratedListAnswer, Generic[L, SourceOnlyListSettin
             The items, in input order. Empty when the answer is invalid.
     """
 
-    value: Annotated[list[L], BeforeValidator(_empty_if_none)]
+    value: Annotated[list[L], BeforeValidator(_replace_none_with_empty)]
 
     @property
     def settings(self) -> type[SourceOnlyListSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
 
-        return cast("type[SourceOnlyListSettingsT]", settings_class(type(self)))
+        return cast("type[SourceOnlyListSettingsT]", read_settings_class(type(self)))

@@ -7,7 +7,7 @@ import pytest
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from recorded import answers, load, state
 
-from clairic._compile import build_data, fields_payload
+from clairic._compile import build_data, compile_fields
 from clairic.answers import (
     BooleanAnswer,
     ComputeAnswer,
@@ -86,7 +86,7 @@ def test_reference_invoice_compiles_to_the_documented_fields() -> None:
     request = load("invoice")["request"]
     assert isinstance(request, dict)
 
-    assert fields_payload(Invoice) == request["fields"]
+    assert compile_fields(Invoice) == request["fields"]
 
 
 class TicketNumber(TextSettings):
@@ -126,7 +126,7 @@ def test_text_number_and_list_options_compile_to_the_recorded_request() -> None:
     expected = load("options_all")["request"]
     assert isinstance(expected, dict)
 
-    assert fields_payload(OptionsAll) == expected["fields"]
+    assert compile_fields(OptionsAll) == expected["fields"]
 
 
 class Euros(ComputeSettings):
@@ -150,7 +150,7 @@ def test_compute_fields_compile_to_the_recorded_request() -> None:
     expected = load("compute")["request"]
     assert isinstance(expected, dict)
 
-    assert fields_payload(Rent) == expected["fields"]
+    assert compile_fields(Rent) == expected["fields"]
 
 
 def test_compute_answers_are_typed_with_a_guess() -> None:
@@ -180,7 +180,7 @@ def test_boolean_and_enum_fields_compile_to_the_recorded_request() -> None:
         name: expected["fields"][name] for name in ("paid", "refunded", "method", "currency")
     }
 
-    assert fields_payload(Payment) == recorded
+    assert compile_fields(Payment) == recorded
 
 
 def test_boolean_and_enum_answers_parse() -> None:
@@ -225,7 +225,7 @@ def test_source_only_fields_compile_to_the_recorded_request() -> None:
     expected = load("source_only")["request"]
     assert isinstance(expected, dict)
 
-    assert fields_payload(PrintedOrder) == expected["fields"]
+    assert compile_fields(PrintedOrder) == expected["fields"]
 
 
 def test_source_only_answers_carry_the_printed_value() -> None:
@@ -256,7 +256,7 @@ def test_source_only_lists_compile_and_parse() -> None:
 
     expected = load("source_only_lists")["request"]
     assert isinstance(expected, dict)
-    assert fields_payload(Payments) == expected["fields"]
+    assert compile_fields(Payments) == expected["fields"]
 
     payments = build_data(Payments, answers("source_only_lists"))
 
@@ -283,7 +283,7 @@ def test_knowledge_lets_text_answers_come_from_prior_knowledge() -> None:
 
     expected = load("knowledge_effect")["request"]
     assert isinstance(expected, dict)
-    assert fields_payload(Knowledge) == expected["fields"]
+    assert compile_fields(Knowledge) == expected["fields"]
 
     data = build_data(Knowledge, answers("knowledge_effect"))
 
@@ -302,17 +302,17 @@ def test_nested_payload_values_are_copied() -> None:
     class Status(BaseModel):
         status: TextAnswer[OpenOrClosed]
 
-    fields_payload(Status)["status"]["enum"].append("lost")
+    compile_fields(Status)["status"]["enum"].append("lost")
 
-    assert fields_payload(Status)["status"]["enum"] == ["open", "closed"]
+    assert compile_fields(Status)["status"]["enum"] == ["open", "closed"]
 
 
 def test_payload_is_a_fresh_copy_on_every_call() -> None:
     """Should not let a caller mutate the cached compilation."""
 
-    fields_payload(Invoice)["total"]["decimals"] = 6
+    compile_fields(Invoice)["total"]["decimals"] = 6
 
-    assert fields_payload(Invoice)["total"]["decimals"] == 2
+    assert compile_fields(Invoice)["total"]["decimals"] == 2
 
 
 class _Empty(BaseModel):
@@ -358,7 +358,7 @@ def test_attribute_docstrings_are_sent_as_instructions() -> None:
         total: NumberAnswer[float, UsdAmount]
         """Amount due including shipping"""
 
-    assert fields_payload(Documented) == {
+    assert compile_fields(Documented) == {
         "total": {
             "type": "number",
             "instructions": "Amount due including shipping",
@@ -380,6 +380,6 @@ def test_invalid_models_are_rejected_with_the_field_name(
     """Should raise ModelDefinitionError naming the problem before any request."""
 
     with pytest.raises(ModelDefinitionError, match=message) as raised:
-        fields_payload(model)
+        compile_fields(model)
 
     assert model.__name__ in str(raised.value)

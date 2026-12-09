@@ -14,7 +14,7 @@ from clairic._compile.annotations import (
     AnswerAnnotation,
     is_plain_model,
 )
-from clairic._compile.properties import properties
+from clairic._compile.properties import compile_properties
 from clairic.answers import (
     ComputeAnswer,
     DurationAnswer,
@@ -27,10 +27,10 @@ from clairic.answers import (
     SourceOnlyListAnswer,
 )
 from clairic.errors import ModelDefinitionError
-from clairic.settings._base import payload_of, settings_of
+from clairic.settings._base import build_settings_payload, read_settings
 
 
-def field_type(answer: AnswerAnnotation) -> str:
+def resolve_field_type(answer: AnswerAnnotation) -> str:
     """Return the Clairic field type: the answer's `type`, or the source-only value's type."""
 
     if answer.origin is SourceOnlyAnswer:
@@ -38,60 +38,62 @@ def field_type(answer: AnswerAnnotation) -> str:
     return answer.origin.model_fields["type"].default
 
 
-def type_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
+def build_type_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
     """Return the options an answer type implies, such as `integer` and list `items`."""
 
-    options = _OPTIONS.get(answer.origin)
+    options = _OPTION_BUILDERS.get(answer.origin)
     return options(where, answer) if options else {}
 
 
-def _integer(argument: Any) -> dict[str, Any]:
+def _build_integer_option(argument: Any) -> dict[str, Any]:
     return {"integer": True} if argument is int else {}
 
 
-def _number_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
-    return _integer(answer.argument)
+def _build_number_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
+    return _build_integer_option(answer.argument)
 
 
-def _enum_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
+def _build_enum_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
     return {"enum": list(get_args(answer.argument))}
 
 
-def _object_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
-    return {"properties": properties(where, answer.argument)}
+def _build_object_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
+    return {"properties": compile_properties(where, answer.argument)}
 
 
-def _source_only_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
+def _build_source_only_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
     """Reject settings on source-only dates, times and datetimes: they apply to numbers only."""
 
-    payload = payload_of(answer.settings)
+    payload = build_settings_payload(answer.settings)
     if answer.argument not in NUMBERS and payload:
         raise ModelDefinitionError(
             f"{where}: SourceOnlyAnswer[{answer.argument.__name__}] takes no settings; "
             f"{', '.join(payload)} apply to numbers only"
         )
-    return {"source_only": True, **_integer(answer.argument)}
+    return {"source_only": True, **_build_integer_option(answer.argument)}
 
 
-def _source_only_list_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
+def _build_source_only_list_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
     items = LIST_ITEMS[answer.argument]
     _check_list_settings(where, answer, items)
-    return {"items": items, "source_only": True, **_integer(answer.argument)}
+    return {"items": items, "source_only": True, **_build_integer_option(answer.argument)}
 
 
-def _list_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
+def _build_list_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
     if is_plain_model(answer.argument):
         _check_list_settings(where, answer, "object")
-        return {"items": {"type": "object", "properties": properties(where, answer.argument)}}
+        return {
+            "items": {"type": "object", "properties": compile_properties(where, answer.argument)}
+        }
     items = LIST_ITEMS[answer.argument]
     _check_list_settings(where, answer, items)
-    return {"items": items, **_integer(answer.argument)}
+    return {"items": items, **_build_integer_option(answer.argument)}
 
 
-def _estimate_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
+def _build_estimate_options(where: str, answer: AnswerAnnotation) -> dict[str, Any]:
     """Require a whole-number step for whole-number estimates."""
 
-    step = settings_of(answer.settings)["step"]
+    step = read_settings(answer.settings)["step"]
     if answer.argument is int and not (isinstance(step, (int, float)) and float(step).is_integer()):
         raise ModelDefinitionError(
             f"{where}: EstimateAnswer[int] needs a whole-number step, got {step!r}"
@@ -106,7 +108,7 @@ def _check_list_settings(where: str, answer: AnswerAnnotation, items: str) -> No
     knowledge applies to text and number items.
     """
 
-    values = settings_of(answer.settings)
+    values = read_settings(answer.settings)
     if values.get("decimals") is not None and items != "number":
         raise ModelDefinitionError(
             f"{where}: decimals applies to number lists only, not {items} lists"
@@ -121,15 +123,15 @@ def _check_list_settings(where: str, answer: AnswerAnnotation, items: str) -> No
         )
 
 
-_OPTIONS: dict[type[BaseModel], Callable[[str, AnswerAnnotation], dict[str, Any]]] = {
-    NumberAnswer: _number_options,
-    ComputeAnswer: _number_options,
-    DurationAnswer: _number_options,
-    EnumAnswer: _enum_options,
-    ObjectAnswer: _object_options,
-    SourceOnlyAnswer: _source_only_options,
-    SourceOnlyListAnswer: _source_only_list_options,
-    ListAnswer: _list_options,
-    EstimateAnswer: _estimate_options,
+_OPTION_BUILDERS: dict[type[BaseModel], Callable[[str, AnswerAnnotation], dict[str, Any]]] = {
+    NumberAnswer: _build_number_options,
+    ComputeAnswer: _build_number_options,
+    DurationAnswer: _build_number_options,
+    EnumAnswer: _build_enum_options,
+    ObjectAnswer: _build_object_options,
+    SourceOnlyAnswer: _build_source_only_options,
+    SourceOnlyListAnswer: _build_source_only_list_options,
+    ListAnswer: _build_list_options,
+    EstimateAnswer: _build_estimate_options,
 }
 """Options each answer class implies; the others imply none."""

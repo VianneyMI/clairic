@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 import pytest
 from pydantic import BaseModel
 
-from clairic._compile import fields_payload
+from clairic._compile import compile_fields
 from clairic.answers import (
     ComputeAnswer,
     DateEstimateAnswer,
@@ -183,6 +183,6 @@ def test_invalid_models_are_rejected_with_the_field_name(
     """Should raise ModelDefinitionError naming the problem before any request."""
 
     with pytest.raises(ModelDefinitionError, match=message) as raised:
-        fields_payload(model)
+        compile_fields(model)
 
     assert model.__name__ in str(raised.value)

@@ -7,7 +7,7 @@ from typing import Generic, Literal, cast
 
 from typing_extensions import TypeVar
 
-from clairic.answers._base import N, TypedAnswer, settings_class
+from clairic.answers._base import N, TypedAnswer, read_settings_class
 from clairic.settings import (
     ComputeSettings,
     DateSettings,
@@ -66,7 +66,7 @@ class ComputeAnswer(TypedAnswer, Generic[N, ComputeSettingsT]):
     def settings(self) -> type[ComputeSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
 
-        return cast("type[ComputeSettingsT]", settings_class(type(self)))
+        return cast("type[ComputeSettingsT]", read_settings_class(type(self)))
 
 
 class DateAnswer(TypedAnswer, Generic[DateSettingsT]):
@@ -90,7 +90,7 @@ class DateAnswer(TypedAnswer, Generic[DateSettingsT]):
     def settings(self) -> type[DateSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
 
-        return cast("type[DateSettingsT]", settings_class(type(self)))
+        return cast("type[DateSettingsT]", read_settings_class(type(self)))
 
 
 class TimeAnswer(TypedAnswer, Generic[TimeSettingsT]):
@@ -111,7 +111,7 @@ class TimeAnswer(TypedAnswer, Generic[TimeSettingsT]):
     def settings(self) -> type[TimeSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
 
-        return cast("type[TimeSettingsT]", settings_class(type(self)))
+        return cast("type[TimeSettingsT]", read_settings_class(type(self)))
 
 
 class DatetimeAnswer(TypedAnswer, Generic[DatetimeSettingsT]):
@@ -132,7 +132,7 @@ class DatetimeAnswer(TypedAnswer, Generic[DatetimeSettingsT]):
     def settings(self) -> type[DatetimeSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
 
-        return cast("type[DatetimeSettingsT]", settings_class(type(self)))
+        return cast("type[DatetimeSettingsT]", read_settings_class(type(self)))
 
 
 class DurationAnswer(TypedAnswer, Generic[N, DurationSettingsT]):
@@ -160,4 +160,4 @@ class DurationAnswer(TypedAnswer, Generic[N, DurationSettingsT]):
     def settings(self) -> type[DurationSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
 
-        return cast("type[DurationSettingsT]", settings_class(type(self)))
+        return cast("type[DurationSettingsT]", read_settings_class(type(self)))

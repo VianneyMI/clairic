@@ -51,7 +51,7 @@ Each file in `fixtures/responses/` is one call to the live API:
 
 The recordings are the reference for behaviour:
 
-- Compile tests compare `fields_payload(Model)` with the recorded `request["fields"]`, so a change
+- Compile tests compare `compile_fields(Model)` with the recorded `request["fields"]`, so a change
   to how models are declared must still produce the recorded requests.
 - Parsing tests read the recorded `response["result"]["answers"]` back into models.
 - Client tests replay recordings through `helpers.Recorder`, a mock transport that also keeps the

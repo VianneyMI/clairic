@@ -6,7 +6,7 @@ import pytest
 from pydantic import BaseModel
 from recorded import load
 
-from clairic._compile import fields_payload
+from clairic._compile import compile_fields
 from clairic.answers import (
     DateAnswer,
     DateEstimateAnswer,
@@ -64,7 +64,7 @@ def test_every_field_type_compiles_with_its_implied_options() -> None:
         sale: DateEstimateAnswer[SaleMonths]
         visitors: ForecastAnswer[DailyVisitors]
 
-    assert fields_payload(Everything) == {
+    assert compile_fields(Everything) == {
         "count": {"type": "number", "integer": True},
         "when": {"type": "date"},
         "at": {"type": "time"},
@@ -98,7 +98,7 @@ def test_lists_of_objects_compile_to_the_recorded_request() -> None:
     expected = load("invoice_full")["request"]
     assert isinstance(expected, dict)
 
-    assert fields_payload(Lines)["lines"] == expected["fields"]["lines"]
+    assert compile_fields(Lines)["lines"] == expected["fields"]["lines"]
 
 
 class PrintedCents(SourceOnlySettings):
@@ -178,6 +178,6 @@ def test_invalid_models_are_rejected_with_the_field_name(
     """Should raise ModelDefinitionError naming the problem before any request."""
 
     with pytest.raises(ModelDefinitionError, match=message) as raised:
-        fields_payload(model)
+        compile_fields(model)
 
     assert model.__name__ in str(raised.value)

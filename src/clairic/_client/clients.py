@@ -14,10 +14,10 @@ from pydantic import BaseModel
 from clairic._client.request import (
     DEFAULT_BASE_URL,
     DEFAULT_TIMEOUT,
-    body,
-    credentials,
-    endpoint,
-    headers,
+    build_body,
+    build_endpoint,
+    build_headers,
+    resolve_credentials,
 )
 from clairic._client.response import parse_response
 from clairic.errors import APIConnectionError, APITimeoutError
@@ -30,9 +30,9 @@ class _ClientBase:
     """Credentials and endpoint shared by the sync and async clients."""
 
     def __init__(self, *, account_id: str | None, api_token: str | None, base_url: str) -> None:
-        self.account_id, api_token = credentials(account_id, api_token)
-        self._headers = headers(api_token)
-        self._url = endpoint(base_url, self.account_id)
+        self.account_id, api_token = resolve_credentials(account_id, api_token)
+        self._headers = build_headers(api_token)
+        self._url = build_endpoint(base_url, self.account_id)
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}(account_id={self.account_id!r})"
@@ -129,7 +129,7 @@ class Clairic(_ClientBase):
                 When Cloudflare cannot be reached; `APITimeoutError` on timeout.
         """
 
-        payload = body(state, model, reference_date)
+        payload = build_body(state, model, reference_date)
         with _transport_errors():
             response = self._http_client.post(self._url, json=payload, headers=self._headers)
         return parse_response(response, model)
@@ -197,7 +197,7 @@ class AsyncClairic(_ClientBase):
     ) -> Result[M]:
         """Extract the fields of `model` from `state`. See `Clairic.extract`."""
 
-        payload = body(state, model, reference_date)
+        payload = build_body(state, model, reference_date)
         with _transport_errors():
             response = await self._http_client.post(self._url, json=payload, headers=self._headers)
         return parse_response(response, model)

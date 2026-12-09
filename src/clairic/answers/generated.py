@@ -8,7 +8,7 @@ from typing import Generic, Literal, cast
 from pydantic import BaseModel
 from typing_extensions import TypeVar
 
-from clairic.answers._base import GeneratedAnswer, N, Span, settings_class
+from clairic.answers._base import GeneratedAnswer, N, Span, read_settings_class
 from clairic.answers.labels import Decoder, GroundingMethod, NormalizationMethod, SpanMethod
 from clairic.settings import (
     BooleanSettings,
@@ -95,7 +95,7 @@ class TextAnswer(_GeneratedValueAnswer, Generic[TextSettingsT]):
     def settings(self) -> type[TextSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
 
-        return cast("type[TextSettingsT]", settings_class(type(self)))
+        return cast("type[TextSettingsT]", read_settings_class(type(self)))
 
 
 class NumberAnswer(_GeneratedValueAnswer, Generic[N, NumberSettingsT]):
@@ -118,7 +118,7 @@ class NumberAnswer(_GeneratedValueAnswer, Generic[N, NumberSettingsT]):
     def settings(self) -> type[NumberSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
 
-        return cast("type[NumberSettingsT]", settings_class(type(self)))
+        return cast("type[NumberSettingsT]", read_settings_class(type(self)))
 
 
 class BooleanAnswer(_GeneratedValueAnswer, Generic[BooleanSettingsT]):
@@ -136,7 +136,7 @@ class BooleanAnswer(_GeneratedValueAnswer, Generic[BooleanSettingsT]):
     def settings(self) -> type[BooleanSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
 
-        return cast("type[BooleanSettingsT]", settings_class(type(self)))
+        return cast("type[BooleanSettingsT]", read_settings_class(type(self)))
 
 
 class EnumAnswer(_GeneratedValueAnswer, Generic[E, EnumSettingsT]):
@@ -158,7 +158,7 @@ class EnumAnswer(_GeneratedValueAnswer, Generic[E, EnumSettingsT]):
     def settings(self) -> type[EnumSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
 
-        return cast("type[EnumSettingsT]", settings_class(type(self)))
+        return cast("type[EnumSettingsT]", read_settings_class(type(self)))
 
 
 class ObjectAnswer(_GeneratedValueAnswer, Generic[M, ObjectSettingsT]):
@@ -181,7 +181,7 @@ class ObjectAnswer(_GeneratedValueAnswer, Generic[M, ObjectSettingsT]):
     def settings(self) -> type[ObjectSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
 
-        return cast("type[ObjectSettingsT]", settings_class(type(self)))
+        return cast("type[ObjectSettingsT]", read_settings_class(type(self)))
 
 
 class SourceOnlyAnswer(_GeneratedValueAnswer, Generic[S, SourceOnlySettingsT]):
@@ -214,4 +214,4 @@ class SourceOnlyAnswer(_GeneratedValueAnswer, Generic[S, SourceOnlySettingsT]):
     def settings(self) -> type[SourceOnlySettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
 
-        return cast("type[SourceOnlySettingsT]", settings_class(type(self)))
+        return cast("type[SourceOnlySettingsT]", read_settings_class(type(self)))

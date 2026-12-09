@@ -26,7 +26,7 @@ from clairic.settings import (
     TextSettings,
     TimeSettings,
 )
-from clairic.settings._base import payload_of, settings_of
+from clairic.settings._base import build_settings_payload, read_settings
 
 
 class UsdAmount(NumberSettings):
@@ -66,7 +66,7 @@ def test_private_names_are_allowed() -> None:
         _source = "invoice template v2"
         unit = "USD"
 
-    assert payload_of(Noted) == {"unit": "USD"}
+    assert build_settings_payload(Noted) == {"unit": "USD"}
 
 
 def test_settings_need_a_field_type() -> None:
@@ -127,7 +127,7 @@ def test_settings_are_inherited_and_checked_again() -> None:
 def test_settings_of_lists_every_setting() -> None:
     """Should return every setting of the field type, None when unset."""
 
-    assert settings_of(UsdAmount) == {
+    assert read_settings(UsdAmount) == {
         "unit": "USD",
         "decimals": 2,
         "nullable": None,
@@ -146,8 +146,8 @@ def test_payload_leaves_out_unset_settings() -> None:
     class NoDecimals(NumberSettings):
         decimals = 0
 
-    assert payload_of(TextSettings) == {}
-    assert payload_of(NoDecimals) == {"decimals": 0}
+    assert build_settings_payload(TextSettings) == {}
+    assert build_settings_payload(NoDecimals) == {"decimals": 0}
 
 
 def test_snake_case_settings_are_sent_in_camel_case() -> None:
@@ -161,8 +161,8 @@ def test_snake_case_settings_are_sent_in_camel_case() -> None:
         exclusive_minimum = 0
         exclusive_maximum = 9
 
-    assert payload_of(Short) == {"minLength": 1, "maxLength": 5}
-    assert payload_of(Open) == {"exclusiveMinimum": 0, "exclusiveMaximum": 9}
+    assert build_settings_payload(Short) == {"minLength": 1, "maxLength": 5}
+    assert build_settings_payload(Open) == {"exclusiveMinimum": 0, "exclusiveMaximum": 9}
 
 
 def test_enum_values_are_sent_as_a_list() -> None:
@@ -171,13 +171,13 @@ def test_enum_values_are_sent_as_a_list() -> None:
     class Status(TextSettings):
         enum = ("a", "b")
 
-    assert payload_of(Status) == {"enum": ["a", "b"]}
+    assert build_settings_payload(Status) == {"enum": ["a", "b"]}
 
 
 def test_duration_unit_defaults_to_seconds() -> None:
     """Should always send a duration unit, defaulting to seconds as the API does."""
 
-    assert payload_of(DurationSettings) == {"unit": "seconds"}
+    assert build_settings_payload(DurationSettings) == {"unit": "seconds"}
 
 
 def test_date_bounds_are_sent_as_iso_dates() -> None:
@@ -188,7 +188,11 @@ def test_date_bounds_are_sent_as_iso_dates() -> None:
         max = dt.date(2027, 1, 1)
         step = "month"
 
-    assert payload_of(Year) == {"min": "2026-01-01", "max": "2027-01-01", "step": "month"}
+    assert build_settings_payload(Year) == {
+        "min": "2026-01-01",
+        "max": "2027-01-01",
+        "step": "month",
+    }
 
 
 # Keys the live API accepts per field type, besides `type` and `instructions`, limited to the
@@ -368,7 +372,7 @@ def test_payload_only_uses_keys_the_api_accepts(
 ) -> None:
     """Should send only keys the Clairic API accepts for the settings' field type."""
 
-    assert set(payload_of(settings)) <= ACCEPTED_KEYS[field_type]
+    assert set(build_settings_payload(settings)) <= ACCEPTED_KEYS[field_type]
 
 
 @pytest.mark.parametrize(
@@ -379,7 +383,7 @@ def test_payload_keys_exist_in_the_published_schema(
 ) -> None:
     """Should only send keys the vendored Clairic input schema defines, so drift shows up here."""
 
-    assert set(payload_of(settings)) <= SCHEMA_FIELD_KEYS
+    assert set(build_settings_payload(settings)) <= SCHEMA_FIELD_KEYS
 
 
 def test_every_settings_class_has_a_fully_set_example() -> None:
