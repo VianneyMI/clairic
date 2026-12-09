@@ -25,7 +25,7 @@ ClairicType: TypeAlias = Literal[
 PythonNativeType: TypeAlias = type
 """A built-in or standard-library type given as an answer's value type, such as `int` or `date`."""
 
-NUMBER_TYPES: frozenset[PythonNativeType] = frozenset({int, float})
+NUMBER_TYPES: tuple[PythonNativeType, ...] = (int, float)
 """Python types of numeric values; `int` also sends `integer: true` to Clairic."""
 
 PYTHON_TO_CLAIRIC_SOURCE_ONLY_TYPE: dict[PythonNativeType, ClairicType] = {

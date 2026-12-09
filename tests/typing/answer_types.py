@@ -136,6 +136,17 @@ class Unsupported(BaseModel):
     name: SourceOnlyAnswer[str]  # pyright: ignore
 
 
+class UnsupportedButAcceptedByPyright(BaseModel):
+    """Type arguments pyright accepts although Clairic does not, so the compiler rejects them.
+
+    `bool` is a subtype of `int`, so pyright solves the TypeVar constrained to `int` and `float`
+    with `int`. Cited by `_ACCEPTED_TYPE_ARGUMENTS` in clairic/_compile/annotations.py.
+    """
+
+    flag: NumberAnswer[bool]
+    flags: SourceOnlyListAnswer[bool]
+
+
 class Values(BaseModel):
     total: float | None
 

@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime as dt
-from collections.abc import Callable
 from typing import Any, Literal, cast, get_args, get_origin
 
 from pydantic import BaseModel
@@ -14,6 +12,7 @@ from clairic._compile.type_systems import (
     NUMBER_TYPES,
     PYTHON_TO_CLAIRIC_LIST_ITEM_TYPE,
     PYTHON_TO_CLAIRIC_SOURCE_ONLY_TYPE,
+    PythonNativeType,
 )
 from clairic.answers import (
     Answer,
@@ -90,52 +89,79 @@ def is_str_literal(argument: Any) -> bool:
 
 
 @dataclasses.dataclass(frozen=True)
-class _ValueType:
-    """The value type an answer class takes, for checks and error messages."""
+class _TypeArgumentRule:
+    """The type arguments an answer class accepts, and how error messages name them.
+
+    Attributes:
+        example: str
+            A valid annotation, shown when the type argument is missing, such as
+            `NumberAnswer[float]`.
+        types: tuple[PythonNativeType, ...]
+            The Python types accepted, such as `int` and `float`, in the order messages list them.
+        str_literal: bool
+            Whether one `Literal` of strings is accepted, as for enums.
+        plain_model: bool
+            Whether a Pydantic model of plain fields is accepted, as for objects.
+    """
 
     example: str
-    accepts: Callable[[Any], bool]
-    expected: str
+    types: tuple[PythonNativeType, ...] = ()
+    str_literal: bool = False
+    plain_model: bool = False
+
+    def accepts(self, argument: Any) -> bool:
+        """Return whether `argument` is a type argument the answer class accepts."""
+
+        return (
+            argument in self.types
+            or (self.str_literal and is_str_literal(argument))
+            or (self.plain_model and is_plain_model(argument))
+        )
+
+    def describe_expected(self) -> str:
+        """Name the accepted type arguments for error messages, such as `int, float or date`."""
+
+        names = [accepted.__name__ for accepted in self.types]
+        if self.str_literal:
+            names.append(f"one Literal of strings, such as {self.example}")
+        if self.plain_model:
+            names.append("a Pydantic model of plain fields")
+        if len(names) == 1:
+            return names[0]
+        return f"{', '.join(names[:-1])} or {names[-1]}"
 
 
-def _is_number(argument: Any) -> bool:
-    return argument in NUMBER_TYPES
+_SOURCE_ONLY_LIST_ITEM_TYPES = tuple(
+    item_type for item_type in PYTHON_TO_CLAIRIC_LIST_ITEM_TYPE if item_type is not str
+)
+"""Item types of source-only lists: numbers and dates printed in the input, never text."""
 
-
-_NUMBER = "int or float"
-
-# Pydantic does not check a generic's type argument against the TypeVar's constraints or bound,
-# and pyright maps `bool` to `int` for constrained TypeVars, so the compiler checks it.
-_VALUE_TYPES: dict[type[BaseModel], _ValueType] = {
-    NumberAnswer: _ValueType("NumberAnswer[float]", _is_number, _NUMBER),
-    ComputeAnswer: _ValueType("ComputeAnswer[float]", _is_number, _NUMBER),
-    DurationAnswer: _ValueType("DurationAnswer[float]", _is_number, _NUMBER),
-    EstimateAnswer: _ValueType("EstimateAnswer[int, YourSettings]", _is_number, _NUMBER),
-    EnumAnswer: _ValueType(
-        'EnumAnswer[Literal["a", "b"]]',
-        is_str_literal,
-        'one Literal of strings, such as EnumAnswer[Literal["a", "b"]]',
+_ACCEPTED_TYPE_ARGUMENTS: dict[type[BaseModel], _TypeArgumentRule] = {
+    NumberAnswer: _TypeArgumentRule("NumberAnswer[float]", NUMBER_TYPES),
+    ComputeAnswer: _TypeArgumentRule("ComputeAnswer[float]", NUMBER_TYPES),
+    DurationAnswer: _TypeArgumentRule("DurationAnswer[float]", NUMBER_TYPES),
+    EstimateAnswer: _TypeArgumentRule("EstimateAnswer[int, YourSettings]", NUMBER_TYPES),
+    EnumAnswer: _TypeArgumentRule('EnumAnswer[Literal["a", "b"]]', str_literal=True),
+    ObjectAnswer: _TypeArgumentRule("ObjectAnswer[YourModel]", plain_model=True),
+    SourceOnlyAnswer: _TypeArgumentRule(
+        "SourceOnlyAnswer[date]", tuple(PYTHON_TO_CLAIRIC_SOURCE_ONLY_TYPE)
     ),
-    ObjectAnswer: _ValueType(
-        "ObjectAnswer[YourModel]", is_plain_model, "a Pydantic model of plain fields"
+    SourceOnlyListAnswer: _TypeArgumentRule(
+        "SourceOnlyListAnswer[float]", _SOURCE_ONLY_LIST_ITEM_TYPES
     ),
-    SourceOnlyAnswer: _ValueType(
-        "SourceOnlyAnswer[date]",
-        lambda argument: argument in PYTHON_TO_CLAIRIC_SOURCE_ONLY_TYPE,
-        "int, float, date, time or datetime",
-    ),
-    SourceOnlyListAnswer: _ValueType(
-        "SourceOnlyListAnswer[float]",
-        lambda argument: argument in (int, float, dt.date),
-        "int, float or date",
-    ),
-    ListAnswer: _ValueType(
-        "ListAnswer[str]",
-        lambda argument: argument in PYTHON_TO_CLAIRIC_LIST_ITEM_TYPE or is_plain_model(argument),
-        "str, int, float, date or a Pydantic model",
+    ListAnswer: _TypeArgumentRule(
+        "ListAnswer[str]", tuple(PYTHON_TO_CLAIRIC_LIST_ITEM_TYPE), plain_model=True
     ),
 }
-"""Answer classes parametrized with a value type."""
+"""Answer classes that take a value type, with the value types Clairic can answer.
+
+The answer classes declare these limits as TypeVar constraints and bounds, but nothing enforces
+them: Pydantic does not check a generic's type argument (see
+tests/test_clairic/test_compile/test_annotations.py::
+test_pydantic_accepts_type_arguments_outside_the_typevar_constraints), and pyright accepts
+`bool` where `int` is allowed (see `UnsupportedButAcceptedByPyright` in
+tests/typing/answer_types.py). So the compiler checks every type argument against this table.
+"""
 
 _ANSWERS: tuple[type[BaseModel], ...] = (
     TextAnswer,
@@ -155,9 +181,13 @@ _ANSWERS: tuple[type[BaseModel], ...] = (
     DateEstimateAnswer,
     ForecastAnswer,
 )
+"""Every answer class a field of an extraction model can be annotated with."""
+
 _SUPPORTED = ", ".join(
-    f"{answer.__name__}[...]" if answer in _VALUE_TYPES else answer.__name__ for answer in _ANSWERS
+    f"{answer.__name__}[...]" if answer in _ACCEPTED_TYPE_ARGUMENTS else answer.__name__
+    for answer in _ANSWERS
 )
+"""The answer classes, as listed in the error for a field annotated with anything else."""
 
 
 def _split_annotation(where: str, annotation: Any) -> tuple[type[BaseModel], Any]:
@@ -167,12 +197,12 @@ def _split_annotation(where: str, annotation: Any) -> tuple[type[BaseModel], Any
     if isinstance(annotation, type) and issubclass(annotation, BaseModel) and metadata:
         origin = metadata["origin"] or annotation
         if origin in _ANSWERS:
-            if origin not in _VALUE_TYPES:
+            if origin not in _ACCEPTED_TYPE_ARGUMENTS:
                 return origin, None
             if not metadata["args"]:
                 raise ModelDefinitionError(
                     f"{where}: parametrize {origin.__name__} with its value type, "
-                    f"for example {_VALUE_TYPES[origin].example}"
+                    f"for example {_ACCEPTED_TYPE_ARGUMENTS[origin].example}"
                 )
             return origin, metadata["args"][0]
     raise ModelDefinitionError(
@@ -184,10 +214,11 @@ def _split_annotation(where: str, annotation: Any) -> tuple[type[BaseModel], Any
 def _check_argument(where: str, origin: type[BaseModel], argument: Any) -> None:
     """Reject value types Clairic cannot answer."""
 
-    value_type = _VALUE_TYPES.get(origin)
-    if value_type is not None and not value_type.accepts(argument):
+    rule = _ACCEPTED_TYPE_ARGUMENTS.get(origin)
+    if rule is not None and not rule.accepts(argument):
         raise ModelDefinitionError(
-            f"{where}: parametrize {origin.__name__} with {value_type.expected}, got {argument!r}"
+            f"{where}: parametrize {origin.__name__} with {rule.describe_expected()}, "
+            f"got {argument!r}"
         )
 
 

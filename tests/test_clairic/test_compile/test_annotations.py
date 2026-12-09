@@ -137,6 +137,21 @@ class _BoolNumber(BaseModel):
     flag: NumberAnswer[bool]
 
 
+def test_pydantic_accepts_type_arguments_outside_the_typevar_constraints() -> None:
+    """Should define models whose type arguments break the TypeVar constraints, unchecked.
+
+    Pydantic does not check a generic's type argument, so the compiler has to: see
+    `_ACCEPTED_TYPE_ARGUMENTS` in clairic/_compile/annotations.py.
+    """
+
+    class Unchecked(BaseModel):
+        total: NumberAnswer[str]  # pyright: ignore[reportInvalidTypeArguments]
+        name: SourceOnlyAnswer[str]  # pyright: ignore[reportInvalidTypeArguments]
+
+    with pytest.raises(ModelDefinitionError, match="parametrize NumberAnswer with int or float"):
+        compile_fields(Unchecked)
+
+
 def test_missing_required_settings_fail_when_the_model_is_defined() -> None:
     """Should refuse an estimate without settings as soon as the model class is defined."""
 
