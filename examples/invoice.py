@@ -5,7 +5,7 @@ CLOUDFLARE_API_TOKEN (a local .env file works).
 """
 
 import datetime as dt
-from typing import Annotated, Literal
+from typing import Literal
 
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
@@ -16,12 +16,12 @@ from clairic import (
     ComputeAnswer,
     DateAnswer,
     EnumAnswer,
-    Estimate,
     EstimateAnswer,
-    List,
+    EstimateSettings,
     ListAnswer,
-    Number,
+    ListSettings,
     NumberAnswer,
+    NumberSettings,
     SourceOnlyAnswer,
     TextAnswer,
 )
@@ -32,17 +32,30 @@ INVOICE = (
 )
 
 
+class UsdAmount(NumberSettings):
+    """Amounts in dollars and cents."""
+
+    unit = "USD"
+    decimals = 2
+
+
+class PaymentDays(EstimateSettings):
+    """Days to pay, from 0 to 120, a whole number of days."""
+
+    min = 0
+    max = 120
+    step = 1
+
+
 class InvoiceExtraction(BaseModel):
     """What to extract, and how: each field is a Clairic answer."""
 
     invoice_number: TextAnswer
     due_date: DateAnswer = Field(description="Issue date plus the net payment days")
-    total: Annotated[NumberAnswer[float], Number(decimals=2, unit="USD")] = Field(
-        description="Amount due including shipping"
-    )
+    total: NumberAnswer[float, UsdAmount] = Field(description="Amount due including shipping")
     contacts: ListAnswer[str]
     po_number: TextAnswer = Field(description="Purchase order number")
-    days_to_pay: Annotated[EstimateAnswer[int], Estimate(min=0, max=120, step=1)] = Field(
+    days_to_pay: EstimateAnswer[int, PaymentDays] = Field(
         description="Days after issue until this invoice is paid"
     )
 
@@ -72,6 +85,12 @@ class Line(BaseModel):
     unit_price: float
 
 
+class FiftyLines(ListSettings):
+    """At most 50 lines."""
+
+    max_items = 50
+
+
 class OrderExtraction(BaseModel):
     """Choices, objects and printed values."""
 
@@ -79,7 +98,7 @@ class OrderExtraction(BaseModel):
     paid: BooleanAnswer
     method: EnumAnswer[Literal["card", "transfer", "cash"]]
     total: ComputeAnswer[float] = Field(description="Sum of quantity times unit price")
-    lines: Annotated[ListAnswer[Line], List(max_items=50)]
+    lines: ListAnswer[Line, FiftyLines]
 
 
 class Order(BaseModel):

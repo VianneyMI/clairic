@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, Literal, TypeVar
 
 from pydantic import (
     BaseModel,
@@ -71,7 +71,7 @@ class Result(BaseModel, Generic[M]):
             True when some generated answers are invalid or incomplete; their `value` is `None`.
             Clairic never truncates the input. The client also emits
             `ClairicInvalidAnswerWarning` naming those fields.
-        model: str
+        model: Literal["clairic-27b"] | str
             Clairic model that answered.
         request_id: str | None
             Workers AI request id, to quote when contacting Cloudflare.
@@ -82,14 +82,24 @@ class Result(BaseModel, Generic[M]):
     data: M
     usage: Usage
     truncated: bool
-    model: str
+    model: Literal["clairic-27b"] | str
     request_id: str | None = None
 
     @field_serializer("data", mode="wrap")
     def _serialize_data_by_alias(
         self, data: M, handler: SerializerFunctionWrapHandler, info: SerializationInfo
     ) -> Any:
-        # Answers arrive keyed by Clairic field name (the alias), so dump them the same way.
+        """Dump the answers by alias, since they arrive keyed by Clairic field name.
+
+        Args:
+            data: M
+                The extraction model to dump.
+            handler: SerializerFunctionWrapHandler
+                Pydantic's default serializer, unused: the model dumps itself.
+            info: SerializationInfo
+                The serialization context, whose `mode` is passed on.
+        """
+
         return data.model_dump(mode=info.mode, by_alias=True)
 
     def values_as(self, target: type[P]) -> P:
@@ -105,6 +115,7 @@ class Result(BaseModel, Generic[M]):
             target: type[P]
                 Pydantic model with plain value fields, such as `total: float | None`.
         """
+
         values: dict[str, Any] = {}
         for attribute in type(self.data).model_fields:
             answer = getattr(self.data, attribute)

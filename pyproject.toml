@@ -24,7 +24,8 @@ classifiers = [
 ]
 dependencies = [
     "httpx2>=2.16",
-    "pydantic>=2.7",
+    "pydantic>=2.11",  # first release that fills TypeVar defaults in generic models (PEP 696)
+    "typing_extensions>=4.12.2",  # TypeVar(default=...) on Python 3.11 and 3.12
 ]
 
 [project.urls]
@@ -60,6 +61,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "D"]
 ignore = [
     "D100", "D104", "D105", "D107",  # module, package, magic and __init__ docstrings are optional
     "D203", "D213",                  # use D211 and D212 (Google style)
+    "D202",                          # one blank line separates a docstring from the code after it
 ]
 
 [tool.ruff.lint.pydocstyle]
@@ -75,10 +77,11 @@ include = ["src", "tests", "scripts", "examples"]
 pythonVersion = "3.11"
 typeCheckingMode = "strict"
 venv = ".venv"
-extraPaths = ["src", "scripts"]
+extraPaths = ["src", "scripts", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "src"]
-pythonpath = ["scripts"]
+pythonpath = ["scripts", "tests"]
 markers = ["live: calls the real Cloudflare API (needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN)"]
-addopts = "-m 'not live' --doctest-modules"
+addopts = "-m 'not live' --doctest-modules --import-mode=importlib"
+doctest_optionflags = ["ELLIPSIS"]

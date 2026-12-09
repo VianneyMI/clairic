@@ -1,9 +1,9 @@
 import datetime as dt
-from typing import Annotated, Any
+from typing import Any
 
 import pytest
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from recorded import answers, load
+from recorded import load, read_answers
 
 from clairic._compile import build_data
 from clairic.answers import (
@@ -15,7 +15,13 @@ from clairic.answers import (
     TextAnswer,
 )
 from clairic.result import Result, Usage
-from clairic.specs import Estimate, Forecast
+from clairic.settings import EstimateSettings, ForecastSettings
+
+
+class PaymentDays(EstimateSettings):
+    min = 0
+    max = 120
+    step = 1
 
 
 class InvoiceExtraction(BaseModel):
@@ -24,7 +30,7 @@ class InvoiceExtraction(BaseModel):
     total: NumberAnswer[float]
     contacts: ListAnswer[str]
     po_number: TextAnswer
-    days_to_pay: Annotated[EstimateAnswer[int], Estimate(min=0, max=120, step=1)]
+    days_to_pay: EstimateAnswer[int, PaymentDays]
 
 
 class Invoice(BaseModel):
@@ -142,25 +148,32 @@ def test_values_as_fills_a_subset_of_fields() -> None:
 def test_values_as_exports_forecasts_as_lists() -> None:
     """Should export a forecast as the list of its point forecasts."""
 
+    class ThreeDays(ForecastSettings):
+        min = 0
+        max = 5000
+        horizon = 3
+
     class VisitorsExtraction(BaseModel):
-        next: Annotated[ForecastAnswer, Forecast(min=0, max=5000, horizon=3)]
+        next: ForecastAnswer[ThreeDays]
 
     class Visitors(BaseModel):
         next: list[float]
 
     visitors = _result(VisitorsExtraction, "forecast_no_interval").values_as(Visitors)
 
-    assert visitors.next == answers("forecast_no_interval")["next"]["value"]
+    assert visitors.next == read_answers("forecast_no_interval")["next"]["value"]
 
 
 def test_result_round_trips_through_json() -> None:
     """Should restore an equal result from its JSON dump."""
+
     result = _result(InvoiceExtraction, "invoice")
 
     restored = Result[InvoiceExtraction].model_validate_json(result.model_dump_json())
 
     assert restored == result
     assert restored.values_as(Invoice) == result.values_as(Invoice)
+    assert restored.data.days_to_pay.settings is PaymentDays  # settings live in the type
 
 
 def test_result_with_aliases_round_trips_through_json() -> None:

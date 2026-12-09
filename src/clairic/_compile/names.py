@@ -1,0 +1,37 @@
+"""Field names sent to Clairic."""
+
+from __future__ import annotations
+
+import re
+
+from pydantic.fields import FieldInfo
+
+from clairic.errors import ModelDefinitionError
+
+FIELD_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_.\-]{0,63}$")
+"""Field names the Clairic API accepts."""
+
+
+def resolve_clairic_name(where: str, attribute: str, info: FieldInfo) -> str:
+    """Return the field name sent to Clairic: the alias when set, else the attribute name.
+
+    Args:
+        where: str
+            The location of the field in error messages: `Model.attribute`, such as
+            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        attribute: str
+            The field's attribute name in its model.
+        info: FieldInfo
+            Pydantic's description of the field: its annotation, alias, description and metadata.
+    """
+
+    if info.validation_alias is not None and info.validation_alias != info.alias:
+        raise ModelDefinitionError(
+            f"{where}: validation_alias is not supported; use alias to rename the field"
+        )
+    name = info.alias or attribute
+    if not FIELD_NAME.match(name):
+        raise ModelDefinitionError(
+            f"{where}: Clairic field names must match {FIELD_NAME.pattern}, got {name!r}"
+        )
+    return name

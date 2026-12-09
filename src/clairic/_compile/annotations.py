@@ -1,0 +1,289 @@
+"""Reading a field's annotation: its answer class, value type and settings class."""
+
+from __future__ import annotations
+
+import dataclasses
+from typing import Any, Literal, cast, get_args, get_origin
+
+from pydantic import BaseModel
+from pydantic.fields import FieldInfo
+
+from clairic._compile.type_systems import (
+    NUMBER_TYPES,
+    PYTHON_TO_CLAIRIC_LIST_ITEM_TYPE,
+    PYTHON_TO_CLAIRIC_SOURCE_ONLY_TYPE,
+    PythonNativeType,
+)
+from clairic.answers import (
+    Answer,
+    BooleanAnswer,
+    ComputeAnswer,
+    DateAnswer,
+    DateEstimateAnswer,
+    DatetimeAnswer,
+    DurationAnswer,
+    EnumAnswer,
+    EstimateAnswer,
+    ForecastAnswer,
+    ListAnswer,
+    NumberAnswer,
+    ObjectAnswer,
+    SourceOnlyAnswer,
+    SourceOnlyListAnswer,
+    TextAnswer,
+    TimeAnswer,
+)
+from clairic.answers._base import read_settings_bound, read_settings_class
+from clairic.errors import ModelDefinitionError
+from clairic.settings import FieldSettings
+from clairic.settings._base import find_missing_settings
+
+
+@dataclasses.dataclass(frozen=True)
+class AnswerAnnotation:
+    """What a field's annotation says: the answer class, its value type and its settings.
+
+    Attributes:
+        origin: type[BaseModel]
+            The unparametrized answer class, such as `NumberAnswer`.
+        argument: Any
+            The value type, such as `float`, or `None` for answers without one.
+        settings: type[FieldSettings]
+            The settings class, the TypeVar's default when the annotation gives none.
+    """
+
+    origin: type[BaseModel]
+    argument: Any
+    settings: type[FieldSettings]
+
+
+def read_annotation(where: str, info: FieldInfo) -> AnswerAnnotation:
+    """Return what a field's annotation says, after checking it describes a Clairic field.
+
+    Args:
+        where: str
+            The location of the field in error messages: `Model.attribute`, such as
+            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        info: FieldInfo
+            Pydantic's description of the field: its annotation, alias, description and metadata.
+    """
+
+    origin, argument = _split_annotation(where, info.annotation)
+    _check_argument(where, origin, argument)
+    settings = _read_settings(where, info, origin)
+    return AnswerAnnotation(origin, argument, settings)
+
+
+def is_settings(item: Any) -> bool:
+    """Return whether `item` is a settings class."""
+
+    return isinstance(item, type) and issubclass(item, FieldSettings)
+
+
+def is_plain_model(argument: Any) -> bool:
+    """Return whether `argument` is a Pydantic model other than an answer, to describe objects."""
+
+    return (
+        isinstance(argument, type)
+        and issubclass(argument, BaseModel)
+        and not issubclass(argument, Answer)
+    )
+
+
+def is_str_literal(argument: Any) -> bool:
+    """Return whether `argument` is one `Literal` of strings."""
+
+    return get_origin(argument) is Literal and all(isinstance(v, str) for v in get_args(argument))
+
+
+@dataclasses.dataclass(frozen=True)
+class _TypeArgumentRule:
+    """The type arguments an answer class accepts, and how error messages name them.
+
+    Attributes:
+        example: str
+            A valid annotation, shown when the type argument is missing, such as
+            `NumberAnswer[float]`.
+        types: tuple[PythonNativeType, ...]
+            The Python types accepted, such as `int` and `float`, in the order messages list them.
+        str_literal: bool
+            Whether one `Literal` of strings is accepted, as for enums.
+        plain_model: bool
+            Whether a Pydantic model of plain fields is accepted, as for objects.
+    """
+
+    example: str
+    types: tuple[PythonNativeType, ...] = ()
+    str_literal: bool = False
+    plain_model: bool = False
+
+    def accepts(self, argument: Any) -> bool:
+        """Return whether `argument` is a type argument the answer class accepts."""
+
+        return (
+            argument in self.types
+            or (self.str_literal and is_str_literal(argument))
+            or (self.plain_model and is_plain_model(argument))
+        )
+
+    def describe_expected(self) -> str:
+        """Name the accepted type arguments for error messages, such as `int, float or date`."""
+
+        names = [accepted.__name__ for accepted in self.types]
+        if self.str_literal:
+            names.append(f"one Literal of strings, such as {self.example}")
+        if self.plain_model:
+            names.append("a Pydantic model of plain fields")
+        if len(names) == 1:
+            return names[0]
+        return f"{', '.join(names[:-1])} or {names[-1]}"
+
+
+_SOURCE_ONLY_LIST_ITEM_TYPES = tuple(
+    item_type for item_type in PYTHON_TO_CLAIRIC_LIST_ITEM_TYPE if item_type is not str
+)
+"""Item types of source-only lists: numbers and dates printed in the input, never text."""
+
+_ACCEPTED_TYPE_ARGUMENTS: dict[type[BaseModel], _TypeArgumentRule] = {
+    NumberAnswer: _TypeArgumentRule("NumberAnswer[float]", NUMBER_TYPES),
+    ComputeAnswer: _TypeArgumentRule("ComputeAnswer[float]", NUMBER_TYPES),
+    DurationAnswer: _TypeArgumentRule("DurationAnswer[float]", NUMBER_TYPES),
+    EstimateAnswer: _TypeArgumentRule("EstimateAnswer[int, YourSettings]", NUMBER_TYPES),
+    EnumAnswer: _TypeArgumentRule('EnumAnswer[Literal["a", "b"]]', str_literal=True),
+    ObjectAnswer: _TypeArgumentRule("ObjectAnswer[YourModel]", plain_model=True),
+    SourceOnlyAnswer: _TypeArgumentRule(
+        "SourceOnlyAnswer[date]", tuple(PYTHON_TO_CLAIRIC_SOURCE_ONLY_TYPE)
+    ),
+    SourceOnlyListAnswer: _TypeArgumentRule(
+        "SourceOnlyListAnswer[float]", _SOURCE_ONLY_LIST_ITEM_TYPES
+    ),
+    ListAnswer: _TypeArgumentRule(
+        "ListAnswer[str]", tuple(PYTHON_TO_CLAIRIC_LIST_ITEM_TYPE), plain_model=True
+    ),
+}
+"""Answer classes that take a value type, with the value types Clairic can answer.
+
+The answer classes declare these limits as TypeVar constraints and bounds, but nothing enforces
+them: Pydantic does not check a generic's type argument (see
+tests/test_clairic/test_compile/test_annotations.py::
+test_pydantic_accepts_type_arguments_outside_the_typevar_constraints), and pyright accepts
+`bool` where `int` is allowed (see `UnsupportedButAcceptedByPyright` in
+tests/typing/answer_types.py). So the compiler checks every type argument against this table.
+"""
+
+_ANSWERS: tuple[type[BaseModel], ...] = (
+    TextAnswer,
+    NumberAnswer,
+    ComputeAnswer,
+    BooleanAnswer,
+    EnumAnswer,
+    ObjectAnswer,
+    SourceOnlyAnswer,
+    SourceOnlyListAnswer,
+    DateAnswer,
+    TimeAnswer,
+    DatetimeAnswer,
+    DurationAnswer,
+    ListAnswer,
+    EstimateAnswer,
+    DateEstimateAnswer,
+    ForecastAnswer,
+)
+"""Every answer class a field of an extraction model can be annotated with."""
+
+_SUPPORTED = ", ".join(
+    f"{answer.__name__}[...]" if answer in _ACCEPTED_TYPE_ARGUMENTS else answer.__name__
+    for answer in _ANSWERS
+)
+"""The answer classes, as listed in the error for a field annotated with anything else."""
+
+
+def _split_annotation(where: str, annotation: Any) -> tuple[type[BaseModel], Any]:
+    """Return the unparametrized answer class of an annotation and its value type, if any.
+
+    Args:
+        where: str
+            The location of the field in error messages: `Model.attribute`, such as
+            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        annotation: Any
+            The field's annotation, such as `NumberAnswer[float, UsdAmount]`.
+    """
+
+    metadata = getattr(annotation, "__pydantic_generic_metadata__", None)
+    if isinstance(annotation, type) and issubclass(annotation, BaseModel) and metadata:
+        origin = metadata["origin"] or annotation
+        if origin in _ANSWERS:
+            if origin not in _ACCEPTED_TYPE_ARGUMENTS:
+                return origin, None
+            if not metadata["args"]:
+                raise ModelDefinitionError(
+                    f"{where}: parametrize {origin.__name__} with its value type, "
+                    f"for example {_ACCEPTED_TYPE_ARGUMENTS[origin].example}"
+                )
+            return origin, metadata["args"][0]
+    raise ModelDefinitionError(
+        f"{where}: annotate the field with a Clairic answer type ({_SUPPORTED}), "
+        f"got {annotation!r}. Answers already allow a None value; do not wrap them in Optional"
+    )
+
+
+def _check_argument(where: str, origin: type[BaseModel], argument: Any) -> None:
+    """Reject value types Clairic cannot answer.
+
+    Args:
+        where: str
+            The location of the field in error messages: `Model.attribute`, such as
+            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        origin: type[BaseModel]
+            The unparametrized answer class, such as `NumberAnswer`.
+        argument: Any
+            The value type the annotation gives, such as `float`.
+    """
+
+    rule = _ACCEPTED_TYPE_ARGUMENTS.get(origin)
+    if rule is not None and not rule.accepts(argument):
+        raise ModelDefinitionError(
+            f"{where}: parametrize {origin.__name__} with {rule.describe_expected()}, "
+            f"got {argument!r}"
+        )
+
+
+def _read_settings(where: str, info: FieldInfo, origin: type[BaseModel]) -> type[FieldSettings]:
+    """Return the settings class of a field, read from its annotation's last type argument.
+
+    Args:
+        where: str
+            The location of the field in error messages: `Model.attribute`, such as
+            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        info: FieldInfo
+            Pydantic's description of the field: its annotation, alias, description and metadata.
+        origin: type[BaseModel]
+            The unparametrized answer class, whose settings TypeVar bounds the settings class.
+    """
+
+    for item in info.metadata:
+        if is_settings(item):
+            raise ModelDefinitionError(
+                f"{where}: pass {item.__name__} as the answer's last type argument, such as "
+                f"{origin.__name__}[..., {item.__name__}], not in Annotated"
+            )
+    bound = read_settings_bound(origin)
+    # `_split_annotation` already checked that the annotation is an answer class.
+    settings = read_settings_class(cast("type[BaseModel]", info.annotation))
+    if settings is None:
+        raise ModelDefinitionError(
+            f"{where}: {origin.__name__} needs settings: subclass {bound.__name__} and pass it as "
+            f"the last type argument, such as {origin.__name__}[..., YourSettings]"
+        )
+    if not (is_settings(settings) and issubclass(settings, bound)):
+        raise ModelDefinitionError(
+            f"{where}: {getattr(settings, '__name__', repr(settings))} does not apply to "
+            f"{origin.__name__}; use a subclass of {bound.__name__}"
+        )
+    missing = find_missing_settings(settings)
+    if missing:
+        raise ModelDefinitionError(
+            f"{where}: {settings.__name__} leaves {', '.join(missing)} unset; subclass it and set "
+            "them"
+        )
+    return settings
