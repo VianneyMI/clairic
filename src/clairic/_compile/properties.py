@@ -75,12 +75,14 @@ def compile_properties(field_path: str, model: ObjectModelType) -> dict[str, Pro
     result: dict[str, PropertyDefinition] = {}
     for attribute, info in model.model_fields.items():
         property_path = f"{field_path} ({model.__name__}.{attribute})"
-        if any(is_settings(item) for item in info.metadata):
-            raise ModelDefinitionError(f"{property_path}: object properties take no settings")
+        for item in info.metadata:
+            if is_settings(item):
+                raise ModelDefinitionError(f"{property_path}: object properties take no settings")
         prop = _compile_property(property_path, info.annotation)
         if info.description:
             prop["instructions"] = info.description
-        result[resolve_clairic_name(property_path, attribute, info)] = prop
+        name = resolve_clairic_name(property_path, attribute, info)
+        result[name] = prop
     return result
 
 
@@ -100,7 +102,10 @@ def _compile_property(field_path: str, annotation: Any) -> PropertyDefinition:
     """
 
     if get_origin(annotation) in (Union, UnionType):
-        members = [member for member in get_args(annotation) if member is not type(None)]
+        members: list[Any] = []
+        for member in get_args(annotation):
+            if member is not type(None):
+                members.append(member)
         if len(members) == 1:
             annotation = members[0]
     if annotation in _PYTHON_TO_CLAIRIC_PROPERTY:

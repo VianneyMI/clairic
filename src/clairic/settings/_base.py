@@ -5,7 +5,6 @@ from __future__ import annotations
 import dataclasses
 import datetime as dt
 import functools
-from collections.abc import Mapping
 from types import UnionType
 from typing import (
     Any,
@@ -131,7 +130,7 @@ class _Schema:
             Type of each setting, by snake_case name.
         required: frozenset[str]
             Settings that have no default.
-        keys: Mapping[str, str]
+        keys: dict[str, str]
             Key Clairic expects for each setting whose name differs, such as `max_length` sent as
             `maxLength`.
     """
@@ -139,7 +138,7 @@ class _Schema:
     owner: type[FieldSettings]
     types: dict[str, Any]
     required: frozenset[str]
-    keys: Mapping[str, str]
+    keys: dict[str, str]
 
 
 _SCHEMAS: dict[type[FieldSettings], _Schema] = {}
@@ -177,7 +176,7 @@ class FieldSettings(metaclass=_SettingsMeta):
     """
 
     def __init_subclass__(
-        cls, *, _declares: bool = False, _keys: Mapping[str, str] | None = None, **kwargs: Any
+        cls, *, _declares: bool = False, _keys: dict[str, str] | None = None, **kwargs: Any
     ) -> None:
         super().__init_subclass__(**kwargs)
         if _declares:
@@ -191,13 +190,13 @@ class FieldSettings(metaclass=_SettingsMeta):
         """Check the ranges of the settings. Each field type's settings class overrides it."""
 
 
-def _declare(cls: type[FieldSettings], keys: Mapping[str, str]) -> None:
+def _declare(cls: type[FieldSettings], keys: dict[str, str]) -> None:
     """Record the settings a field type's settings class declares as `ClassVar`.
 
     Args:
         cls: type[FieldSettings]
             Settings class of a field type, such as `NumberSettings`.
-        keys: Mapping[str, str]
+        keys: dict[str, str]
             Key Clairic expects for each setting whose name differs, such as `maxLength`.
     """
 
@@ -208,7 +207,11 @@ def _declare(cls: type[FieldSettings], keys: Mapping[str, str]) -> None:
         if get_origin(hint) is not ClassVar:
             raise TypeError(f"{cls.__name__}.{name}: declare settings as ClassVar")
         (types[name],) = get_args(hint)
-    required = frozenset(name for name in types if not hasattr(cls, name))
+    unset: list[str] = []
+    for name in types:
+        if not hasattr(cls, name):
+            unset.append(name)
+    required = frozenset(unset)
     _SCHEMAS[cls] = _Schema(owner=cls, types=types, required=required, keys=keys)
 
 
@@ -233,9 +236,10 @@ def _validate(cls: type[FieldSettings]) -> None:
         )
     for name in vars(cls):
         if not name.startswith("_") and name not in schema.types:
+            settings_names = ", ".join(schema.types)
             raise TypeError(
                 f"{cls.__name__}.{name} is not a setting of {schema.owner.__name__}; its settings "
-                f"are {', '.join(schema.types)}"
+                f"are {settings_names}"
             )
     missing = find_missing_settings(cls)
     if missing:
@@ -269,8 +273,9 @@ def _check_type(cls: type[FieldSettings], name: str, value: Any, expected: Any) 
     except ValidationError:
         choices = _list_choices(expected)
         if isinstance(value, str) and choices:
+            choices_names = ", ".join(choices)
             raise ValueError(
-                f"{cls.__name__}.{name} must be one of {', '.join(choices)}, got {value!r}"
+                f"{cls.__name__}.{name} must be one of {choices_names}, got {value!r}"
             ) from None
         expected_name = _describe(expected)
         raise TypeError(f"{cls.__name__}.{name} must be {expected_name}, got {value!r}") from None
@@ -391,7 +396,7 @@ def build_settings_payload(settings: type[FieldSettings]) -> SettingsPayload:
     """
 
     schema = _find_schema(settings)
-    keys: Mapping[str, str] = schema.keys if schema else {}
+    keys: dict[str, str] = schema.keys if schema else {}
     payload: dict[str, Any] = {}
     for name, value in read_settings(settings).items():
         if value is None:
@@ -400,7 +405,8 @@ def build_settings_payload(settings: type[FieldSettings]) -> SettingsPayload:
             value = value.isoformat()
         elif isinstance(value, tuple):
             value = list(cast("tuple[Any, ...]", value))
-        payload[keys.get(name, name)] = value
+        key = keys.get(name, name)
+        payload[key] = value
     # Built key by key from the settings class's schema; the drift test in
     # tests/test_clairic/test_settings/test_base.py checks every key is a SettingsPayload key.
     settings_payload = cast("SettingsPayload", payload)
