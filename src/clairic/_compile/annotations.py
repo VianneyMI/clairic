@@ -49,11 +49,12 @@ class AnswerAnnotation:
 
     Attributes:
         origin: AnswerType
-            The unparametrized answer class, such as `NumberAnswer`.
+            Unparametrized answer class, such as `NumberAnswer`.
         type_argument: TypeArgument | None
-            The type argument, such as `float`, or `None` for answers without one.
+            Type argument, such as `float`, or `None` for answers without one.
         settings: type[FieldSettings]
-            The settings class, the TypeVar's default when the annotation gives none.
+            Settings class: the last type argument, or the settings TypeVar's default when the
+            annotation gives none.
     """
 
     origin: AnswerType
@@ -66,8 +67,8 @@ def read_annotation(field_path: str, info: FieldInfo) -> AnswerAnnotation:
 
     Args:
         field_path: str
-            The path of the field, quoted by error messages: `Model.attribute`, such as
-            `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
+            Path of the field in error messages: `Model.attribute`, such as `Invoice.total`, or
+            `Invoice.party (Party.name)` for a property of an object.
         info: FieldInfo
             Pydantic's description of the field: its annotation, alias, description and metadata.
 
@@ -134,14 +135,14 @@ def is_str_literal(argument: Any) -> bool:
 
 @dataclasses.dataclass(frozen=True)
 class _TypeArgumentRule:
-    """The type arguments an answer class accepts, and how error messages name them.
+    """Type arguments an answer class accepts, and how error messages name them.
 
     Attributes:
         example: str
-            A valid annotation, shown when the type argument is missing, such as
+            Valid annotation, shown when the type argument is missing, such as
             `NumberAnswer[float]`.
         types: tuple[PythonNativeType, ...]
-            The Python types accepted, such as `int` and `float`, in the order messages list them.
+            Python types accepted, such as `int` and `float`, in the order error messages list them.
         str_literal: bool
             Whether one `Literal` of strings is accepted, as for enums.
         plain_model: bool
@@ -154,7 +155,7 @@ class _TypeArgumentRule:
     plain_model: bool = False
 
     def accepts(self, argument: Any) -> bool:
-        """Return whether `argument` is a type argument the answer class accepts."""
+        """Return whether `argument` is a type argument that this rule accepts."""
 
         is_accepted_type = argument in self.types
         is_accepted_literal = self.str_literal and is_str_literal(argument)
@@ -240,7 +241,7 @@ _SUPPORTED = ", ".join(
     f"{answer.__name__}[...]" if answer in _ACCEPTED_TYPE_ARGUMENTS else answer.__name__
     for answer in _ANSWERS
 )
-"""The answer classes, as listed in the error for a field annotated with anything else."""
+"""Answer classes, as listed by the error for a field annotated with anything else."""
 
 
 def _split_annotation(field_path: str, annotation: Any) -> tuple[AnswerType, Any]:
@@ -248,10 +249,10 @@ def _split_annotation(field_path: str, annotation: Any) -> tuple[AnswerType, Any
 
     Args:
         field_path: str
-            The path of the field, quoted by error messages: `Model.attribute`, such as
-            `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
+            Path of the field in error messages: `Model.attribute`, such as `Invoice.total`, or
+            `Invoice.party (Party.name)` for a property of an object.
         annotation: Any
-            The field's annotation, such as `NumberAnswer[float, UsdAmount]`.
+            Annotation of the field, such as `NumberAnswer[float, UsdAmount]`.
 
     Usage:
     >>> origin, type_argument = _split_annotation("Invoice.total", NumberAnswer[float])
@@ -283,12 +284,12 @@ def _check_type_argument(field_path: str, origin: AnswerType, type_argument: Any
 
     Args:
         field_path: str
-            The path of the field, quoted by error messages: `Model.attribute`, such as
-            `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
+            Path of the field in error messages: `Model.attribute`, such as `Invoice.total`, or
+            `Invoice.party (Party.name)` for a property of an object.
         origin: AnswerType
-            The unparametrized answer class, such as `NumberAnswer`.
+            Unparametrized answer class, such as `NumberAnswer`.
         type_argument: Any
-            The type argument the annotation gives, such as `float`.
+            Type argument read from the annotation, such as `float`.
     """
 
     rule = _ACCEPTED_TYPE_ARGUMENTS.get(origin)
@@ -304,12 +305,12 @@ def _read_settings(field_path: str, info: FieldInfo, origin: AnswerType) -> type
 
     Args:
         field_path: str
-            The path of the field, quoted by error messages: `Model.attribute`, such as
-            `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
+            Path of the field in error messages: `Model.attribute`, such as `Invoice.total`, or
+            `Invoice.party (Party.name)` for a property of an object.
         info: FieldInfo
             Pydantic's description of the field: its annotation, alias, description and metadata.
         origin: AnswerType
-            The unparametrized answer class, whose settings TypeVar bounds the settings class.
+            Unparametrized answer class, whose settings TypeVar bounds the settings class.
     """
 
     for item in info.metadata:

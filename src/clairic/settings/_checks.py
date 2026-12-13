@@ -15,9 +15,9 @@ def check_null_threshold(owner: str, null_threshold: float | None) -> None:
 
     Args:
         owner: str
-            The name of the settings class, which error messages quote.
+            Name of the settings class, which error messages quote.
         null_threshold: float | None
-            The probability of absence above which the answer is `None`.
+            Probability of absence above which Clairic answers `None`.
     """
 
     if null_threshold is not None and not 0 < null_threshold <= 1:
@@ -29,9 +29,9 @@ def check_decimals(owner: str, decimals: int | None) -> None:
 
     Args:
         owner: str
-            The name of the settings class, which error messages quote.
+            Name of the settings class, which error messages quote.
         decimals: int | None
-            The number of decimals to round to.
+            Number of decimals to round to.
     """
 
     if decimals is not None and not 0 <= decimals <= 6:
@@ -43,9 +43,9 @@ def check_horizon(owner: str, horizon: int) -> None:
 
     Args:
         owner: str
-            The name of the settings class, which error messages quote.
+            Name of the settings class, which error messages quote.
         horizon: int
-            The number of steps to forecast.
+            Number of steps to forecast.
     """
 
     if not 1 <= horizon <= 64:
@@ -59,15 +59,15 @@ def check_number_bounds(
 
     Args:
         owner: str
-            The name of the settings class, which error messages quote.
+            Name of the settings class, which error messages quote.
         min: float
-            The lowest value of the estimate.
+            Lowest value of an estimate or forecast.
         max: float
-            The highest value of the estimate.
+            Highest value of an estimate or forecast.
         step: float | None
-            The grid spacing, or `None` for none.
+            Grid spacing, or `None` for none.
         scale: str | None
-            The scale of the grid, such as `log`.
+            Scale of the grid, such as `log`.
     """
 
     if not (math.isfinite(min) and math.isfinite(max)):
@@ -84,13 +84,13 @@ def check_date_bounds(owner: str, min: dt.date, max: dt.date, step: float | str 
 
     Args:
         owner: str
-            The name of the settings class, which error messages quote.
+            Name of the settings class, which error messages quote.
         min: dt.date
-            The earliest date of the estimate.
+            Earliest date of a date estimate.
         max: dt.date
-            The latest date of the estimate.
+            Latest date of a date estimate.
         step: float | str | None
-            The grid spacing in days, a calendar unit such as `month`, or `None`.
+            Grid spacing in days, a calendar unit such as `month`, or `None`.
     """
 
     if not min < max:
@@ -104,9 +104,9 @@ def check_step(owner: str, step: float | None) -> None:
 
     Args:
         owner: str
-            The name of the settings class, which error messages quote.
+            Name of the settings class, which error messages quote.
         step: float | None
-            The grid spacing, or `None` for none.
+            Grid spacing, or `None` for none.
     """
 
     if step is not None and not step > 0:

@@ -1,4 +1,4 @@
-"""The Clairic clients.
+"""Clairic clients.
 
 - `clients`: `Clairic` and `AsyncClairic`.
 - `request`: credentials, endpoint, headers and body of a request.

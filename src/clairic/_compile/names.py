@@ -17,10 +17,10 @@ def resolve_clairic_name(field_path: str, attribute: str, info: FieldInfo) -> st
 
     Args:
         field_path: str
-            The path of the field, quoted by error messages: `Model.attribute`, such as
-            `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
+            Path of the field in error messages: `Model.attribute`, such as `Invoice.total`, or
+            `Invoice.party (Party.name)` for a property of an object.
         attribute: str
-            The field's attribute name in its model.
+            Attribute name of the field in its extraction model.
         info: FieldInfo
             Pydantic's description of the field: its annotation, alias, description and metadata.
 

@@ -29,7 +29,7 @@ _SOURCE_ONLY_ANSWERS = (SourceOnlyAnswer, SourceOnlyListAnswer)
 
 
 class AnswerClassKeys(TypedDict, total=False):
-    """The keys of a field definition that the answer class implies, whatever its type argument.
+    """Keys of a field definition that the answer class implies, whatever its type argument.
 
     Attributes:
         source_only: bool
@@ -41,7 +41,7 @@ class AnswerClassKeys(TypedDict, total=False):
 
 
 class FieldDefinition(SettingsPayload, TypeArgumentKeys, AnswerClassKeys, total=False):
-    """The definition of one Clairic field, as sent in the request's `fields`.
+    """Definition of one field, as sent in the `fields` of a Clairic request.
 
     It holds the field `type`, its `instructions`, and the keys implied by the answer class
     (`AnswerClassKeys`), by the type argument (`TypeArgumentKeys`) and by the settings class
@@ -49,7 +49,7 @@ class FieldDefinition(SettingsPayload, TypeArgumentKeys, AnswerClassKeys, total=
 
     Attributes:
         type: ClairicType
-            The Clairic field type, such as `number` or `list`.
+            Clairic field type, such as `number` or `list`.
         instructions: str
             What to extract, given by the field's description.
     """
@@ -94,9 +94,9 @@ def build_data(model: type[M], answers: dict[str, RawAnswer]) -> M:
 
     Args:
         model: type[M]
-            The extraction model the request was compiled from.
+            Extraction model that receives the answers.
         answers: dict[str, RawAnswer]
-            The raw answers of the response, keyed by Clairic field name.
+            Raw answers of a Clairic response, keyed by Clairic field name.
     """
 
     data = model.model_validate(answers)
@@ -114,9 +114,9 @@ def _compile_field(
 
     Args:
         model: ExtractionModelType
-            The extraction model the field belongs to.
+            Extraction model that declares the field.
         attribute: str
-            The field's attribute name in `model`.
+            Attribute name of the field in `model`.
         info: FieldInfo
             Pydantic's description of the field: its annotation, alias, description and metadata.
 

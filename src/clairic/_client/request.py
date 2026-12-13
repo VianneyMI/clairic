@@ -18,17 +18,17 @@ API_TOKEN_VARIABLE = "CLOUDFLARE_API_TOKEN"
 
 
 class ClairicRequest(TypedDict):
-    """The body of a Clairic request.
+    """Body of a Clairic request.
 
     Attributes:
         model: Literal["clairic"]
-            The model to run.
+            Workers AI model to run: always `clairic`.
         state: str
-            The text to extract from.
+            Text to extract from.
         fields: dict[str, FieldDefinition]
-            The definition of each field to extract, keyed by Clairic field name.
+            Definition of each field to extract, keyed by Clairic field name.
         reference_date: NotRequired[str]
-            The ISO date relative dates are resolved against; Clairic's default when absent.
+            ISO date that relative dates are resolved against; Clairic's default when absent.
     """
 
     model: Literal["clairic"]
@@ -42,11 +42,9 @@ def resolve_credentials(account_id: str | None, api_token: str | None) -> tuple[
 
     Args:
         account_id: str | None
-            The Cloudflare account id passed to the client, or `None` to read
-            `CLOUDFLARE_ACCOUNT_ID`.
+            Cloudflare account id given to the client, or `None` to read `CLOUDFLARE_ACCOUNT_ID`.
         api_token: str | None
-            The Cloudflare API token passed to the client, or `None` to read
-            `CLOUDFLARE_API_TOKEN`.
+            Cloudflare API token given to the client, or `None` to read `CLOUDFLARE_API_TOKEN`.
     """
 
     account_id = account_id or os.environ.get(ACCOUNT_ID_VARIABLE)
@@ -67,9 +65,9 @@ def build_endpoint(base_url: str, account_id: str) -> str:
 
     Args:
         base_url: str
-            The Cloudflare API root, such as `https://api.cloudflare.com/client/v4`.
+            Cloudflare API root, such as `https://api.cloudflare.com/client/v4`.
         account_id: str
-            The Cloudflare account id.
+            Cloudflare account id.
 
     Usage:
     >>> build_endpoint("https://api.cloudflare.com/client/v4/", "abc123")
@@ -82,11 +80,11 @@ def build_endpoint(base_url: str, account_id: str) -> str:
 
 
 def build_headers(api_token: str) -> dict[str, str]:
-    """Return the request headers: the bearer token and the SDK's user agent.
+    """Return the headers of a Clairic request: the bearer token and the SDK's user agent.
 
     Args:
         api_token: str
-            The Cloudflare API token, sent as a bearer token.
+            Cloudflare API token, sent as a bearer token.
 
     Usage:
     >>> build_headers("my-token")
@@ -102,15 +100,15 @@ def build_headers(api_token: str) -> dict[str, str]:
 def build_body(
     state: str, model: ExtractionModelType, reference_date: dt.date | None
 ) -> ClairicRequest:
-    """Return the request body; the model is compiled first, so its errors come before any other.
+    """Return the body of a Clairic request; `model` is compiled first, so its errors come first.
 
     Args:
         state: str
-            The text to extract from.
+            Text to extract from.
         model: ExtractionModelType
-            The extraction model, compiled into the Clairic `fields`.
+            Extraction model, compiled into the `fields` of the request.
         reference_date: dt.date | None
-            The date relative dates are resolved against, or `None` for Clairic's default.
+            Date that relative dates are resolved against, or `None` for Clairic's default.
 
     Usage:
     >>> from pydantic import create_model

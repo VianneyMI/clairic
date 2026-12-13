@@ -53,9 +53,9 @@ class ComputeAnswer(TypedAnswer, Generic[N, ComputeSettingsT]):
 
     Attributes:
         value: N | None
-            The computed number, or `None` when the input does not determine it.
+            Computed number, or `None` when the input does not determine it.
         guess: N | None
-            The best candidate result, reported even when `value` is `None`.
+            Best candidate result, reported even when `value` is `None`.
     """
 
     type: Literal["compute"] = "compute"
@@ -64,7 +64,7 @@ class ComputeAnswer(TypedAnswer, Generic[N, ComputeSettingsT]):
 
     @property
     def settings(self) -> type[ComputeSettingsT]:
-        """The settings class the field was declared with, read from the answer's type."""
+        """Settings class given as the last type argument of this answer class."""
 
         answer_class = type(self)
         settings: type[ComputeSettingsT] = read_settings_class(answer_class)
@@ -79,9 +79,9 @@ class DateAnswer(TypedAnswer, Generic[DateSettingsT]):
 
     Attributes:
         value: date | None
-            The date, or `None` when the input does not determine it.
+            Date, or `None` when the input does not determine it.
         guess: date | None
-            The best candidate date, reported even when `value` is `None`.
+            Best candidate date, reported even when `value` is `None`.
     """
 
     type: Literal["date"] = "date"
@@ -90,7 +90,7 @@ class DateAnswer(TypedAnswer, Generic[DateSettingsT]):
 
     @property
     def settings(self) -> type[DateSettingsT]:
-        """The settings class the field was declared with, read from the answer's type."""
+        """Settings class given as the last type argument of this answer class."""
 
         answer_class = type(self)
         settings: type[DateSettingsT] = read_settings_class(answer_class)
@@ -102,9 +102,9 @@ class TimeAnswer(TypedAnswer, Generic[TimeSettingsT]):
 
     Attributes:
         value: time | None
-            The time, or `None` when the input does not determine it.
+            Time, or `None` when the input does not determine it.
         guess: time | None
-            The best candidate time, reported even when `value` is `None`.
+            Best candidate time, reported even when `value` is `None`.
     """
 
     type: Literal["time"] = "time"
@@ -113,7 +113,7 @@ class TimeAnswer(TypedAnswer, Generic[TimeSettingsT]):
 
     @property
     def settings(self) -> type[TimeSettingsT]:
-        """The settings class the field was declared with, read from the answer's type."""
+        """Settings class given as the last type argument of this answer class."""
 
         answer_class = type(self)
         settings: type[TimeSettingsT] = read_settings_class(answer_class)
@@ -125,9 +125,9 @@ class DatetimeAnswer(TypedAnswer, Generic[DatetimeSettingsT]):
 
     Attributes:
         value: datetime | None
-            The date and time, or `None` when the input does not determine them.
+            Date and time, or `None` when the input does not determine them.
         guess: datetime | None
-            The best candidate, reported even when `value` is `None`.
+            Best candidate date and time, reported even when `value` is `None`.
     """
 
     type: Literal["datetime"] = "datetime"
@@ -136,7 +136,7 @@ class DatetimeAnswer(TypedAnswer, Generic[DatetimeSettingsT]):
 
     @property
     def settings(self) -> type[DatetimeSettingsT]:
-        """The settings class the field was declared with, read from the answer's type."""
+        """Settings class given as the last type argument of this answer class."""
 
         answer_class = type(self)
         settings: type[DatetimeSettingsT] = read_settings_class(answer_class)
@@ -152,11 +152,11 @@ class DurationAnswer(TypedAnswer, Generic[N, DurationSettingsT]):
 
     Attributes:
         value: N | None
-            The duration in `unit`, or `None` when the input does not determine it.
+            Duration in `unit`, or `None` when the input does not determine it.
         guess: N | None
-            The best candidate duration, reported even when `value` is `None`.
+            Best candidate duration, reported even when `value` is `None`.
         unit: DurationUnit
-            The unit of `value` and `guess`.
+            Unit of `value` and `guess`.
     """
 
     type: Literal["duration"] = "duration"
@@ -166,7 +166,7 @@ class DurationAnswer(TypedAnswer, Generic[N, DurationSettingsT]):
 
     @property
     def settings(self) -> type[DurationSettingsT]:
-        """The settings class the field was declared with, read from the answer's type."""
+        """Settings class given as the last type argument of this answer class."""
 
         answer_class = type(self)
         settings: type[DurationSettingsT] = read_settings_class(answer_class)

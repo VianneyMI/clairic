@@ -61,7 +61,7 @@ class EstimateAnswer(Answer, Generic[N, EstimateSettingsT]):
 
     @property
     def settings(self) -> type[EstimateSettingsT]:
-        """The settings class the field was declared with, read from the answer's type."""
+        """Settings class given as the last type argument of this answer class."""
 
         answer_class = type(self)
         settings: type[EstimateSettingsT] = read_settings_class(answer_class)
@@ -98,7 +98,7 @@ class DateEstimateAnswer(Answer, Generic[DateEstimateSettingsT]):
 
     @property
     def settings(self) -> type[DateEstimateSettingsT]:
-        """The settings class the field was declared with, read from the answer's type."""
+        """Settings class given as the last type argument of this answer class."""
 
         answer_class = type(self)
         settings: type[DateEstimateSettingsT] = read_settings_class(answer_class)
@@ -172,7 +172,7 @@ class ForecastAnswer(Answer, Generic[ForecastSettingsT]):
 
     @property
     def settings(self) -> type[ForecastSettingsT]:
-        """The settings class the field was declared with, read from the answer's type."""
+        """Settings class given as the last type argument of this answer class."""
 
         answer_class = type(self)
         settings: type[ForecastSettingsT] = read_settings_class(answer_class)

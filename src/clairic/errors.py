@@ -38,7 +38,7 @@ class APIError(ClairicError):
         message: str
             Error message returned by Cloudflare.
         status_code: int
-            HTTP status of the response.
+            HTTP status of the Cloudflare response.
         code: int | None
             Cloudflare error code, such as 3030 for a request the model rejects.
         request_id: str | None
@@ -70,7 +70,7 @@ class AuthenticationError(APIError):
 
 
 class InvalidRequestError(APIError):
-    """Raised when Cloudflare rejects the request content.
+    """Raised when Cloudflare rejects the content of a Clairic request.
 
     Covers schema violations (HTTP 400, code 5006), field definitions the model rejects
     (HTTP 422, code 3030) and malformed bodies (HTTP 400, code 6003).

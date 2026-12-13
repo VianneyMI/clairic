@@ -12,15 +12,15 @@ from clairic.errors import ModelDefinitionError
 
 
 class PropertyDefinition(TypedDict, total=False):
-    """The definition of one property of a Clairic object, as sent in `properties`.
+    """Definition of one property of a Clairic object, as sent in `properties`.
 
     Attributes:
         type: ClairicType
-            The property's Clairic type: text, number, boolean or enum.
+            Clairic type of the property: text, number, boolean or enum.
         integer: bool
             True for whole numbers, given by an `int` property.
         enum: list[str]
-            The allowed values of an enum property, given by a `Literal` of strings.
+            Allowed values of an enum property, given by a `Literal` of strings.
         instructions: str
             What to extract, given by the field's description.
     """
@@ -48,10 +48,10 @@ def compile_properties(field_path: str, model: ObjectModelType) -> dict[str, Pro
 
     Args:
         field_path: str
-            The path of the field, quoted by error messages: `Model.attribute`, such as
-            `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
+            Path of the field in error messages: `Model.attribute`, such as `Invoice.total`, or
+            `Invoice.party (Party.name)` for a property of an object.
         model: ObjectModelType
-            The plain Pydantic model that describes the object.
+            Plain Pydantic model that describes the object.
 
     Usage:
     >>> from typing import Literal
@@ -89,10 +89,10 @@ def _compile_property(field_path: str, annotation: Any) -> PropertyDefinition:
 
     Args:
         field_path: str
-            The path of the field, quoted by error messages: `Model.attribute`, such as
-            `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
+            Path of the field in error messages: `Model.attribute`, such as `Invoice.total`, or
+            `Invoice.party (Party.name)` for a property of an object.
         annotation: Any
-            The property's annotation, such as `str` or `int | None`.
+            Annotation of the property, such as `str` or `int | None`.
 
     Usage:
     >>> _compile_property("Invoice.party (Party.count)", int | None)

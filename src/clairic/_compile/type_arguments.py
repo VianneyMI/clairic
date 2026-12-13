@@ -1,4 +1,4 @@
-"""The keys of a Clairic field definition that the answer's type argument implies.
+"""Keys of a Clairic field definition that the type argument of an answer class implies.
 
 An answer class is parametrized with a type argument, such as `int` in `NumberAnswer[int]` or
 `Line` in `ListAnswer[Line]`. Some type arguments imply keys of the field definition:
@@ -44,13 +44,13 @@ _LIST_ANSWERS = (ListAnswer, SourceOnlyListAnswer)
 
 
 class ObjectItemsDefinition(TypedDict):
-    """The `items` of a list of objects.
+    """`items` of a list of objects.
 
     Attributes:
         type: Literal["object"]
-            The items' Clairic type.
+            Clairic type of the items.
         properties: dict[str, PropertyDefinition]
-            The properties of each item, keyed by property name.
+            Properties of each item, keyed by property name.
     """
 
     type: Literal["object"]
@@ -58,17 +58,17 @@ class ObjectItemsDefinition(TypedDict):
 
 
 class TypeArgumentKeys(TypedDict, total=False):
-    """The keys of a field definition that the answer's type argument implies.
+    """Keys of a field definition that the type argument of an answer class implies.
 
     Attributes:
         integer: bool
             True for whole numbers, given by `int`.
         enum: list[str | float]
-            The allowed values, given by a `Literal` of strings.
+            Allowed values, given by a `Literal` of strings.
         properties: dict[str, PropertyDefinition]
-            The properties of an object, given by a plain Pydantic model.
+            Properties of an object, given by a plain Pydantic model.
         items: ClairicType | ObjectItemsDefinition
-            The type of a list's items, given by the list's type argument.
+            Clairic type of a list's items, given by the list's type argument.
     """
 
     integer: bool
@@ -82,8 +82,8 @@ def build_type_argument_keys(field_path: str, answer: AnswerAnnotation) -> TypeA
 
     Args:
         field_path: str
-            The path of the field, quoted by error messages: `Model.attribute`, such as
-            `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
+            Path of the field in error messages: `Model.attribute`, such as `Invoice.total`, or
+            `Invoice.party (Party.name)` for a property of an object.
         answer: AnswerAnnotation
             What the field's annotation says: its answer class, type argument and settings class.
 
@@ -143,10 +143,10 @@ def _build_properties_key(field_path: str, model: ObjectModelType) -> TypeArgume
 
     Args:
         field_path: str
-            The path of the field, quoted by error messages: `Model.attribute`, such as
-            `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
+            Path of the field in error messages: `Model.attribute`, such as `Invoice.total`, or
+            `Invoice.party (Party.name)` for a property of an object.
         model: ObjectModelType
-            The plain Pydantic model that describes the object.
+            Plain Pydantic model that describes the object.
     """
 
     properties = compile_properties(field_path, model)
@@ -158,10 +158,10 @@ def _build_items_keys(field_path: str, item_type: TypeArgument) -> TypeArgumentK
 
     Args:
         field_path: str
-            The path of the field, quoted by error messages: `Model.attribute`, such as
-            `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
+            Path of the field in error messages: `Model.attribute`, such as `Invoice.total`, or
+            `Invoice.party (Party.name)` for a property of an object.
         item_type: TypeArgument
-            The type of the list's items: a Python type such as `str`, or a plain Pydantic model.
+            Type argument of the list: a Python type such as `str`, or a plain Pydantic model.
 
     Usage:
     >>> _build_items_keys("Invoice.quantities", int)

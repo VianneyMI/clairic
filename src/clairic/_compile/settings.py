@@ -1,4 +1,4 @@
-"""Checks that a field's settings class fits the answer's type argument.
+"""Checks that the settings class of a field fits the type argument of its answer class.
 
 A settings class is checked on its own when it is defined (see `clairic.settings`). Some settings
 also depend on the type argument the answer is parametrized with, such as `decimals`, which
@@ -25,12 +25,12 @@ _LIST_ANSWERS = (ListAnswer, SourceOnlyListAnswer)
 
 
 def check_settings_fit_type_argument(field_path: str, answer: AnswerAnnotation) -> None:
-    """Reject settings that do not apply to the answer's type argument.
+    """Reject settings that do not apply to the type argument of `answer`.
 
     Args:
         field_path: str
-            The path of the field, quoted by error messages: `Model.attribute`, such as
-            `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
+            Path of the field in error messages: `Model.attribute`, such as `Invoice.total`, or
+            `Invoice.party (Party.name)` for a property of an object.
         answer: AnswerAnnotation
             What the field's annotation says: its answer class, type argument and settings class.
 
@@ -61,8 +61,8 @@ def _check_source_only_settings(field_path: str, answer: AnswerAnnotation) -> No
 
     Args:
         field_path: str
-            The path of the field, quoted by error messages: `Model.attribute`, such as
-            `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
+            Path of the field in error messages: `Model.attribute`, such as `Invoice.total`, or
+            `Invoice.party (Party.name)` for a property of an object.
         answer: AnswerAnnotation
             What the field's annotation says: its answer class, type argument and settings class.
     """
@@ -86,8 +86,8 @@ def _check_list_settings(field_path: str, answer: AnswerAnnotation) -> None:
 
     Args:
         field_path: str
-            The path of the field, quoted by error messages: `Model.attribute`, such as
-            `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
+            Path of the field in error messages: `Model.attribute`, such as `Invoice.total`, or
+            `Invoice.party (Party.name)` for a property of an object.
         answer: AnswerAnnotation
             What the field's annotation says: its answer class, type argument and settings class.
     """
@@ -133,8 +133,8 @@ def _check_estimate_step(field_path: str, answer: AnswerAnnotation) -> None:
 
     Args:
         field_path: str
-            The path of the field, quoted by error messages: `Model.attribute`, such as
-            `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
+            Path of the field in error messages: `Model.attribute`, such as `Invoice.total`, or
+            `Invoice.party (Party.name)` for a property of an object.
         answer: AnswerAnnotation
             What the field's annotation says: its answer class, type argument and settings class.
     """

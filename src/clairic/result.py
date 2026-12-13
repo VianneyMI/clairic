@@ -1,4 +1,4 @@
-"""The outcome of an extraction: answers, token usage and request metadata."""
+"""Outcome of an extraction: answers, token usage and request metadata."""
 
 from __future__ import annotations
 
@@ -63,9 +63,9 @@ class Result(BaseModel, Generic[M]):
 
     Attributes:
         data: M
-            The extraction model, holding one answer per field.
+            Extraction model, holding one answer per field.
         usage: Usage
-            Token counts of the request.
+            Token counts of the Clairic request.
         truncated: bool
             True when some generated answers are invalid or incomplete; their `value` is `None`.
             Clairic never truncates the input. The client also emits
@@ -90,9 +90,9 @@ class Result(BaseModel, Generic[M]):
 
         Args:
             data: M
-                The extraction model to dump.
+                Extraction model to dump.
             info: SerializationInfo
-                The serialization context, whose `mode` is passed on.
+                Serialization context, whose `mode` the dump uses.
         """
 
         dumped = data.model_dump(mode=info.mode, by_alias=True)

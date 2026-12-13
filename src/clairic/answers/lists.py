@@ -64,7 +64,7 @@ class ListAnswer(_GeneratedListAnswer, Generic[V, ListSettingsT]):
 
     Attributes:
         value: list[V]
-            The extracted items, in input order. Empty when the answer is invalid.
+            Extracted items, in input order. Empty when the answer is invalid.
         property_spans: list[dict[str, Span | None]] | None
             For lists of objects read from a table, the location of each property, per row.
     """
@@ -74,7 +74,7 @@ class ListAnswer(_GeneratedListAnswer, Generic[V, ListSettingsT]):
 
     @property
     def settings(self) -> type[ListSettingsT]:
-        """The settings class the field was declared with, read from the answer's type."""
+        """Settings class given as the last type argument of this answer class."""
 
         answer_class = type(self)
         settings: type[ListSettingsT] = read_settings_class(answer_class)
@@ -90,14 +90,14 @@ class SourceOnlyListAnswer(_GeneratedListAnswer, Generic[L, SourceOnlyListSettin
 
     Attributes:
         value: list[L]
-            The items, in input order. Empty when the answer is invalid.
+            Items copied from the input, in input order. Empty when the answer is invalid.
     """
 
     value: Annotated[list[L], BeforeValidator(_replace_none_with_empty)]
 
     @property
     def settings(self) -> type[SourceOnlyListSettingsT]:
-        """The settings class the field was declared with, read from the answer's type."""
+        """Settings class given as the last type argument of this answer class."""
 
         answer_class = type(self)
         settings: type[SourceOnlyListSettingsT] = read_settings_class(answer_class)

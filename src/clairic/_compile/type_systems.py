@@ -1,4 +1,4 @@
-"""The Clairic field types, and the Python types and answer classes that map to them."""
+"""Clairic field types, and the Python types and answer classes that map to them."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ ObjectModelType: TypeAlias = type[BaseModel]
 """Plain Pydantic model that describes an object or a list item, such as `Party` or `Line`."""
 
 PythonNativeType: TypeAlias = type
-"""A built-in or standard-library type given as a type argument, such as `int` or `date`."""
+"""Built-in or standard-library type given as a type argument, such as `int` or `date`."""
 
 ValueType: TypeAlias = int | float | str | dt.date | dt.time | dt.datetime | BaseModel
 """Values an answer can hold: numbers, texts, dates, times and objects described by a model."""
@@ -78,9 +78,9 @@ def resolve_field_type(origin: AnswerType, type_argument: TypeArgument | None) -
 
     Args:
         origin: AnswerType
-            The unparametrized answer class, such as `NumberAnswer`.
+            Unparametrized answer class, such as `NumberAnswer`.
         type_argument: TypeArgument | None
-            The answer's type argument, such as `float`, or `None` for answers without one.
+            Type argument of the answer class, such as `float`, or `None` for answers without one.
 
     Usage:
     >>> from clairic.answers import NumberAnswer

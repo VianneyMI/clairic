@@ -25,9 +25,9 @@ class RawAnswer(TypedDict, total=False):
 
     Attributes:
         type: str
-            The Clairic field type of the answer, such as `text` or `estimate`.
+            Clairic field type of the answer, such as `text` or `estimate`.
         value: Any
-            The extracted, generated or computed value, `None` when there is none.
+            Extracted, generated or computed value, `None` when there is none.
         valid: bool
             False when Clairic marks a generated answer invalid.
         complete: bool

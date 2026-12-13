@@ -71,8 +71,8 @@ class Clairic(_ClientBase):
         timeout: float | httpx2.Timeout
             Seconds to wait for a response. Ignored when `http_client` is given.
         http_client: httpx2.Client | None
-            HTTP client to send requests with, for custom transports or proxies. The caller
-            closes it.
+            HTTP client to send requests with, for custom transports or proxies. The client does not
+            close it.
 
     Raises:
         ClairicConfigurationError:
@@ -112,7 +112,7 @@ class Clairic(_ClientBase):
                 as "net 30". Set it whenever a field depends on today's date.
 
         Returns:
-            The answers in an instance of `model`, with the token usage and the request id.
+            Answers in an instance of `model`, with the token usage and the Workers AI request id.
 
         Raises:
             ModelDefinitionError:
@@ -120,7 +120,7 @@ class Clairic(_ClientBase):
             AuthenticationError:
                 When Cloudflare rejects the credentials.
             InvalidRequestError:
-                When Cloudflare rejects the request content.
+                When Cloudflare rejects the content of the request `extract` sends.
             ContextWindowExceededError:
                 When `state` is too long.
             APIError:
@@ -173,7 +173,7 @@ class AsyncClairic(_ClientBase):
         timeout: float | httpx2.Timeout
             Seconds to wait for a response. Ignored when `http_client` is given.
         http_client: httpx2.AsyncClient | None
-            HTTP client to send requests with. The caller closes it.
+            HTTP client to send requests with. The client does not close it.
 
     Raises:
         ClairicConfigurationError:

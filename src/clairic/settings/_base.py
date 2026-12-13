@@ -34,52 +34,52 @@ __all__ = [
 
 
 class SettingsPayload(TypedDict, total=False):
-    """The settings a settings class sends to Clairic, under Clairic's names.
+    """Settings a settings class sends to Clairic, under Clairic's names.
 
     Every key is optional: a setting left unset is not sent. Dates are sent as ISO dates and
     tuples as lists.
 
     Attributes:
         unit: str
-            The unit of a number, or of a duration such as `days`.
+            Unit of a number, or of a duration such as `days`.
         nullable: bool
             Whether the answer may be `None`.
         decimals: int
-            The number of decimals to round to.
+            Number of decimals to round to.
         null_threshold: float
-            The probability of absence above which the answer is `None`.
+            Probability of absence above which Clairic answers `None`.
         enum: list[str | float]
-            The allowed values.
+            Allowed values.
         min: float | str
-            The lowest value of an estimate or forecast; an ISO date for date estimates.
+            Lowest value of an estimate or forecast; an ISO date for date estimates.
         max: float | str
-            The highest value of an estimate or forecast; an ISO date for date estimates.
+            Highest value of an estimate or forecast; an ISO date for date estimates.
         step: float | CalendarStep
-            The grid spacing of an estimate or forecast, or a calendar unit for date estimates.
+            Grid spacing of an estimate or forecast, or a calendar unit for date estimates.
         scale: Scale
-            The scale of the grid.
+            Scale of the grid.
         horizon: int
-            The number of steps to forecast.
+            Number of steps to forecast.
         interval: Interval
-            The time between two forecast steps.
+            Time between two forecast steps.
         knowledge: bool
             Whether Clairic may answer from prior knowledge that does not appear in the input.
         minimum: float
-            The lowest value allowed.
+            Lowest value allowed.
         maximum: float
-            The highest value allowed.
+            Highest value allowed.
         exclusiveMinimum: float
-            The value every answer must exceed.
+            Value every answer must exceed.
         exclusiveMaximum: float
-            The value every answer must stay below.
+            Value every answer must stay below.
         max_items: int
-            The largest number of items in a list.
+            Largest number of items in a list.
         pattern: str
-            The regular expression a text must match.
+            Regular expression a text must match.
         minLength: int
-            The shortest length of a text.
+            Shortest length of a text.
         maxLength: int
-            The longest length of a text.
+            Longest length of a text.
     """
 
     unit: str
@@ -122,18 +122,18 @@ class _SettingsMeta(type):
 
 @dataclasses.dataclass(frozen=True)
 class _Schema:
-    """The settings a field type's settings class declares.
+    """Settings that the settings class of a field type declares.
 
     Attributes:
         owner: type[FieldSettings]
-            The field type's settings class, such as `NumberSettings`.
+            Settings class of a field type, such as `NumberSettings`.
         types: dict[str, Any]
-            The type of each setting, by snake_case name.
+            Type of each setting, by snake_case name.
         required: frozenset[str]
-            The settings that have no default.
+            Settings that have no default.
         keys: Mapping[str, str]
-            The camelCase key Clairic expects for each setting whose name differs, such as
-            `max_length` sent as `maxLength`.
+            Key Clairic expects for each setting whose name differs, such as `max_length` sent as
+            `maxLength`.
     """
 
     owner: type[FieldSettings]
@@ -196,9 +196,9 @@ def _declare(cls: type[FieldSettings], keys: Mapping[str, str]) -> None:
 
     Args:
         cls: type[FieldSettings]
-            The field type's settings class, such as `NumberSettings`.
+            Settings class of a field type, such as `NumberSettings`.
         keys: Mapping[str, str]
-            The camelCase key Clairic expects for each setting whose name differs.
+            Key Clairic expects for each setting whose name differs, such as `maxLength`.
     """
 
     types: dict[str, Any] = {}
@@ -254,13 +254,13 @@ def _check_type(cls: type[FieldSettings], name: str, value: Any, expected: Any) 
 
     Args:
         cls: type[FieldSettings]
-            The settings class being defined, which error messages name.
+            Settings class being defined, which error messages name.
         name: str
-            The setting's name.
+            Name of the setting.
         value: Any
-            The value the class sets.
+            Value the settings class sets.
         expected: Any
-            The setting's declared type, such as `int | None`.
+            Declared type of the setting, such as `int | None`.
     """
 
     try:

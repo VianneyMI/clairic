@@ -39,11 +39,11 @@ class Change:
         kind: Kind
             What changed: a key added, removed or changed, or list values added or removed.
         path: tuple[str, ...]
-            The keys leading to the change, from the document's root.
+            Keys leading to the change, from the document's root.
         old: Any
-            The value before, for removals and changes.
+            Value before the change, for removals and changes.
         new: Any
-            The value after, for additions and changes.
+            Value after the change, for additions and changes.
     """
 
     kind: Kind
@@ -61,11 +61,11 @@ def diff(old: Any, new: Any, path: tuple[str, ...] = ()) -> list[Change]:
 
     Args:
         old: Any
-            The vendored JSON value.
+            Vendored JSON value.
         new: Any
-            The published JSON value.
+            Published JSON value.
         path: tuple[str, ...]
-            The keys leading to both values, from the document's root.
+            Keys leading to both values, from the document's root.
 
     Usage:
     >>> diff({"enum": ["a"]}, {"enum": ["a", "b"]})
@@ -131,15 +131,15 @@ def _is_scalar(value: Any) -> bool:
 
 @dataclass
 class _Path:
-    """A JSON Schema key path, rewritten as the property path a reader expects.
+    """JSON Schema key path, rewritten as the property path a reader expects.
 
     Attributes:
         text: str
-            The readable path, such as `answers.*.span.type`.
+            Readable path, such as `answers.*.span.type`.
         names_property: bool
             Whether the last segment is a property name, not a schema keyword.
         keyword: str
-            The last segment when it is a schema keyword.
+            Last segment, when it is a schema keyword.
     """
 
     text: str = ""
@@ -225,7 +225,7 @@ def _describe_new_property(schema: Any) -> str:
 
 @dataclass
 class _Sections:
-    """The lines of a report section, grouped from the most to the least disruptive.
+    """Lines of a report section, grouped from the most to the least disruptive.
 
     Attributes:
         removed: list[str]

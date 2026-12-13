@@ -59,7 +59,7 @@ class _GeneratedValueAnswer(GeneratedAnswer):
         decoder: Decoder
             Decoder that produced the value; see `Decoder` for the known values.
         raw: str
-            The JSON Clairic wrote, before validation.
+            JSON Clairic wrote, before validation.
         tokens: int
             Tokens Clairic generated for this answer, retries included.
         span: Span | None
@@ -84,8 +84,7 @@ class TextAnswer(_GeneratedValueAnswer, Generic[TextSettingsT]):
 
     Attributes:
         value: str | None
-            The extracted text, or `None` when the input does not contain it or the answer is
-            invalid.
+            Extracted text, or `None` when the input does not contain it or the answer is invalid.
     """
 
     type: Literal["text"] = "text"
@@ -93,7 +92,7 @@ class TextAnswer(_GeneratedValueAnswer, Generic[TextSettingsT]):
 
     @property
     def settings(self) -> type[TextSettingsT]:
-        """The settings class the field was declared with, read from the answer's type."""
+        """Settings class given as the last type argument of this answer class."""
 
         answer_class = type(self)
         settings: type[TextSettingsT] = read_settings_class(answer_class)
@@ -110,7 +109,7 @@ class NumberAnswer(_GeneratedValueAnswer, Generic[N, NumberSettingsT]):
 
     Attributes:
         value: N | None
-            The number, or `None` when the input does not determine it or the answer is invalid.
+            Number, or `None` when the input does not determine it or the answer is invalid.
     """
 
     type: Literal["number"] = "number"
@@ -118,7 +117,7 @@ class NumberAnswer(_GeneratedValueAnswer, Generic[N, NumberSettingsT]):
 
     @property
     def settings(self) -> type[NumberSettingsT]:
-        """The settings class the field was declared with, read from the answer's type."""
+        """Settings class given as the last type argument of this answer class."""
 
         answer_class = type(self)
         settings: type[NumberSettingsT] = read_settings_class(answer_class)
@@ -130,7 +129,7 @@ class BooleanAnswer(_GeneratedValueAnswer, Generic[BooleanSettingsT]):
 
     Attributes:
         value: bool | None
-            The answer, or `None` when the input does not determine it or the answer is invalid.
+            Boolean answer, or `None` when the input does not determine it or the answer is invalid.
     """
 
     type: Literal["boolean"] = "boolean"
@@ -138,7 +137,7 @@ class BooleanAnswer(_GeneratedValueAnswer, Generic[BooleanSettingsT]):
 
     @property
     def settings(self) -> type[BooleanSettingsT]:
-        """The settings class the field was declared with, read from the answer's type."""
+        """Settings class given as the last type argument of this answer class."""
 
         answer_class = type(self)
         settings: type[BooleanSettingsT] = read_settings_class(answer_class)
@@ -162,7 +161,7 @@ class EnumAnswer(_GeneratedValueAnswer, Generic[E, EnumSettingsT]):
 
     @property
     def settings(self) -> type[EnumSettingsT]:
-        """The settings class the field was declared with, read from the answer's type."""
+        """Settings class given as the last type argument of this answer class."""
 
         answer_class = type(self)
         settings: type[EnumSettingsT] = read_settings_class(answer_class)
@@ -179,7 +178,7 @@ class ObjectAnswer(_GeneratedValueAnswer, Generic[M, ObjectSettingsT]):
 
     Attributes:
         value: M | None
-            The object, or `None` when the input does not determine it or the answer is invalid.
+            Object, or `None` when the input does not determine it or the answer is invalid.
     """
 
     type: Literal["object"] = "object"
@@ -187,7 +186,7 @@ class ObjectAnswer(_GeneratedValueAnswer, Generic[M, ObjectSettingsT]):
 
     @property
     def settings(self) -> type[ObjectSettingsT]:
-        """The settings class the field was declared with, read from the answer's type."""
+        """Settings class given as the last type argument of this answer class."""
 
         answer_class = type(self)
         settings: type[ObjectSettingsT] = read_settings_class(answer_class)
@@ -207,10 +206,9 @@ class SourceOnlyAnswer(_GeneratedValueAnswer, Generic[S, SourceOnlySettingsT]):
         type: str
             Clairic field type: `number`, `date`, `time` or `datetime`.
         value: S | None
-            The normalized value, or `None` when the input does not print it or the answer is
-            invalid.
+            Normalized value, or `None` when the input does not print it or the answer is invalid.
         printed_value: str | None
-            The value as printed in the input.
+            Value as printed in the input.
         normalization_method: NormalizationMethod | None
             How Clairic normalized the printed text; see `NormalizationMethod`.
     """
@@ -222,7 +220,7 @@ class SourceOnlyAnswer(_GeneratedValueAnswer, Generic[S, SourceOnlySettingsT]):
 
     @property
     def settings(self) -> type[SourceOnlySettingsT]:
-        """The settings class the field was declared with, read from the answer's type."""
+        """Settings class given as the last type argument of this answer class."""
 
         answer_class = type(self)
         settings: type[SourceOnlySettingsT] = read_settings_class(answer_class)

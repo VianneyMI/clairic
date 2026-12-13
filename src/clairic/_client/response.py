@@ -38,15 +38,15 @@ class _CloudflareError(BaseModel):
 
 
 class _CloudflareResponse(BaseModel, Generic[R]):
-    """The body of every Cloudflare v4 API response, which wraps the payload of the API called.
+    """Body of every Cloudflare v4 API response, which wraps the payload of the API called.
 
     Attributes:
         success: bool
-            True when the call succeeded.
+            True when the Cloudflare API call succeeded.
         errors: list[_CloudflareError]
             What went wrong, when the call failed.
         result: R | None
-            The payload of the API called: for Clairic, a `_ClairicResult` on success.
+            Payload of the Cloudflare API called: a `_ClairicResult` for a successful Clairic call.
     """
 
     success: bool = False
@@ -55,13 +55,13 @@ class _CloudflareResponse(BaseModel, Generic[R]):
 
 
 class _EmptyResult(BaseModel):
-    """The empty `result` object Cloudflare sends with most failed calls."""
+    """Empty `result` object Cloudflare sends with most failed calls."""
 
     model_config = ConfigDict(extra="forbid")
 
 
 class _ClairicResult(BaseModel):
-    """The payload of a successful Clairic response.
+    """Payload of a successful Clairic response.
 
     Attributes:
         answers: dict[str, RawAnswer]
@@ -69,9 +69,9 @@ class _ClairicResult(BaseModel):
         truncated: bool
             True when some generated answers are invalid or incomplete.
         usage: Usage
-            Token counts of the request.
+            Token counts of the Clairic request.
         model: Literal["clairic-27b"] | str
-            The Clairic model that answered.
+            Clairic model that answered, such as `clairic-27b`.
     """
 
     answers: dict[str, RawAnswer]
@@ -88,9 +88,9 @@ def parse_response(response: httpx2.Response, model: type[M]) -> Result[M]:
 
     Args:
         response: httpx2.Response
-            The HTTP response of the Clairic call.
+            HTTP response of a Clairic call.
         model: type[M]
-            The extraction model the request was compiled from, which receives the answers.
+            Extraction model that receives the answers.
     """
 
     status_code = response.status_code
@@ -180,11 +180,11 @@ def _build_api_error(
 
     Args:
         status_code: int
-            The HTTP status code, which selects the error class.
+            HTTP status code of the failed call, which selects the error class.
         cloudflare_response: _CloudflareResponse[_ClairicResult | _EmptyResult]
-            The parsed response, whose first error gives the message and code.
+            Cloudflare response of a failed call, whose first error gives the message and code.
         request_id: str | None
-            The Workers AI request id, kept on the error.
+            Workers AI request id, kept on the error.
 
     Usage:
     >>> failure = _CloudflareError(code=10000, message="Authentication error")
