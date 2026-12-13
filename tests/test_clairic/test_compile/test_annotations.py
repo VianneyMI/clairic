@@ -21,7 +21,7 @@ from clairic.answers import (
     TextAnswer,
 )
 from clairic.errors import ModelDefinitionError
-from clairic.settings import DateEstimateSettings, EstimateSettings, NumberSettings
+from clairic.settings import DateEstimateSettings, EstimateSettings, NumberSettings, TextSettings
 
 
 class UsdAmount(NumberSettings):
@@ -33,6 +33,10 @@ class PaymentDays(EstimateSettings):
     min = 0
     max = 120
     step = 1
+
+
+class ShortText(TextSettings):
+    max_length = 20
 
 
 class SaleMonths(DateEstimateSettings):
@@ -71,6 +75,10 @@ class _BareRequiredSettings(BaseModel):
 
 class _SettingsInAnnotated(BaseModel):
     total: Annotated[NumberAnswer[float], UsdAmount]
+
+
+class _TextSettingsInAnnotated(BaseModel):
+    name: Annotated[TextAnswer, ShortText]
 
 
 class _DateBoundsOnNumbers(BaseModel):
@@ -167,13 +175,17 @@ def test_missing_required_settings_fail_when_the_model_is_defined() -> None:
     ("model", "message"),
     [
         (_NotAnAnswer, "annotate the field with a Clairic answer type"),
+        (_NotAnAnswer, r"DateEstimateAnswer\[\.\.\.\], ForecastAnswer\[\.\.\.\]\)"),
         (_Optional, "do not wrap them in Optional"),
         (_Unparametrized, r"NumberAnswer\[float\]"),
         (_BareForecast, "ForecastAnswer needs settings"),
+        (_BareForecast, r"such as ForecastAnswer\[YourSettings\]$"),
         (_WrongSettings, "PaymentDays does not apply to NumberAnswer; use a subclass of Number"),
         (_NotSettings, "int does not apply to NumberAnswer"),
         (_BareRequiredSettings, "EstimateSettings leaves max, min unset"),
         (_SettingsInAnnotated, r"pass UsdAmount as the answer's last type argument"),
+        (_SettingsInAnnotated, r"such as NumberAnswer\[\.\.\., UsdAmount\], not in Annotated"),
+        (_TextSettingsInAnnotated, r"such as TextAnswer\[ShortText\], not in Annotated"),
         (_DateBoundsOnNumbers, "use a subclass of EstimateSettings"),
         (_NumberBoundsOnDates, "use a subclass of DateEstimateSettings"),
         (_BoolList, "parametrize ListAnswer with str, int, float, date or a Pydantic model"),

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-from typing import Any, Literal, cast, get_args, get_origin
+from typing import Any, Literal, get_args, get_origin
 
 from pydantic import BaseModel
 from pydantic.fields import FieldInfo
@@ -185,9 +185,23 @@ class _TypeArgumentRule:
         return expected
 
 
-_SOURCE_ONLY_LIST_ITEM_TYPES = tuple(
-    item_type for item_type in PYTHON_TO_CLAIRIC_LIST_ITEM_TYPE if item_type is not str
-)
+def _list_source_only_item_types() -> tuple[PythonNativeType, ...]:
+    """Return the list item types without `str`: source-only lists hold numbers and dates only.
+
+    Usage:
+    >>> _list_source_only_item_types()
+    (<class 'int'>, <class 'float'>, <class 'datetime.date'>)
+    """
+
+    item_types: list[PythonNativeType] = []
+    for item_type in PYTHON_TO_CLAIRIC_LIST_ITEM_TYPE:
+        if item_type is not str:
+            item_types.append(item_type)
+    source_only_item_types = tuple(item_types)
+    return source_only_item_types
+
+
+_SOURCE_ONLY_LIST_ITEM_TYPES = _list_source_only_item_types()
 """Item types of source-only lists: numbers and dates printed in the input, never text."""
 
 _ACCEPTED_TYPE_ARGUMENTS: dict[AnswerType, _TypeArgumentRule] = {
@@ -237,10 +251,31 @@ _ANSWERS: tuple[AnswerType, ...] = (
 )
 """Every answer class a field of an extraction model can be annotated with."""
 
-_SUPPORTED = ", ".join(
-    f"{answer.__name__}[...]" if answer in _ACCEPTED_TYPE_ARGUMENTS else answer.__name__
-    for answer in _ANSWERS
-)
+
+def _list_supported_answers() -> str:
+    """Name every answer class for error messages, with `[...]` when it needs type arguments.
+
+    An answer class needs them when it takes a type argument, such as `NumberAnswer[...]`, or
+    when its settings are required, such as `ForecastAnswer[...]`.
+
+    Usage:
+    >>> _list_supported_answers()
+    'TextAnswer, NumberAnswer[...], ComputeAnswer[...], BooleanAnswer, ...'
+    """
+
+    names: list[str] = []
+    for answer in _ANSWERS:
+        takes_type_argument = answer in _ACCEPTED_TYPE_ARGUMENTS
+        needs_settings = read_settings_class(answer) is None
+        if takes_type_argument or needs_settings:
+            names.append(f"{answer.__name__}[...]")
+        else:
+            names.append(answer.__name__)
+    supported = ", ".join(names)
+    return supported
+
+
+_SUPPORTED = _list_supported_answers()
 """Answer classes, as listed by the error for a field annotated with anything else."""
 
 
@@ -294,9 +329,9 @@ def _check_type_argument(field_path: str, origin: AnswerType, type_argument: Any
 
     rule = _ACCEPTED_TYPE_ARGUMENTS.get(origin)
     if rule is not None and not rule.accepts(type_argument):
+        expected = rule.describe_expected()
         raise ModelDefinitionError(
-            f"{field_path}: parametrize {origin.__name__} with {rule.describe_expected()}, "
-            f"got {type_argument!r}"
+            f"{field_path}: parametrize {origin.__name__} with {expected}, got {type_argument!r}"
         )
 
 
@@ -315,27 +350,77 @@ def _read_settings(field_path: str, info: FieldInfo, origin: AnswerType) -> type
 
     for item in info.metadata:
         if is_settings(item):
+            suggestion = _suggest_annotation(origin, item.__name__)
             raise ModelDefinitionError(
                 f"{field_path}: pass {item.__name__} as the answer's last type argument, such as "
-                f"{origin.__name__}[..., {item.__name__}], not in Annotated"
+                f"{suggestion}, not in Annotated"
             )
     bound = read_settings_bound(origin)
-    # `_split_annotation` already checked that the annotation is an answer class.
-    settings = read_settings_class(cast("type[BaseModel]", info.annotation))
+    answer_class = _read_answer_class(info.annotation)
+    settings = read_settings_class(answer_class)
     if settings is None:
+        suggestion = _suggest_annotation(origin, "YourSettings")
         raise ModelDefinitionError(
             f"{field_path}: {origin.__name__} needs settings: subclass {bound.__name__} and pass "
-            f"it as the last type argument, such as {origin.__name__}[..., YourSettings]"
+            f"it as the last type argument, such as {suggestion}"
         )
     if not (is_settings(settings) and issubclass(settings, bound)):
+        settings_name = getattr(settings, "__name__", repr(settings))
         raise ModelDefinitionError(
-            f"{field_path}: {getattr(settings, '__name__', repr(settings))} does not apply to "
-            f"{origin.__name__}; use a subclass of {bound.__name__}"
+            f"{field_path}: {settings_name} does not apply to {origin.__name__}; use a subclass of "
+            f"{bound.__name__}"
         )
     missing = find_missing_settings(settings)
     if missing:
+        missing_names = ", ".join(missing)
         raise ModelDefinitionError(
-            f"{field_path}: {settings.__name__} leaves {', '.join(missing)} unset; subclass it "
-            "and set them"
+            f"{field_path}: {settings.__name__} leaves {missing_names} unset; subclass it and set "
+            "them"
         )
     return settings
+
+
+def _read_answer_class(annotation: Any) -> type[BaseModel]:
+    """Return an annotation that is a Pydantic model class, such as `NumberAnswer[float]`.
+
+    `_split_annotation` checks that the annotation is an answer class first, so anything else here
+    is a bug in the compiler.
+
+    Usage:
+    >>> _read_answer_class(NumberAnswer[float]).__name__
+    'NumberAnswer[float, NumberSettings]'
+    >>> _read_answer_class(float)
+    Traceback (most recent call last):
+    ...
+    TypeError: expected an answer class as annotation, got <class 'float'>
+    """
+
+    if not isinstance(annotation, type) or not issubclass(annotation, BaseModel):
+        raise TypeError(f"expected an answer class as annotation, got {annotation!r}")
+    return annotation
+
+
+def _suggest_annotation(origin: AnswerType, settings_name: str) -> str:
+    """Return an annotation that passes a settings class to `origin`, for error messages.
+
+    Answer classes with a type argument take the settings class after it; the others take only
+    the settings class.
+
+    Args:
+        origin: AnswerType
+            Unparametrized answer class, such as `NumberAnswer`.
+        settings_name: str
+            Name of the settings class, such as `UsdAmount`.
+
+    Usage:
+    >>> _suggest_annotation(NumberAnswer, "UsdAmount")
+    'NumberAnswer[..., UsdAmount]'
+    >>> _suggest_annotation(ForecastAnswer, "YourSettings")
+    'ForecastAnswer[YourSettings]'
+    """
+
+    if origin in _ACCEPTED_TYPE_ARGUMENTS:
+        suggestion = f"{origin.__name__}[..., {settings_name}]"
+    else:
+        suggestion = f"{origin.__name__}[{settings_name}]"
+    return suggestion
