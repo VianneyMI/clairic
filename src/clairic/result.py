@@ -8,7 +8,6 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     SerializationInfo,
-    SerializerFunctionWrapHandler,
     field_serializer,
 )
 
@@ -85,17 +84,13 @@ class Result(BaseModel, Generic[M]):
     model: Literal["clairic-27b"] | str
     request_id: str | None = None
 
-    @field_serializer("data", mode="wrap")
-    def _serialize_data_by_alias(
-        self, data: M, handler: SerializerFunctionWrapHandler, info: SerializationInfo
-    ) -> Any:
+    @field_serializer("data", mode="plain")
+    def _serialize_data_by_alias(self, data: M, info: SerializationInfo) -> Any:
         """Dump the answers by alias, since they arrive keyed by Clairic field name.
 
         Args:
             data: M
                 The extraction model to dump.
-            handler: SerializerFunctionWrapHandler
-                Pydantic's default serializer, unused: the model dumps itself.
             info: SerializationInfo
                 The serialization context, whose `mode` is passed on.
         """
