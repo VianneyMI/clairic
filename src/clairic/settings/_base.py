@@ -215,7 +215,11 @@ def _declare(cls: type[FieldSettings], keys: Mapping[str, str]) -> None:
 def _find_schema(settings: type[FieldSettings]) -> _Schema | None:
     """Return the schema of the field type `settings` belongs to, if any."""
 
-    return next((_SCHEMAS[base] for base in settings.__mro__ if base in _SCHEMAS), None)
+    for base in settings.__mro__:
+        if base in _SCHEMAS:
+            schema = _SCHEMAS[base]
+            return schema
+    return None
 
 
 def _validate(cls: type[FieldSettings]) -> None:
@@ -235,7 +239,11 @@ def _validate(cls: type[FieldSettings]) -> None:
             )
     missing = find_missing_settings(cls)
     if missing:
-        names = ", ".join(missing[:-1]) + " and " + missing[-1] if len(missing) > 1 else missing[0]
+        if len(missing) > 1:
+            first_names = ", ".join(missing[:-1])
+            names = f"{first_names} and {missing[-1]}"
+        else:
+            names = missing[0]
         raise TypeError(f"{cls.__name__} must set {names}")
     for name, expected in schema.types.items():
         _check_type(cls, name, getattr(cls, name), expected)
@@ -256,40 +264,45 @@ def _check_type(cls: type[FieldSettings], name: str, value: Any, expected: Any) 
     """
 
     try:
-        _build_adapter(expected).validate_python(value)
+        adapter = _build_adapter(expected)
+        adapter.validate_python(value)
     except ValidationError:
         choices = _list_choices(expected)
         if isinstance(value, str) and choices:
             raise ValueError(
                 f"{cls.__name__}.{name} must be one of {', '.join(choices)}, got {value!r}"
             ) from None
-        raise TypeError(
-            f"{cls.__name__}.{name} must be {_describe(expected)}, got {value!r}"
-        ) from None
+        expected_name = _describe(expected)
+        raise TypeError(f"{cls.__name__}.{name} must be {expected_name}, got {value!r}") from None
 
 
 @functools.cache
 def _build_adapter(expected: Any) -> TypeAdapter[Any]:
     """Return a strict Pydantic validator for a declared setting type, built once per type."""
 
-    return TypeAdapter(expected, config=ConfigDict(strict=True))
+    strict = ConfigDict(strict=True)
+    adapter = TypeAdapter(expected, config=strict)
+    return adapter
 
 
 def _split_union(expected: Any) -> tuple[Any, ...]:
     """Return the members of a union, or the type itself."""
 
-    return get_args(expected) if get_origin(expected) in (Union, UnionType) else (expected,)
+    if get_origin(expected) in (Union, UnionType):
+        members = get_args(expected)
+        return members
+    return (expected,)
 
 
 def _list_choices(expected: Any) -> tuple[str, ...]:
     """Return the strings a Literal member of `expected` allows."""
 
-    return tuple(
-        value
-        for member in _split_union(expected)
-        if get_origin(member) is Literal
-        for value in get_args(member)
-    )
+    choices: list[str] = []
+    for member in _split_union(expected):
+        if get_origin(member) is Literal:
+            choices.extend(get_args(member))
+    choices_tuple = tuple(choices)
+    return choices_tuple
 
 
 def _describe(expected: Any) -> str:
@@ -297,7 +310,10 @@ def _describe(expected: Any) -> str:
 
     if isinstance(expected, type):
         return expected.__name__
-    return str(expected).replace("typing.", "").replace("datetime.", "")
+    text = str(expected)
+    without_typing = text.replace("typing.", "")
+    name = without_typing.replace("datetime.", "")
+    return name
 
 
 def find_missing_settings(settings: type[FieldSettings]) -> list[str]:
@@ -312,7 +328,12 @@ def find_missing_settings(settings: type[FieldSettings]) -> list[str]:
     schema = _find_schema(settings)
     if schema is None:
         return []
-    return sorted(name for name in schema.required if not hasattr(settings, name))
+    missing: list[str] = []
+    for name in schema.required:
+        if not hasattr(settings, name):
+            missing.append(name)
+    missing.sort()
+    return missing
 
 
 def read_settings(settings: type[FieldSettings]) -> dict[str, Any]:
@@ -329,7 +350,10 @@ def read_settings(settings: type[FieldSettings]) -> dict[str, Any]:
     schema = _find_schema(settings)
     if schema is None:
         return {}
-    return {name: getattr(settings, name, None) for name in schema.types}
+    values: dict[str, Any] = {}
+    for name in schema.types:
+        values[name] = getattr(settings, name, None)
+    return values
 
 
 def build_settings_payload(settings: type[FieldSettings]) -> SettingsPayload:

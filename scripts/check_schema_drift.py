@@ -93,15 +93,18 @@ def diff(old: Any, new: Any, path: tuple[str, ...] = ()) -> list[Change]:
                 changes.append(Change("changed", path, old=old_list, new=new_list))
             return changes
         if len(old_list) == len(new_list):
-            return [
-                change
-                for i, (o, n) in enumerate(zip(old_list, new_list, strict=True))
-                for change in diff(o, n, (*path, str(i)))
-            ]
-        return [Change("changed", path, old=old_list, new=new_list)]
+            changes = []
+            pairs = zip(old_list, new_list, strict=True)
+            for position, (old_item, new_item) in enumerate(pairs):
+                item_path = (*path, str(position))
+                changes.extend(diff(old_item, new_item, item_path))
+            return changes
+        change = Change("changed", path, old=old_list, new=new_list)
+        return [change]
     if _is_same(cast("object", old), cast("object", new)):
         return []
-    return [Change("changed", path, old=old, new=new)]
+    change = Change("changed", path, old=old, new=new)
+    return [change]
 
 
 def _is_same(old: object, new: object) -> bool:
@@ -110,13 +113,16 @@ def _is_same(old: object, new: object) -> bool:
     `True == 1` in Python, but a schema that swaps one for the other has changed.
     """
 
-    return type(old) is type(new) and old == new
+    is_same_type = type(old) is type(new)
+    is_same = is_same_type and old == new
+    return is_same
 
 
 def _is_scalar(value: Any) -> bool:
     """Return whether a JSON value is a scalar: null, a string, a number or a boolean."""
 
-    return value is None or isinstance(value, (str, int, float, bool))
+    is_scalar = value is None or isinstance(value, (str, int, float, bool))
+    return is_scalar
 
 
 @dataclass
@@ -174,13 +180,20 @@ def _format_value(value: Any, limit: int = 100) -> str:
     """Return a JSON value as inline Markdown code, cut to `limit` characters."""
 
     text = json.dumps(value, ensure_ascii=False)
-    return f"`{text if len(text) <= limit else text[: limit - 1] + '…'}`"
+    if len(text) > limit:
+        text = text[: limit - 1] + "…"
+    code = f"`{text}`"
+    return code
 
 
 def _format_values(values: list[Any]) -> str:
     """Return JSON values as a comma-separated list of inline Markdown code."""
 
-    return ", ".join(_format_value(v) for v in values)
+    codes: list[str] = []
+    for value in values:
+        codes.append(_format_value(value))
+    joined = ", ".join(codes)
+    return joined
 
 
 def _describe_new_property(schema: Any) -> str:
@@ -190,7 +203,8 @@ def _describe_new_property(schema: Any) -> str:
         description = cast("dict[str, Any]", schema).get("description")
         if isinstance(description, str):
             return description
-    return _format_value(schema)
+    code = _format_value(schema)
+    return code
 
 
 @dataclass
@@ -260,7 +274,8 @@ def summarize(name: str, changes: list[Change]) -> str:
     ):
         if items:
             lines += ["", f"**{title}**", "", *items]
-    return "\n".join(lines) + "\n"
+    section = "\n".join(lines) + "\n"
+    return section
 
 
 def render_report(sections: list[str]) -> str:
@@ -268,23 +283,25 @@ def render_report(sections: list[str]) -> str:
 
     if not sections:
         return "## Clairic schema drift\n\nThe published schemas match the vendored copies.\n"
-    return "\n".join(
-        [
-            "## Clairic schema drift",
-            "",
-            f"Cloudflare's published schemas ({BASE_URL}/) differ from the copies in "
-            "`tests/fixtures/schemas/`. Paths read like the request and response: "
-            "`*` is any field name, `[]` a list item.",
-            "",
-            *sections,
-        ]
-    )
+    lines = [
+        "## Clairic schema drift",
+        "",
+        f"Cloudflare's published schemas ({BASE_URL}/) differ from the copies in "
+        "`tests/fixtures/schemas/`. Paths read like the request and response: "
+        "`*` is any field name, `[]` a list item.",
+        "",
+        *sections,
+    ]
+    report = "\n".join(lines)
+    return report
 
 
 def _normalize(text: str) -> str:
     """Return JSON text indented and with sorted keys, so that diffs show real changes only."""
 
-    return json.dumps(json.loads(text), indent=2, sort_keys=True) + "\n"
+    value = json.loads(text)
+    normalized = json.dumps(value, indent=2, sort_keys=True) + "\n"
+    return normalized
 
 
 def main(argv: list[str]) -> int:
@@ -298,12 +315,15 @@ def main(argv: list[str]) -> int:
     sections: list[str] = []
     line_diffs: list[str] = []
     for name in NAMES:
-        published = _normalize(httpx2.get(f"{BASE_URL}/{name}", timeout=30).raise_for_status().text)
+        response = httpx2.get(f"{BASE_URL}/{name}", timeout=30)
+        response.raise_for_status()
+        published = _normalize(response.text)
         vendored_path = SCHEMAS / name
         vendored = _normalize(vendored_path.read_text())
         if published == vendored:
             continue
-        sections.append(summarize(name, diff(json.loads(vendored), json.loads(published))))
+        changes = diff(json.loads(vendored), json.loads(published))
+        sections.append(summarize(name, changes))
         line_diffs += difflib.unified_diff(
             vendored.splitlines(keepends=True),
             published.splitlines(keepends=True),
@@ -320,7 +340,9 @@ def main(argv: list[str]) -> int:
         sys.stdout.writelines(line_diffs)
     if args.report:
         args.report.write_text(summary)
-    return 1 if sections and not args.update else 0
+    drifted = bool(sections) and not args.update
+    exit_code = 1 if drifted else 0
+    return exit_code
 
 
 if __name__ == "__main__":

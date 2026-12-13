@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
-from typing import Annotated, Any, Generic, Literal, cast
+from typing import Annotated, Any, Generic, Literal
 
 from pydantic import BaseModel, BeforeValidator
 from typing_extensions import TypeVar
@@ -30,7 +30,9 @@ SourceOnlyListSettingsT = TypeVar(
 def _replace_none_with_empty(value: Any) -> Any:
     """Return an empty list for a `None` value, and any other value unchanged."""
 
-    return [] if value is None else value
+    if value is None:
+        return []
+    return value
 
 
 class _GeneratedListAnswer(GeneratedAnswer):
@@ -74,7 +76,9 @@ class ListAnswer(_GeneratedListAnswer, Generic[V, ListSettingsT]):
     def settings(self) -> type[ListSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
 
-        return cast("type[ListSettingsT]", read_settings_class(type(self)))
+        answer_class = type(self)
+        settings: type[ListSettingsT] = read_settings_class(answer_class)
+        return settings
 
 
 class SourceOnlyListAnswer(_GeneratedListAnswer, Generic[L, SourceOnlyListSettingsT]):
@@ -95,4 +99,6 @@ class SourceOnlyListAnswer(_GeneratedListAnswer, Generic[L, SourceOnlyListSettin
     def settings(self) -> type[SourceOnlyListSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
 
-        return cast("type[SourceOnlyListSettingsT]", read_settings_class(type(self)))
+        answer_class = type(self)
+        settings: type[SourceOnlyListSettingsT] = read_settings_class(answer_class)
+        return settings

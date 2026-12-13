@@ -100,7 +100,8 @@ class Result(BaseModel, Generic[M]):
                 The serialization context, whose `mode` is passed on.
         """
 
-        return data.model_dump(mode=info.mode, by_alias=True)
+        dumped = data.model_dump(mode=info.mode, by_alias=True)
+        return dumped
 
     def values_as(self, target: type[P]) -> P:
         """Return the answer values as an instance of `target`, a model of plain values.
@@ -120,5 +121,7 @@ class Result(BaseModel, Generic[M]):
         for attribute in type(self.data).model_fields:
             answer = getattr(self.data, attribute)
             if attribute in target.model_fields and isinstance(answer, Answer):
-                values[attribute] = answer.model_dump(include={"value"}, by_alias=True)["value"]
-        return target.model_validate(values)
+                dumped = answer.model_dump(include={"value"}, by_alias=True)
+                values[attribute] = dumped["value"]
+        result = target.model_validate(values)
+        return result

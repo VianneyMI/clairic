@@ -72,29 +72,37 @@ def read_annotation(field_path: str, info: FieldInfo) -> AnswerAnnotation:
     origin, type_argument = _split_annotation(field_path, info.annotation)
     _check_type_argument(field_path, origin, type_argument)
     settings = _read_settings(field_path, info, origin)
-    return AnswerAnnotation(origin, type_argument, settings)
+    answer = AnswerAnnotation(origin, type_argument, settings)
+    return answer
 
 
 def is_settings(item: Any) -> bool:
     """Return whether `item` is a settings class."""
 
-    return isinstance(item, type) and issubclass(item, FieldSettings)
+    is_class = isinstance(item, type)
+    is_settings_class = is_class and issubclass(item, FieldSettings)
+    return is_settings_class
 
 
 def is_plain_model(argument: Any) -> bool:
     """Return whether `argument` is a Pydantic model other than an answer, to describe objects."""
 
-    return (
-        isinstance(argument, type)
-        and issubclass(argument, BaseModel)
-        and not issubclass(argument, Answer)
-    )
+    if not isinstance(argument, type):
+        return False
+    is_model = issubclass(argument, BaseModel)
+    is_answer = issubclass(argument, Answer)
+    is_plain = is_model and not is_answer
+    return is_plain
 
 
 def is_str_literal(argument: Any) -> bool:
     """Return whether `argument` is one `Literal` of strings."""
 
-    return get_origin(argument) is Literal and all(isinstance(v, str) for v in get_args(argument))
+    if get_origin(argument) is not Literal:
+        return False
+    values = get_args(argument)
+    are_strings = all(isinstance(value, str) for value in values)
+    return are_strings
 
 
 @dataclasses.dataclass(frozen=True)
@@ -121,11 +129,11 @@ class _TypeArgumentRule:
     def accepts(self, argument: Any) -> bool:
         """Return whether `argument` is a type argument the answer class accepts."""
 
-        return (
-            argument in self.types
-            or (self.str_literal and is_str_literal(argument))
-            or (self.plain_model and is_plain_model(argument))
-        )
+        is_accepted_type = argument in self.types
+        is_accepted_literal = self.str_literal and is_str_literal(argument)
+        is_accepted_model = self.plain_model and is_plain_model(argument)
+        is_accepted = is_accepted_type or is_accepted_literal or is_accepted_model
+        return is_accepted
 
     def describe_expected(self) -> str:
         """Name the accepted type arguments for error messages, such as `int, float or date`."""
@@ -136,8 +144,12 @@ class _TypeArgumentRule:
         if self.plain_model:
             names.append("a Pydantic model of plain fields")
         if len(names) == 1:
-            return names[0]
-        return f"{', '.join(names[:-1])} or {names[-1]}"
+            only_name = names[0]
+            return only_name
+        first_names = ", ".join(names[:-1])
+        last_name = names[-1]
+        expected = f"{first_names} or {last_name}"
+        return expected
 
 
 _SOURCE_ONLY_LIST_ITEM_TYPES = tuple(
@@ -221,7 +233,8 @@ def _split_annotation(field_path: str, annotation: Any) -> tuple[AnswerType, Any
                     f"{field_path}: parametrize {origin.__name__} with its type argument, "
                     f"for example {_ACCEPTED_TYPE_ARGUMENTS[origin].example}"
                 )
-            return origin, metadata["args"][0]
+            type_argument = metadata["args"][0]
+            return origin, type_argument
     raise ModelDefinitionError(
         f"{field_path}: annotate the field with a Clairic answer type ({_SUPPORTED}), "
         f"got {annotation!r}. Answers already allow a None value; do not wrap them in Optional"

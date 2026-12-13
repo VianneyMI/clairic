@@ -84,13 +84,16 @@ def _compile_property(field_path: str, annotation: Any) -> PropertyDefinition:
     """
 
     if get_origin(annotation) in (Union, UnionType):
-        members = [arg for arg in get_args(annotation) if arg is not type(None)]
+        members = [member for member in get_args(annotation) if member is not type(None)]
         if len(members) == 1:
             annotation = members[0]
     if annotation in _PYTHON_TO_CLAIRIC_PROPERTY:
-        return _PYTHON_TO_CLAIRIC_PROPERTY[annotation].copy()
+        shared_definition = _PYTHON_TO_CLAIRIC_PROPERTY[annotation]
+        definition = shared_definition.copy()
+        return definition
     if is_str_literal(annotation):
-        return {"type": "enum", "enum": list(get_args(annotation))}
+        values = list(get_args(annotation))
+        return {"type": "enum", "enum": values}
     raise ModelDefinitionError(
         f"{field_path}: object properties must be str, int, float, bool or a Literal of strings, "
         f"optionally | None, got {annotation!r}"

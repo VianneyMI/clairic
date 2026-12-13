@@ -81,7 +81,8 @@ def build_data(model: type[M], answers: Mapping[str, RawAnswer]) -> M:
             The raw answers of the response, keyed by Clairic field name.
     """
 
-    return model.model_validate(answers)
+    data = model.model_validate(answers)
+    return data
 
 
 def _compile_field(

@@ -132,7 +132,8 @@ class Clairic(_ClientBase):
         payload = build_body(state, model, reference_date)
         with _transport_errors():
             response = self._http_client.post(self._url, json=payload, headers=self._headers)
-        return parse_response(response, model)
+        result = parse_response(response, model)
+        return result
 
     def close(self) -> None:
         """Close the HTTP connections, unless the HTTP client was passed in."""
@@ -200,7 +201,8 @@ class AsyncClairic(_ClientBase):
         payload = build_body(state, model, reference_date)
         with _transport_errors():
             response = await self._http_client.post(self._url, json=payload, headers=self._headers)
-        return parse_response(response, model)
+        result = parse_response(response, model)
+        return result
 
     async def aclose(self) -> None:
         """Close the HTTP connections, unless the HTTP client was passed in."""

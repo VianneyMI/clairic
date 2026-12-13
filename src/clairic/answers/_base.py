@@ -86,11 +86,14 @@ def read_settings_class(answer: type[BaseModel]) -> Any:
 
     metadata = answer.__pydantic_generic_metadata__
     if metadata["args"]:
-        return metadata["args"][-1]
+        last_type_argument = metadata["args"][-1]
+        return last_type_argument
     origin = metadata["origin"] or answer
     variable = origin.__pydantic_generic_metadata__["parameters"][-1]
     default = getattr(variable, "__default__", NoDefault)
-    return None if default is NoDefault else default
+    if default is NoDefault:
+        return None
+    return default
 
 
 def read_settings_bound(answer: type[BaseModel]) -> type[FieldSettings]:
@@ -104,7 +107,8 @@ def read_settings_bound(answer: type[BaseModel]) -> type[FieldSettings]:
 
     origin = answer.__pydantic_generic_metadata__["origin"] or answer
     variable = origin.__pydantic_generic_metadata__["parameters"][-1]
-    return cast("type[FieldSettings]", variable.__bound__)
+    bound = cast("type[FieldSettings]", variable.__bound__)
+    return bound
 
 
 class Answer(BaseModel):

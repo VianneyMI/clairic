@@ -73,7 +73,9 @@ def build_endpoint(base_url: str, account_id: str) -> str:
             The Cloudflare account id.
     """
 
-    return f"{base_url.rstrip('/')}/accounts/{account_id}/ai/run/@cf/cloudflare/clairic"
+    api_root = base_url.rstrip("/")
+    endpoint = f"{api_root}/accounts/{account_id}/ai/run/@cf/cloudflare/clairic"
+    return endpoint
 
 
 def build_headers(api_token: str) -> dict[str, str]:

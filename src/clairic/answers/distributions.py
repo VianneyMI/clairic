@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
-from typing import Generic, Literal, cast
+from typing import Generic, Literal
 
 from pydantic import BaseModel, ConfigDict
 from typing_extensions import TypeVar
@@ -63,7 +63,9 @@ class EstimateAnswer(Answer, Generic[N, EstimateSettingsT]):
     def settings(self) -> type[EstimateSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
 
-        return cast("type[EstimateSettingsT]", read_settings_class(type(self)))
+        answer_class = type(self)
+        settings: type[EstimateSettingsT] = read_settings_class(answer_class)
+        return settings
 
 
 class DateEstimateAnswer(Answer, Generic[DateEstimateSettingsT]):
@@ -98,7 +100,9 @@ class DateEstimateAnswer(Answer, Generic[DateEstimateSettingsT]):
     def settings(self) -> type[DateEstimateSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
 
-        return cast("type[DateEstimateSettingsT]", read_settings_class(type(self)))
+        answer_class = type(self)
+        settings: type[DateEstimateSettingsT] = read_settings_class(answer_class)
+        return settings
 
 
 class ForecastStep(BaseModel):
@@ -170,4 +174,6 @@ class ForecastAnswer(Answer, Generic[ForecastSettingsT]):
     def settings(self) -> type[ForecastSettingsT]:
         """The settings class the field was declared with, read from the answer's type."""
 
-        return cast("type[ForecastSettingsT]", read_settings_class(type(self)))
+        answer_class = type(self)
+        settings: type[ForecastSettingsT] = read_settings_class(answer_class)
+        return settings

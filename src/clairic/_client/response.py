@@ -117,39 +117,51 @@ def parse_response(response: httpx2.Response, model: type[M]) -> Result[M]:
     if clairic_result.truncated:
         message = _describe_invalid_answers(clairic_result.answers)
         warnings.warn(message, ClairicInvalidAnswerWarning, stacklevel=3)
-    return Result[model](
+    result = Result[model](
         data=data,
         usage=clairic_result.usage,
         truncated=clairic_result.truncated,
         model=clairic_result.model,
         request_id=request_id,
     )
+    return result
 
 
 def _describe_invalid_answers(answers: dict[str, RawAnswer]) -> str:
     """Name the fields whose raw answer Clairic marks invalid or incomplete."""
 
-    invalid = [name for name, answer in answers.items() if _is_invalid(answer)]
+    invalid: list[str] = []
+    for name, answer in answers.items():
+        if _is_invalid(answer):
+            invalid.append(name)
     if not invalid:
         return "Clairic reported truncated: true"
-    noun = "answer" if len(invalid) == 1 else "answers"
-    return f"Clairic returned {len(invalid)} invalid {noun}: {', '.join(invalid)}"
+    count = len(invalid)
+    noun = "answer" if count == 1 else "answers"
+    names = ", ".join(invalid)
+    message = f"Clairic returned {count} invalid {noun}: {names}"
+    return message
 
 
 def _is_invalid(answer: RawAnswer) -> bool:
     """Return whether Clairic marks a raw answer invalid or incomplete."""
 
-    return answer.get("valid") is False or answer.get("complete") is False
+    is_valid = answer.get("valid") is not False
+    is_complete = answer.get("complete") is not False
+    is_invalid = not (is_valid and is_complete)
+    return is_invalid
 
 
 def _build_unexpected_response_error(response: httpx2.Response, request_id: str | None) -> APIError:
     """Return the error for a response that is not a Clairic response."""
 
-    return APIError(
-        f"Unexpected response from Cloudflare: {response.text[:500]!r}",
+    body_start = response.text[:500]
+    error = APIError(
+        f"Unexpected response from Cloudflare: {body_start!r}",
         status_code=response.status_code,
         request_id=request_id,
     )
+    return error
 
 
 def _build_api_error(
@@ -178,4 +190,5 @@ def _build_api_error(
         error_type = InvalidRequestError
     else:
         error_type = APIError
-    return error_type(message, status_code=status_code, code=first.code, request_id=request_id)
+    error = error_type(message, status_code=status_code, code=first.code, request_id=request_id)
+    return error
