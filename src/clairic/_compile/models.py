@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Required, TypedDict, TypeVar
 
 from pydantic import BaseModel
@@ -90,13 +89,13 @@ def compile_fields(model: ExtractionModelType) -> dict[str, FieldDefinition]:
     return fields
 
 
-def build_data(model: type[M], answers: Mapping[str, RawAnswer]) -> M:
+def build_data(model: type[M], answers: dict[str, RawAnswer]) -> M:
     """Return an instance of `model` holding the answers Clairic returned, keyed by field name.
 
     Args:
         model: type[M]
             The extraction model the request was compiled from.
-        answers: Mapping[str, RawAnswer]
+        answers: dict[str, RawAnswer]
             The raw answers of the response, keyed by Clairic field name.
     """
 
