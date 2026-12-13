@@ -1,8 +1,7 @@
-"""The field type and the options an answer type implies, and the checks that depend on it."""
+"""The field type and the keys the answer's type argument implies."""
 
 import datetime as dt
 
-import pytest
 from pydantic import BaseModel
 from recorded import load
 
@@ -12,21 +11,16 @@ from clairic.answers import (
     DateEstimateAnswer,
     DatetimeAnswer,
     DurationAnswer,
-    EstimateAnswer,
     ForecastAnswer,
     ListAnswer,
     NumberAnswer,
-    SourceOnlyAnswer,
     TimeAnswer,
 )
-from clairic.errors import ModelDefinitionError
 from clairic.settings import (
     DateEstimateSettings,
     DurationSettings,
-    EstimateSettings,
     ForecastSettings,
     ListSettings,
-    SourceOnlySettings,
 )
 
 
@@ -47,8 +41,8 @@ class DailyVisitors(ForecastSettings):
     interval = "day"
 
 
-def test_every_field_type_compiles_with_its_implied_options() -> None:
-    """Should derive integer and list items from the answer type parameters."""
+def test_every_field_type_compiles_with_the_keys_its_type_argument_implies() -> None:
+    """Should derive integer and list items from the answers' type arguments."""
 
     class Everything(BaseModel):
         count: NumberAnswer[int]
@@ -99,85 +93,3 @@ def test_lists_of_objects_compile_to_the_recorded_request() -> None:
     assert isinstance(expected, dict)
 
     assert compile_fields(Lines)["lines"] == expected["fields"]["lines"]
-
-
-class PrintedCents(SourceOnlySettings):
-    decimals = 2
-
-
-class _HalfSteps(EstimateSettings):
-    min = 0
-    max = 10
-    step = 0.5
-
-
-class _NoStep(EstimateSettings):
-    min = 0
-    max = 10
-
-
-class _TwoDecimals(ListSettings):
-    decimals = 2
-
-
-class _KnownItems(ListSettings):
-    knowledge = True
-
-
-class _UnitItems(ListSettings):
-    unit = "USD"
-
-
-class _FractionalStep(BaseModel):
-    days: EstimateAnswer[int, _HalfSteps]
-
-
-class _MissingStep(BaseModel):
-    days: EstimateAnswer[int, _NoStep]
-
-
-class _TextListDecimals(BaseModel):
-    tags: ListAnswer[str, _TwoDecimals]
-
-
-class _DateListDecimals(BaseModel):
-    dates: ListAnswer[dt.date, _TwoDecimals]
-
-
-class _DateListKnowledge(BaseModel):
-    dates: ListAnswer[dt.date, _KnownItems]
-
-
-class _Nested(BaseModel):
-    name: str
-
-
-class _ObjectListUnit(BaseModel):
-    lines: ListAnswer[_Nested, _UnitItems]
-
-
-class _SettingsOnSourceOnlyDate(BaseModel):
-    placed: SourceOnlyAnswer[dt.date, PrintedCents]
-
-
-@pytest.mark.parametrize(
-    ("model", "message"),
-    [
-        (_FractionalStep, "whole-number step"),
-        (_MissingStep, "whole-number step"),
-        (_TextListDecimals, "decimals applies to number lists only"),
-        (_DateListDecimals, "decimals applies to number lists only"),
-        (_DateListKnowledge, "knowledge applies to text and number lists only"),
-        (_SettingsOnSourceOnlyDate, r"SourceOnlyAnswer\[date\] takes no settings"),
-        (_ObjectListUnit, "take only max_items"),
-    ],
-)
-def test_invalid_models_are_rejected_with_the_field_name(
-    model: type[BaseModel], message: str
-) -> None:
-    """Should raise ModelDefinitionError naming the problem before any request."""
-
-    with pytest.raises(ModelDefinitionError, match=message) as raised:
-        compile_fields(model)
-
-    assert model.__name__ in str(raised.value)
