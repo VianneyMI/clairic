@@ -1,4 +1,4 @@
-"""Reading a field's annotation: its answer class, value type and settings class."""
+"""Reading a field's annotation: its answer class, type argument and settings class."""
 
 from __future__ import annotations
 
@@ -41,37 +41,37 @@ from clairic.settings._base import find_missing_settings
 
 @dataclasses.dataclass(frozen=True)
 class AnswerAnnotation:
-    """What a field's annotation says: the answer class, its value type and its settings.
+    """What a field's annotation says: the answer class, its type argument and its settings.
 
     Attributes:
         origin: type[BaseModel]
             The unparametrized answer class, such as `NumberAnswer`.
-        argument: Any
-            The value type, such as `float`, or `None` for answers without one.
+        type_argument: Any
+            The type argument, such as `float`, or `None` for answers without one.
         settings: type[FieldSettings]
             The settings class, the TypeVar's default when the annotation gives none.
     """
 
     origin: type[BaseModel]
-    argument: Any
+    type_argument: Any
     settings: type[FieldSettings]
 
 
-def read_annotation(where: str, info: FieldInfo) -> AnswerAnnotation:
+def read_annotation(field_path: str, info: FieldInfo) -> AnswerAnnotation:
     """Return what a field's annotation says, after checking it describes a Clairic field.
 
     Args:
-        where: str
-            The location of the field in error messages: `Model.attribute`, such as
-            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        field_path: str
+            The path of the field, quoted by error messages: `Model.attribute`, such as
+            `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
         info: FieldInfo
             Pydantic's description of the field: its annotation, alias, description and metadata.
     """
 
-    origin, argument = _split_annotation(where, info.annotation)
-    _check_argument(where, origin, argument)
-    settings = _read_settings(where, info, origin)
-    return AnswerAnnotation(origin, argument, settings)
+    origin, type_argument = _split_annotation(field_path, info.annotation)
+    _check_type_argument(field_path, origin, type_argument)
+    settings = _read_settings(field_path, info, origin)
+    return AnswerAnnotation(origin, type_argument, settings)
 
 
 def is_settings(item: Any) -> bool:
@@ -161,7 +161,7 @@ _ACCEPTED_TYPE_ARGUMENTS: dict[type[BaseModel], _TypeArgumentRule] = {
         "ListAnswer[str]", tuple(PYTHON_TO_CLAIRIC_LIST_ITEM_TYPE), plain_model=True
     ),
 }
-"""Answer classes that take a value type, with the value types Clairic can answer.
+"""Answer classes that take a type argument, with the type arguments Clairic can answer.
 
 The answer classes declare these limits as TypeVar constraints and bounds, but nothing enforces
 them: Pydantic does not check a generic's type argument (see
@@ -198,13 +198,13 @@ _SUPPORTED = ", ".join(
 """The answer classes, as listed in the error for a field annotated with anything else."""
 
 
-def _split_annotation(where: str, annotation: Any) -> tuple[type[BaseModel], Any]:
-    """Return the unparametrized answer class of an annotation and its value type, if any.
+def _split_annotation(field_path: str, annotation: Any) -> tuple[type[BaseModel], Any]:
+    """Return the unparametrized answer class of an annotation and its type argument, if any.
 
     Args:
-        where: str
-            The location of the field in error messages: `Model.attribute`, such as
-            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        field_path: str
+            The path of the field, quoted by error messages: `Model.attribute`, such as
+            `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
         annotation: Any
             The field's annotation, such as `NumberAnswer[float, UsdAmount]`.
     """
@@ -217,44 +217,46 @@ def _split_annotation(where: str, annotation: Any) -> tuple[type[BaseModel], Any
                 return origin, None
             if not metadata["args"]:
                 raise ModelDefinitionError(
-                    f"{where}: parametrize {origin.__name__} with its value type, "
+                    f"{field_path}: parametrize {origin.__name__} with its type argument, "
                     f"for example {_ACCEPTED_TYPE_ARGUMENTS[origin].example}"
                 )
             return origin, metadata["args"][0]
     raise ModelDefinitionError(
-        f"{where}: annotate the field with a Clairic answer type ({_SUPPORTED}), "
+        f"{field_path}: annotate the field with a Clairic answer type ({_SUPPORTED}), "
         f"got {annotation!r}. Answers already allow a None value; do not wrap them in Optional"
     )
 
 
-def _check_argument(where: str, origin: type[BaseModel], argument: Any) -> None:
-    """Reject value types Clairic cannot answer.
+def _check_type_argument(field_path: str, origin: type[BaseModel], type_argument: Any) -> None:
+    """Reject type arguments Clairic cannot answer.
 
     Args:
-        where: str
-            The location of the field in error messages: `Model.attribute`, such as
-            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        field_path: str
+            The path of the field, quoted by error messages: `Model.attribute`, such as
+            `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
         origin: type[BaseModel]
             The unparametrized answer class, such as `NumberAnswer`.
-        argument: Any
-            The value type the annotation gives, such as `float`.
+        type_argument: Any
+            The type argument the annotation gives, such as `float`.
     """
 
     rule = _ACCEPTED_TYPE_ARGUMENTS.get(origin)
-    if rule is not None and not rule.accepts(argument):
+    if rule is not None and not rule.accepts(type_argument):
         raise ModelDefinitionError(
-            f"{where}: parametrize {origin.__name__} with {rule.describe_expected()}, "
-            f"got {argument!r}"
+            f"{field_path}: parametrize {origin.__name__} with {rule.describe_expected()}, "
+            f"got {type_argument!r}"
         )
 
 
-def _read_settings(where: str, info: FieldInfo, origin: type[BaseModel]) -> type[FieldSettings]:
+def _read_settings(
+    field_path: str, info: FieldInfo, origin: type[BaseModel]
+) -> type[FieldSettings]:
     """Return the settings class of a field, read from its annotation's last type argument.
 
     Args:
-        where: str
-            The location of the field in error messages: `Model.attribute`, such as
-            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        field_path: str
+            The path of the field, quoted by error messages: `Model.attribute`, such as
+            `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
         info: FieldInfo
             Pydantic's description of the field: its annotation, alias, description and metadata.
         origin: type[BaseModel]
@@ -264,7 +266,7 @@ def _read_settings(where: str, info: FieldInfo, origin: type[BaseModel]) -> type
     for item in info.metadata:
         if is_settings(item):
             raise ModelDefinitionError(
-                f"{where}: pass {item.__name__} as the answer's last type argument, such as "
+                f"{field_path}: pass {item.__name__} as the answer's last type argument, such as "
                 f"{origin.__name__}[..., {item.__name__}], not in Annotated"
             )
     bound = read_settings_bound(origin)
@@ -272,18 +274,18 @@ def _read_settings(where: str, info: FieldInfo, origin: type[BaseModel]) -> type
     settings = read_settings_class(cast("type[BaseModel]", info.annotation))
     if settings is None:
         raise ModelDefinitionError(
-            f"{where}: {origin.__name__} needs settings: subclass {bound.__name__} and pass it as "
-            f"the last type argument, such as {origin.__name__}[..., YourSettings]"
+            f"{field_path}: {origin.__name__} needs settings: subclass {bound.__name__} and pass "
+            f"it as the last type argument, such as {origin.__name__}[..., YourSettings]"
         )
     if not (is_settings(settings) and issubclass(settings, bound)):
         raise ModelDefinitionError(
-            f"{where}: {getattr(settings, '__name__', repr(settings))} does not apply to "
+            f"{field_path}: {getattr(settings, '__name__', repr(settings))} does not apply to "
             f"{origin.__name__}; use a subclass of {bound.__name__}"
         )
     missing = find_missing_settings(settings)
     if missing:
         raise ModelDefinitionError(
-            f"{where}: {settings.__name__} leaves {', '.join(missing)} unset; subclass it and set "
-            "them"
+            f"{field_path}: {settings.__name__} leaves {', '.join(missing)} unset; subclass it "
+            "and set them"
         )
     return settings

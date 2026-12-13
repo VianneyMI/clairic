@@ -1,4 +1,4 @@
-"""Base classes of every answer, the raw answer, the numeric value type and spans."""
+"""Base classes of every answer, the raw answer, the numeric type argument and spans."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from clairic.answers.labels import ConfidenceMethod, FailureReason, PNullMethod
 from clairic.settings import FieldSettings
 
 N = TypeVar("N", int, float)
-"""Numeric value type of an answer: `int` sends `integer: true` to Clairic."""
+"""Numeric type argument of an answer: `int` sends `integer: true` to Clairic."""
 
 
 # Pydantic validates a TypedDict from typing_extensions only, on Python < 3.12. `extra="allow"`

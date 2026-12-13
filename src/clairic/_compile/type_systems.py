@@ -23,7 +23,7 @@ ClairicType: TypeAlias = Literal[
 """Field types of the Clairic request schema: the values of `fields.*.type`."""
 
 PythonNativeType: TypeAlias = type
-"""A built-in or standard-library type given as an answer's value type, such as `int` or `date`."""
+"""A built-in or standard-library type given as a type argument, such as `int` or `date`."""
 
 NUMBER_TYPES: tuple[PythonNativeType, ...] = (int, float)
 """Python types of numeric values; `int` also sends `integer: true` to Clairic."""

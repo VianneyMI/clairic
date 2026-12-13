@@ -1,4 +1,4 @@
-"""Reading answer classes, value types and settings classes from annotations."""
+"""Reading answer classes, type arguments and settings classes from annotations."""
 
 import datetime as dt
 from typing import Annotated, Literal

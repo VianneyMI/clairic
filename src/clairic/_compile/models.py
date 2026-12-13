@@ -62,12 +62,12 @@ def _compile_field(
             Pydantic's description of the field: its annotation, alias, description and metadata.
     """
 
-    where = f"{model.__name__}.{attribute}"
-    name = resolve_clairic_name(where, attribute, info)
-    answer = read_annotation(where, info)
+    field_path = f"{model.__name__}.{attribute}"
+    name = resolve_clairic_name(field_path, attribute, info)
+    answer = read_annotation(field_path, info)
     field: dict[str, Any] = {"type": resolve_field_type(answer)}
     if info.description:
         field["instructions"] = info.description
     field.update(build_settings_payload(answer.settings))
-    field.update(build_type_options(where, answer))
+    field.update(build_type_options(field_path, answer))
     return name, field

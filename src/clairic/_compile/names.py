@@ -12,13 +12,13 @@ FIELD_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_.\-]{0,63}$")
 """Field names the Clairic API accepts."""
 
 
-def resolve_clairic_name(where: str, attribute: str, info: FieldInfo) -> str:
+def resolve_clairic_name(field_path: str, attribute: str, info: FieldInfo) -> str:
     """Return the field name sent to Clairic: the alias when set, else the attribute name.
 
     Args:
-        where: str
-            The location of the field in error messages: `Model.attribute`, such as
-            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        field_path: str
+            The path of the field, quoted by error messages: `Model.attribute`, such as
+            `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
         attribute: str
             The field's attribute name in its model.
         info: FieldInfo
@@ -27,11 +27,11 @@ def resolve_clairic_name(where: str, attribute: str, info: FieldInfo) -> str:
 
     if info.validation_alias is not None and info.validation_alias != info.alias:
         raise ModelDefinitionError(
-            f"{where}: validation_alias is not supported; use alias to rename the field"
+            f"{field_path}: validation_alias is not supported; use alias to rename the field"
         )
     name = info.alias or attribute
     if not FIELD_NAME.match(name):
         raise ModelDefinitionError(
-            f"{where}: Clairic field names must match {FIELD_NAME.pattern}, got {name!r}"
+            f"{field_path}: Clairic field names must match {FIELD_NAME.pattern}, got {name!r}"
         )
     return name

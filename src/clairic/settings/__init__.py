@@ -1,7 +1,7 @@
 """Settings of Clairic fields, declared as the answer's last type argument.
 
 Each Clairic field type has a settings class that declares the settings Clairic accepts, with
-their defaults. Subclass it with constants, and pass the subclass after the answer's value type:
+their defaults. Subclass it with constants, and pass the subclass after the answer's type argument:
 
 ```python
 class UsdAmount(NumberSettings):
@@ -15,7 +15,7 @@ class Invoice(BaseModel):
 
 A field without settings uses Clairic's defaults. Estimates and forecasts always need settings,
 since their bounds are required. Settings classes are checked when they are defined (see
-`FieldSettings`), and the compiler refuses combinations that depend on the value type, such as
+`FieldSettings`), and the compiler refuses combinations that depend on the type argument, such as
 `decimals` on a list of texts. Instructions are not settings: give them with
 `Field(description=...)`.
 

@@ -2,7 +2,7 @@
 
 - `models`: the `fields` of an extraction model, and the model built back from the answers.
 - `names`: the field name sent to Clairic.
-- `annotations`: the answer class, value type and settings class of a field.
+- `annotations`: the answer class, type argument and settings class of a field.
 - `options`: the field type and the options its answer type implies.
 - `properties`: the properties of objects.
 """

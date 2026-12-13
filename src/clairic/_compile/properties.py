@@ -42,41 +42,43 @@ _PYTHON_TO_CLAIRIC_PROPERTY: dict[PythonNativeType, PropertyDefinition] = {
 """Python types of object properties, with the Clairic property each one is sent as."""
 
 
-def compile_properties(where: str, model: type[BaseModel]) -> dict[str, PropertyDefinition]:
+def compile_properties(field_path: str, model: type[BaseModel]) -> dict[str, PropertyDefinition]:
     """Return the Clairic `properties` of an object described by a plain Pydantic model.
 
     Properties are text, number, boolean or enum (err_object_property_date). A field's alias sets
     the property name and its description the property's instructions.
 
     Args:
-        where: str
-            The location of the field in error messages: `Model.attribute`, such as
-            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        field_path: str
+            The path of the field, quoted by error messages: `Model.attribute`, such as
+            `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
         model: type[BaseModel]
             The plain Pydantic model that describes the object.
     """
 
     if not model.model_fields:
-        raise ModelDefinitionError(f"{where}: {model.__name__} has no fields; an object needs one")
+        raise ModelDefinitionError(
+            f"{field_path}: {model.__name__} has no fields; an object needs one"
+        )
     result: dict[str, PropertyDefinition] = {}
     for attribute, info in model.model_fields.items():
-        inner = f"{where} ({model.__name__}.{attribute})"
+        property_path = f"{field_path} ({model.__name__}.{attribute})"
         if any(is_settings(item) for item in info.metadata):
-            raise ModelDefinitionError(f"{inner}: object properties take no settings")
-        prop = _compile_property(inner, info.annotation)
+            raise ModelDefinitionError(f"{property_path}: object properties take no settings")
+        prop = _compile_property(property_path, info.annotation)
         if info.description:
             prop["instructions"] = info.description
-        result[resolve_clairic_name(inner, attribute, info)] = prop
+        result[resolve_clairic_name(property_path, attribute, info)] = prop
     return result
 
 
-def _compile_property(where: str, annotation: Any) -> PropertyDefinition:
+def _compile_property(field_path: str, annotation: Any) -> PropertyDefinition:
     """Return the Clairic type of a property, unwrapping `| None`.
 
     Args:
-        where: str
-            The location of the field in error messages: `Model.attribute`, such as
-            `Invoice.total`, followed by `(Object.attribute)` for an object's property.
+        field_path: str
+            The path of the field, quoted by error messages: `Model.attribute`, such as
+            `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
         annotation: Any
             The property's annotation, such as `str` or `int | None`.
     """
@@ -90,6 +92,6 @@ def _compile_property(where: str, annotation: Any) -> PropertyDefinition:
     if is_str_literal(annotation):
         return {"type": "enum", "enum": list(get_args(annotation))}
     raise ModelDefinitionError(
-        f"{where}: object properties must be str, int, float, bool or a Literal of strings, "
+        f"{field_path}: object properties must be str, int, float, bool or a Literal of strings, "
         f"optionally | None, got {annotation!r}"
     )
