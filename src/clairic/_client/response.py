@@ -115,7 +115,7 @@ def parse_response(response: httpx2.Response, model: type[M]) -> Result[M]:
             request_id=request_id,
         ) from error
     if clairic_result.truncated:
-        message = _describe_invalid_answers(clairic_result.answers)
+        message = _describe_invalid_or_incomplete_answers(clairic_result.answers)
         warnings.warn(message, ClairicInvalidAnswerWarning, stacklevel=3)
     result = Result[model](
         data=data,
@@ -127,36 +127,36 @@ def parse_response(response: httpx2.Response, model: type[M]) -> Result[M]:
     return result
 
 
-def _describe_invalid_answers(answers: dict[str, RawAnswer]) -> str:
+def _describe_invalid_or_incomplete_answers(answers: dict[str, RawAnswer]) -> str:
     """Name the fields whose raw answer Clairic marks invalid or incomplete.
 
     Usage:
     >>> invalid_total: RawAnswer = {"type": "number", "value": None, "valid": False}
     >>> owner: RawAnswer = {"type": "text", "value": "Alice"}
-    >>> _describe_invalid_answers({"total": invalid_total, "owner": owner})
-    'Clairic returned 1 invalid answer: total'
+    >>> _describe_invalid_or_incomplete_answers({"total": invalid_total, "owner": owner})
+    'Clairic returned 1 invalid or incomplete answer: total'
     """
 
-    invalid: list[str] = []
+    flagged: list[str] = []
     for name, answer in answers.items():
-        if _is_invalid(answer):
-            invalid.append(name)
-    if not invalid:
+        if _is_invalid_or_incomplete(answer):
+            flagged.append(name)
+    if not flagged:
         return "Clairic reported truncated: true"
-    count = len(invalid)
+    count = len(flagged)
     noun = "answer" if count == 1 else "answers"
-    names = ", ".join(invalid)
-    message = f"Clairic returned {count} invalid {noun}: {names}"
+    names = ", ".join(flagged)
+    message = f"Clairic returned {count} invalid or incomplete {noun}: {names}"
     return message
 
 
-def _is_invalid(answer: RawAnswer) -> bool:
+def _is_invalid_or_incomplete(answer: RawAnswer) -> bool:
     """Return whether Clairic marks a raw answer invalid or incomplete."""
 
     is_valid = answer.get("valid") is not False
     is_complete = answer.get("complete") is not False
-    is_invalid = not (is_valid and is_complete)
-    return is_invalid
+    is_invalid_or_incomplete = not (is_valid and is_complete)
+    return is_invalid_or_incomplete
 
 
 def _build_unexpected_response_error(response: httpx2.Response, request_id: str | None) -> APIError:

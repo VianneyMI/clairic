@@ -155,7 +155,7 @@ def test_invalid_answers_emit_a_warning_naming_them() -> None:
     """
 
     with pytest.warns(
-        ClairicInvalidAnswerWarning, match="2 invalid answers: budget, due"
+        ClairicInvalidAnswerWarning, match="2 invalid or incomplete answers: budget, due"
     ) as caught:
         result = make_client(Recorder("truncated_invalid_answers")).extract(
             "Meeting notes.", Report
@@ -174,7 +174,9 @@ def test_invalid_source_only_answers_are_named_in_the_warning() -> None:
         budget: SourceOnlyAnswer[float] = Field(description="The budget")
         due: SourceOnlyAnswer[dt.date] = Field(description="When the report is due")
 
-    with pytest.warns(ClairicInvalidAnswerWarning, match="2 invalid answers: budget, due"):
+    with pytest.warns(
+        ClairicInvalidAnswerWarning, match="2 invalid or incomplete answers: budget, due"
+    ):
         result = make_client(Recorder("source_only_invalid")).extract("Budget notes.", Budget)
 
     assert result.data.budget.failure_reason == "invalid_printed_number"
