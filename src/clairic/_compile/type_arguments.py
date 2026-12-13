@@ -16,13 +16,12 @@ from __future__ import annotations
 
 from typing import Literal, TypedDict, get_args
 
-from pydantic import BaseModel
-
 from clairic._compile.annotations import AnswerAnnotation, is_plain_model, read_object_model
 from clairic._compile.properties import PropertyDefinition, compile_properties
 from clairic._compile.type_systems import (
     PYTHON_TO_CLAIRIC_LIST_ITEM_TYPE,
     ClairicType,
+    ObjectModelType,
     TypeArgument,
     read_python_type,
 )
@@ -139,14 +138,14 @@ def _build_enum_key(type_argument: TypeArgument) -> TypeArgumentKeys:
     return {"enum": values}
 
 
-def _build_properties_key(field_path: str, model: type[BaseModel]) -> TypeArgumentKeys:
+def _build_properties_key(field_path: str, model: ObjectModelType) -> TypeArgumentKeys:
     """Return the properties of an object, described by a plain Pydantic model.
 
     Args:
         field_path: str
             The path of the field, quoted by error messages: `Model.attribute`, such as
             `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
-        model: type[BaseModel]
+        model: ObjectModelType
             The plain Pydantic model that describes the object.
     """
 

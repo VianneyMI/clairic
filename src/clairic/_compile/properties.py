@@ -5,11 +5,9 @@ from __future__ import annotations
 from types import UnionType
 from typing import Any, Required, TypedDict, Union, get_args, get_origin
 
-from pydantic import BaseModel
-
 from clairic._compile.annotations import is_settings, is_str_literal
 from clairic._compile.names import resolve_clairic_name
-from clairic._compile.type_systems import ClairicType, PythonNativeType
+from clairic._compile.type_systems import ClairicType, ObjectModelType, PythonNativeType
 from clairic.errors import ModelDefinitionError
 
 
@@ -42,7 +40,7 @@ _PYTHON_TO_CLAIRIC_PROPERTY: dict[PythonNativeType, PropertyDefinition] = {
 """Python types of object properties, with the Clairic property each one is sent as."""
 
 
-def compile_properties(field_path: str, model: type[BaseModel]) -> dict[str, PropertyDefinition]:
+def compile_properties(field_path: str, model: ObjectModelType) -> dict[str, PropertyDefinition]:
     """Return the Clairic `properties` of an object described by a plain Pydantic model.
 
     Properties are text, number, boolean or enum (err_object_property_date). A field's alias sets
@@ -52,7 +50,7 @@ def compile_properties(field_path: str, model: type[BaseModel]) -> dict[str, Pro
         field_path: str
             The path of the field, quoted by error messages: `Model.attribute`, such as
             `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
-        model: type[BaseModel]
+        model: ObjectModelType
             The plain Pydantic model that describes the object.
 
     Usage:

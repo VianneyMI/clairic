@@ -6,9 +6,8 @@ import datetime as dt
 import os
 from typing import Literal, NotRequired, TypedDict
 
-from pydantic import BaseModel
-
 from clairic._compile import FieldDefinition, compile_fields
+from clairic._compile.type_systems import ExtractionModelType
 from clairic._version import __version__
 from clairic.errors import ClairicConfigurationError
 
@@ -101,14 +100,14 @@ def build_headers(api_token: str) -> dict[str, str]:
 
 
 def build_body(
-    state: str, model: type[BaseModel], reference_date: dt.date | None
+    state: str, model: ExtractionModelType, reference_date: dt.date | None
 ) -> ClairicRequest:
     """Return the request body; the model is compiled first, so its errors come before any other.
 
     Args:
         state: str
             The text to extract from.
-        model: type[BaseModel]
+        model: ExtractionModelType
             The extraction model, compiled into the Clairic `fields`.
         reference_date: dt.date | None
             The date relative dates are resolved against, or `None` for Clairic's default.

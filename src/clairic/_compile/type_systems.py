@@ -30,6 +30,9 @@ ClairicType: TypeAlias = Literal[
 AnswerType: TypeAlias = type[BaseModel]
 """Unparametrized answer class, such as `NumberAnswer`."""
 
+ExtractionModelType: TypeAlias = type[BaseModel]
+"""Pydantic model of answers that describes what to extract, such as `Invoice`."""
+
 ObjectModelType: TypeAlias = type[BaseModel]
 """Plain Pydantic model that describes an object or a list item, such as `Party` or `Line`."""
 

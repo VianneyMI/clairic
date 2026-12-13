@@ -12,7 +12,12 @@ from clairic._compile.annotations import read_annotation
 from clairic._compile.names import resolve_clairic_name
 from clairic._compile.settings import check_settings_fit_type_argument
 from clairic._compile.type_arguments import TypeArgumentKeys, build_type_argument_keys
-from clairic._compile.type_systems import AnswerType, ClairicType, resolve_field_type
+from clairic._compile.type_systems import (
+    AnswerType,
+    ClairicType,
+    ExtractionModelType,
+    resolve_field_type,
+)
 from clairic.answers import SourceOnlyAnswer, SourceOnlyListAnswer
 from clairic.answers._base import RawAnswer
 from clairic.errors import ModelDefinitionError
@@ -54,7 +59,7 @@ class FieldDefinition(SettingsPayload, TypeArgumentKeys, AnswerClassKeys, total=
     instructions: str
 
 
-def compile_fields(model: type[BaseModel]) -> dict[str, FieldDefinition]:
+def compile_fields(model: ExtractionModelType) -> dict[str, FieldDefinition]:
     """Return the Clairic `fields` object for an extraction model, one definition per field.
 
     Raises:
@@ -100,7 +105,7 @@ def build_data(model: type[M], answers: Mapping[str, RawAnswer]) -> M:
 
 
 def _compile_field(
-    model: type[BaseModel], attribute: str, info: FieldInfo
+    model: ExtractionModelType, attribute: str, info: FieldInfo
 ) -> tuple[str, FieldDefinition]:
     """Return a field's Clairic name and definition, built from each part of its annotation.
 
@@ -109,7 +114,7 @@ def _compile_field(
     gives `instructions`.
 
     Args:
-        model: type[BaseModel]
+        model: ExtractionModelType
             The extraction model the field belongs to.
         attribute: str
             The field's attribute name in `model`.
