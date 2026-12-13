@@ -26,7 +26,12 @@ from clairic.settings import (
     TextSettings,
     TimeSettings,
 )
-from clairic.settings._base import build_settings_payload, read_settings
+from clairic.settings._base import (
+    _SCHEMAS,  # pyright: ignore[reportPrivateUsage]
+    SettingsPayload,
+    build_settings_payload,
+    read_settings,
+)
 
 
 class UsdAmount(NumberSettings):
@@ -398,3 +403,14 @@ def test_every_settings_class_has_a_fully_set_example() -> None:
         if name.endswith("Settings") and name != "FieldSettings"
     }
     assert bases == declared
+
+
+def test_settings_payload_types_every_key_a_settings_class_sends() -> None:
+    """Should list in SettingsPayload exactly the Clairic keys the settings classes declare."""
+
+    sent_keys: set[str] = set()
+    for schema in _SCHEMAS.values():
+        for name in schema.types:
+            sent_keys.add(schema.keys.get(name, name))
+
+    assert sent_keys == SettingsPayload.__optional_keys__

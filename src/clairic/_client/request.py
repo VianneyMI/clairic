@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import datetime as dt
 import os
-from typing import Any
+from typing import Literal, NotRequired, TypedDict
 
 from pydantic import BaseModel
 
-from clairic._compile import compile_fields
+from clairic._compile import FieldDefinition, compile_fields
 from clairic._version import __version__
 from clairic.errors import ClairicConfigurationError
 
@@ -16,6 +16,26 @@ DEFAULT_BASE_URL = "https://api.cloudflare.com/client/v4"
 DEFAULT_TIMEOUT = 30.0
 ACCOUNT_ID_VARIABLE = "CLOUDFLARE_ACCOUNT_ID"
 API_TOKEN_VARIABLE = "CLOUDFLARE_API_TOKEN"
+
+
+class ClairicRequest(TypedDict):
+    """The body of a Clairic request.
+
+    Attributes:
+        model: Literal["clairic"]
+            The model to run.
+        state: str
+            The text to extract from.
+        fields: dict[str, FieldDefinition]
+            The definition of each field to extract, keyed by Clairic field name.
+        reference_date: NotRequired[str]
+            The ISO date relative dates are resolved against; Clairic's default when absent.
+    """
+
+    model: Literal["clairic"]
+    state: str
+    fields: dict[str, FieldDefinition]
+    reference_date: NotRequired[str]
 
 
 def resolve_credentials(account_id: str | None, api_token: str | None) -> tuple[str, str]:
@@ -72,7 +92,7 @@ def build_headers(api_token: str) -> dict[str, str]:
 
 def build_body(
     state: str, model: type[BaseModel], reference_date: dt.date | None
-) -> dict[str, Any]:
+) -> ClairicRequest:
     """Return the request body; the model is compiled first, so its errors come before any other.
 
     Args:
@@ -87,9 +107,9 @@ def build_body(
     fields = compile_fields(model)
     if not state:
         raise ValueError("state must be a non-empty text")
-    result: dict[str, Any] = {"model": "clairic", "state": state, "fields": fields}
+    body: ClairicRequest = {"model": "clairic", "state": state, "fields": fields}
     if reference_date is not None:
         if isinstance(reference_date, dt.datetime):
             reference_date = reference_date.date()
-        result["reference_date"] = reference_date.isoformat()
-    return result
+        body["reference_date"] = reference_date.isoformat()
+    return body

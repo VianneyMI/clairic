@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, TypedDict, TypeVar
+from typing import Required, TypedDict, TypeVar
 
 from pydantic import BaseModel
 from pydantic.fields import FieldInfo
@@ -11,12 +11,12 @@ from pydantic.fields import FieldInfo
 from clairic._compile.annotations import read_annotation
 from clairic._compile.names import resolve_clairic_name
 from clairic._compile.settings import check_settings_fit_type_argument
-from clairic._compile.type_arguments import build_type_argument_keys
-from clairic._compile.type_systems import AnswerType, resolve_field_type
+from clairic._compile.type_arguments import TypeArgumentKeys, build_type_argument_keys
+from clairic._compile.type_systems import AnswerType, ClairicType, resolve_field_type
 from clairic.answers import SourceOnlyAnswer, SourceOnlyListAnswer
 from clairic.answers._base import RawAnswer
 from clairic.errors import ModelDefinitionError
-from clairic.settings._base import build_settings_payload
+from clairic.settings._base import SettingsPayload, build_settings_payload
 
 M = TypeVar("M", bound=BaseModel)
 
@@ -36,7 +36,25 @@ class AnswerClassKeys(TypedDict, total=False):
     source_only: bool
 
 
-def compile_fields(model: type[BaseModel]) -> dict[str, dict[str, Any]]:
+class FieldDefinition(SettingsPayload, TypeArgumentKeys, AnswerClassKeys, total=False):
+    """The definition of one Clairic field, as sent in the request's `fields`.
+
+    It holds the field `type`, its `instructions`, and the keys implied by the answer class
+    (`AnswerClassKeys`), by the type argument (`TypeArgumentKeys`) and by the settings class
+    (`SettingsPayload`).
+
+    Attributes:
+        type: ClairicType
+            The Clairic field type, such as `number` or `list`.
+        instructions: str
+            What to extract, given by the field's description.
+    """
+
+    type: Required[ClairicType]
+    instructions: str
+
+
+def compile_fields(model: type[BaseModel]) -> dict[str, FieldDefinition]:
     """Return the Clairic `fields` object for an extraction model, one definition per field.
 
     Raises:
@@ -46,7 +64,7 @@ def compile_fields(model: type[BaseModel]) -> dict[str, dict[str, Any]]:
 
     if not model.model_fields:
         raise ModelDefinitionError(f"{model.__name__} has no fields; Clairic needs at least one")
-    fields: dict[str, dict[str, Any]] = {}
+    fields: dict[str, FieldDefinition] = {}
     for attribute, info in model.model_fields.items():
         name, field = _compile_field(model, attribute, info)
         fields[name] = field
@@ -68,7 +86,7 @@ def build_data(model: type[M], answers: Mapping[str, RawAnswer]) -> M:
 
 def _compile_field(
     model: type[BaseModel], attribute: str, info: FieldInfo
-) -> tuple[str, dict[str, Any]]:
+) -> tuple[str, FieldDefinition]:
     """Return a field's Clairic name and definition, built from each part of its annotation.
 
     The answer class gives `type` and `source_only`, the type argument gives `integer`, `enum`,
@@ -92,7 +110,7 @@ def _compile_field(
     answer_class_keys = _build_answer_class_keys(answer.origin)
     type_argument_keys = build_type_argument_keys(field_path, answer)
     settings_payload = build_settings_payload(answer.settings)
-    field: dict[str, Any] = {
+    field: FieldDefinition = {
         "type": field_type,
         **answer_class_keys,
         **type_argument_keys,

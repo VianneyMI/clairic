@@ -12,6 +12,7 @@ from clairic._compile.type_systems import (
     NUMBER_TYPES,
     PYTHON_TO_CLAIRIC_LIST_ITEM_TYPE,
     PYTHON_TO_CLAIRIC_SOURCE_ONLY_TYPE,
+    AnswerType,
     PythonNativeType,
 )
 from clairic.answers import (
@@ -44,7 +45,7 @@ class AnswerAnnotation:
     """What a field's annotation says: the answer class, its type argument and its settings.
 
     Attributes:
-        origin: type[BaseModel]
+        origin: AnswerType
             The unparametrized answer class, such as `NumberAnswer`.
         type_argument: Any
             The type argument, such as `float`, or `None` for answers without one.
@@ -52,7 +53,7 @@ class AnswerAnnotation:
             The settings class, the TypeVar's default when the annotation gives none.
     """
 
-    origin: type[BaseModel]
+    origin: AnswerType
     type_argument: Any
     settings: type[FieldSettings]
 
@@ -144,7 +145,7 @@ _SOURCE_ONLY_LIST_ITEM_TYPES = tuple(
 )
 """Item types of source-only lists: numbers and dates printed in the input, never text."""
 
-_ACCEPTED_TYPE_ARGUMENTS: dict[type[BaseModel], _TypeArgumentRule] = {
+_ACCEPTED_TYPE_ARGUMENTS: dict[AnswerType, _TypeArgumentRule] = {
     NumberAnswer: _TypeArgumentRule("NumberAnswer[float]", NUMBER_TYPES),
     ComputeAnswer: _TypeArgumentRule("ComputeAnswer[float]", NUMBER_TYPES),
     DurationAnswer: _TypeArgumentRule("DurationAnswer[float]", NUMBER_TYPES),
@@ -171,7 +172,7 @@ test_pydantic_accepts_type_arguments_outside_the_typevar_constraints), and pyrig
 tests/typing/answer_types.py). So the compiler checks every type argument against this table.
 """
 
-_ANSWERS: tuple[type[BaseModel], ...] = (
+_ANSWERS: tuple[AnswerType, ...] = (
     TextAnswer,
     NumberAnswer,
     ComputeAnswer,
@@ -198,7 +199,7 @@ _SUPPORTED = ", ".join(
 """The answer classes, as listed in the error for a field annotated with anything else."""
 
 
-def _split_annotation(field_path: str, annotation: Any) -> tuple[type[BaseModel], Any]:
+def _split_annotation(field_path: str, annotation: Any) -> tuple[AnswerType, Any]:
     """Return the unparametrized answer class of an annotation and its type argument, if any.
 
     Args:
@@ -227,14 +228,14 @@ def _split_annotation(field_path: str, annotation: Any) -> tuple[type[BaseModel]
     )
 
 
-def _check_type_argument(field_path: str, origin: type[BaseModel], type_argument: Any) -> None:
+def _check_type_argument(field_path: str, origin: AnswerType, type_argument: Any) -> None:
     """Reject type arguments Clairic cannot answer.
 
     Args:
         field_path: str
             The path of the field, quoted by error messages: `Model.attribute`, such as
             `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
-        origin: type[BaseModel]
+        origin: AnswerType
             The unparametrized answer class, such as `NumberAnswer`.
         type_argument: Any
             The type argument the annotation gives, such as `float`.
@@ -248,9 +249,7 @@ def _check_type_argument(field_path: str, origin: type[BaseModel], type_argument
         )
 
 
-def _read_settings(
-    field_path: str, info: FieldInfo, origin: type[BaseModel]
-) -> type[FieldSettings]:
+def _read_settings(field_path: str, info: FieldInfo, origin: AnswerType) -> type[FieldSettings]:
     """Return the settings class of a field, read from its annotation's last type argument.
 
     Args:
@@ -259,7 +258,7 @@ def _read_settings(
             `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
         info: FieldInfo
             Pydantic's description of the field: its annotation, alias, description and metadata.
-        origin: type[BaseModel]
+        origin: AnswerType
             The unparametrized answer class, whose settings TypeVar bounds the settings class.
     """
 

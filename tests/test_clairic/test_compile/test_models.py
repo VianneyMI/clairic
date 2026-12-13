@@ -300,9 +300,11 @@ def test_nested_payload_values_are_copied() -> None:
     class Status(BaseModel):
         status: TextAnswer[OpenOrClosed]
 
-    compile_fields(Status)["status"]["enum"].append("lost")
+    first_enum = compile_fields(Status)["status"].get("enum")
+    assert first_enum is not None
+    first_enum.append("lost")
 
-    assert compile_fields(Status)["status"]["enum"] == ["open", "closed"]
+    assert compile_fields(Status)["status"].get("enum") == ["open", "closed"]
 
 
 def test_payload_is_a_fresh_copy_on_every_call() -> None:
@@ -310,7 +312,7 @@ def test_payload_is_a_fresh_copy_on_every_call() -> None:
 
     compile_fields(Invoice)["total"]["decimals"] = 6
 
-    assert compile_fields(Invoice)["total"]["decimals"] == 2
+    assert compile_fields(Invoice)["total"].get("decimals") == 2
 
 
 class _Empty(BaseModel):

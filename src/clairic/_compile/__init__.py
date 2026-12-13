@@ -12,6 +12,6 @@ of the definition comes from one part of the annotation:
 - `properties`: the properties of objects.
 """
 
-from clairic._compile.models import build_data, compile_fields
+from clairic._compile.models import FieldDefinition, build_data, compile_fields
 
-__all__ = ["build_data", "compile_fields"]
+__all__ = ["FieldDefinition", "build_data", "compile_fields"]

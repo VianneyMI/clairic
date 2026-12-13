@@ -12,6 +12,7 @@ from typing import (
     ClassVar,
     Literal,
     NoReturn,
+    TypedDict,
     Union,
     cast,
     get_args,
@@ -21,7 +22,86 @@ from typing import (
 
 from pydantic import ConfigDict, TypeAdapter, ValidationError
 
-__all__ = ["FieldSettings", "build_settings_payload", "find_missing_settings", "read_settings"]
+from clairic.settings.literals import CalendarStep, Interval, Scale
+
+__all__ = [
+    "FieldSettings",
+    "SettingsPayload",
+    "build_settings_payload",
+    "find_missing_settings",
+    "read_settings",
+]
+
+
+class SettingsPayload(TypedDict, total=False):
+    """The settings a settings class sends to Clairic, under Clairic's names.
+
+    Every key is optional: a setting left unset is not sent. Dates are sent as ISO dates and
+    tuples as lists.
+
+    Attributes:
+        unit: str
+            The unit of a number, or of a duration such as `days`.
+        nullable: bool
+            Whether the answer may be `None`.
+        decimals: int
+            The number of decimals to round to.
+        null_threshold: float
+            The probability of absence above which the answer is `None`.
+        enum: list[str | float]
+            The allowed values.
+        min: float | str
+            The lowest value of an estimate or forecast; an ISO date for date estimates.
+        max: float | str
+            The highest value of an estimate or forecast; an ISO date for date estimates.
+        step: float | CalendarStep
+            The grid spacing of an estimate or forecast, or a calendar unit for date estimates.
+        scale: Scale
+            The scale of the grid.
+        horizon: int
+            The number of steps to forecast.
+        interval: Interval
+            The time between two forecast steps.
+        knowledge: bool
+            Whether Clairic may answer from prior knowledge that does not appear in the input.
+        minimum: float
+            The lowest value allowed.
+        maximum: float
+            The highest value allowed.
+        exclusiveMinimum: float
+            The value every answer must exceed.
+        exclusiveMaximum: float
+            The value every answer must stay below.
+        max_items: int
+            The largest number of items in a list.
+        pattern: str
+            The regular expression a text must match.
+        minLength: int
+            The shortest length of a text.
+        maxLength: int
+            The longest length of a text.
+    """
+
+    unit: str
+    nullable: bool
+    decimals: int
+    null_threshold: float
+    enum: list[str | float]
+    min: float | str
+    max: float | str
+    step: float | CalendarStep
+    scale: Scale
+    horizon: int
+    interval: Interval
+    knowledge: bool
+    minimum: float
+    maximum: float
+    exclusiveMinimum: float
+    exclusiveMaximum: float
+    max_items: int
+    pattern: str
+    minLength: int
+    maxLength: int
 
 
 class _SettingsMeta(type):
@@ -252,7 +332,7 @@ def read_settings(settings: type[FieldSettings]) -> dict[str, Any]:
     return {name: getattr(settings, name, None) for name in schema.types}
 
 
-def build_settings_payload(settings: type[FieldSettings]) -> dict[str, Any]:
+def build_settings_payload(settings: type[FieldSettings]) -> SettingsPayload:
     """Return the settings a settings class sends to Clairic, leaving out the unset ones.
 
     Dates are sent as ISO dates, tuples as lists, and snake_case names under Clairic's camelCase
@@ -278,4 +358,7 @@ def build_settings_payload(settings: type[FieldSettings]) -> dict[str, Any]:
         elif isinstance(value, tuple):
             value = list(cast("tuple[Any, ...]", value))
         payload[keys.get(name, name)] = value
-    return payload
+    # Built key by key from the settings class's schema; the drift test in
+    # tests/test_clairic/test_settings/test_base.py checks every key is a SettingsPayload key.
+    settings_payload = cast("SettingsPayload", payload)
+    return settings_payload

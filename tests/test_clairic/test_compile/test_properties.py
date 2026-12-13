@@ -69,7 +69,7 @@ def test_property_options_follow_the_annotation() -> None:
     class Model(BaseModel):
         shipment: ObjectAnswer[Shipment]
 
-    assert compile_fields(Model)["shipment"]["properties"] == {
+    assert compile_fields(Model)["shipment"].get("properties") == {
         "status": {"type": "enum", "enum": ["sent", "lost"]},
         "weight-kg": {"type": "number", "instructions": "Weight in kilograms"},
     }
