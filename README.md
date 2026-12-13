@@ -389,13 +389,14 @@ days_to_pay: EstimateAnswer[int, PaymentDays]
 - Each spec has a settings class with the same settings, such as `Number` and `NumberSettings`,
   with three exceptions:
   - date bounds use `DateEstimateSettings`, with `DateEstimateAnswer[S]`;
-  - source-only fields use `SourceOnlySettings` and `SourceOnlyListSettings`, which have no
-    `knowledge`.
-- Estimates and forecasts without settings, such as `EstimateAnswer[int]`, raise `TypeError` when
-  the model is defined.
+  - source-only fields use `SourceOnlySettings`, which has no `knowledge`;
+  - source-only lists use `SourceOnlyListSettings`, which has no `knowledge` either.
+- Estimates and forecasts need settings, and pyright reports a missing one.
+  `EstimateAnswer[int]` raises `TypeError` when the model is defined. A bare `DateEstimateAnswer`
+  or `ForecastAnswer` raises `ModelDefinitionError` before any request.
 - Values Clairic rejects raise when the settings class is defined, not when a spec is created.
 - `enum` values are tuples.
-- clairic needs Pydantic 2.11 or later.
+- clairic needs Pydantic 2.11 or later, and typing_extensions 4.13 or later.
 
 ## Upgrading from 0.2
 
