@@ -67,6 +67,14 @@ def read_annotation(field_path: str, info: FieldInfo) -> AnswerAnnotation:
             `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
         info: FieldInfo
             Pydantic's description of the field: its annotation, alias, description and metadata.
+
+    Usage:
+    >>> from pydantic import BaseModel
+    >>> class Invoice(BaseModel):
+    ...     total: NumberAnswer[int]
+    >>> answer = read_annotation("Invoice.total", Invoice.model_fields["total"])
+    >>> answer.origin.__name__, answer.type_argument.__name__, answer.settings.__name__
+    ('NumberAnswer', 'int', 'NumberSettings')
     """
 
     origin, type_argument = _split_annotation(field_path, info.annotation)
@@ -136,7 +144,12 @@ class _TypeArgumentRule:
         return is_accepted
 
     def describe_expected(self) -> str:
-        """Name the accepted type arguments for error messages, such as `int, float or date`."""
+        """Name the accepted type arguments for error messages, such as `int, float or date`.
+
+        Usage:
+        >>> _ACCEPTED_TYPE_ARGUMENTS[ListAnswer].describe_expected()
+        'str, int, float, date or a Pydantic model of plain fields'
+        """
 
         names = [accepted.__name__ for accepted in self.types]
         if self.str_literal:
@@ -220,6 +233,11 @@ def _split_annotation(field_path: str, annotation: Any) -> tuple[AnswerType, Any
             `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
         annotation: Any
             The field's annotation, such as `NumberAnswer[float, UsdAmount]`.
+
+    Usage:
+    >>> origin, type_argument = _split_annotation("Invoice.total", NumberAnswer[float])
+    >>> origin.__name__, type_argument.__name__
+    ('NumberAnswer', 'float')
     """
 
     metadata = getattr(annotation, "__pydantic_generic_metadata__", None)

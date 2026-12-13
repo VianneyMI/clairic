@@ -109,7 +109,15 @@ def _check_list_settings(field_path: str, answer: AnswerAnnotation) -> None:
 
 
 def _resolve_items_type(item_type: Any) -> ClairicType:
-    """Return the Clairic type of a list's items: `object` for a plain Pydantic model."""
+    """Return the Clairic type of a list's items: `object` for a plain Pydantic model.
+
+    Usage:
+    >>> from pydantic import BaseModel
+    >>> class Line(BaseModel):
+    ...     item: str
+    >>> _resolve_items_type(int), _resolve_items_type(Line)
+    ('number', 'object')
+    """
 
     if is_plain_model(item_type):
         items: ClairicType = "object"

@@ -23,6 +23,13 @@ def resolve_clairic_name(field_path: str, attribute: str, info: FieldInfo) -> st
             The field's attribute name in its model.
         info: FieldInfo
             Pydantic's description of the field: its annotation, alias, description and metadata.
+
+    Usage:
+    >>> from pydantic import Field
+    >>> resolve_clairic_name("Invoice.total", "total", Field(alias="amount_due"))
+    'amount_due'
+    >>> resolve_clairic_name("Invoice.total", "total", Field())
+    'total'
     """
 
     if info.validation_alias is not None and info.validation_alias != info.alias:

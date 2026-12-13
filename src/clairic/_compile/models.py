@@ -60,6 +60,20 @@ def compile_fields(model: type[BaseModel]) -> dict[str, FieldDefinition]:
     Raises:
         ModelDefinitionError:
             When a field of `model` cannot be sent to Clairic. The message names the field.
+
+    Usage:
+    >>> from pydantic import Field, create_model
+    >>> from clairic.answers import ListAnswer, NumberAnswer
+    >>> Invoice = create_model(
+    ...     "Invoice",
+    ...     total=(NumberAnswer[int], Field(description="Amount due")),
+    ...     tags=ListAnswer[str],
+    ... )
+    >>> fields = compile_fields(Invoice)
+    >>> fields["total"]
+    {'type': 'number', 'integer': True, 'instructions': 'Amount due'}
+    >>> fields["tags"]
+    {'type': 'list', 'items': 'text'}
     """
 
     if not model.model_fields:
@@ -101,6 +115,13 @@ def _compile_field(
             The field's attribute name in `model`.
         info: FieldInfo
             Pydantic's description of the field: its annotation, alias, description and metadata.
+
+    Usage:
+    >>> from pydantic import Field, create_model
+    >>> from clairic.answers import NumberAnswer
+    >>> Invoice = create_model("Invoice", total=(NumberAnswer[float], Field(alias="amount_due")))
+    >>> _compile_field(Invoice, "total", Invoice.model_fields["total"])
+    ('amount_due', {'type': 'number'})
     """
 
     field_path = f"{model.__name__}.{attribute}"
@@ -123,7 +144,12 @@ def _compile_field(
 
 
 def _build_answer_class_keys(origin: AnswerType) -> AnswerClassKeys:
-    """Return `source_only: true` for source-only answer classes, and no key for the others."""
+    """Return `source_only: true` for source-only answer classes, and no key for the others.
+
+    Usage:
+    >>> _build_answer_class_keys(SourceOnlyAnswer)
+    {'source_only': True}
+    """
 
     keys = AnswerClassKeys()
     if origin in _SOURCE_ONLY_ANSWERS:

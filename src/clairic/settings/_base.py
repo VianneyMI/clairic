@@ -286,7 +286,14 @@ def _build_adapter(expected: Any) -> TypeAdapter[Any]:
 
 
 def _split_union(expected: Any) -> tuple[Any, ...]:
-    """Return the members of a union, or the type itself."""
+    """Return the members of a union, or the type itself.
+
+    Usage:
+    >>> _split_union(int | None)
+    (<class 'int'>, <class 'NoneType'>)
+    >>> _split_union(int)
+    (<class 'int'>,)
+    """
 
     if get_origin(expected) in (Union, UnionType):
         members = get_args(expected)
@@ -295,7 +302,12 @@ def _split_union(expected: Any) -> tuple[Any, ...]:
 
 
 def _list_choices(expected: Any) -> tuple[str, ...]:
-    """Return the strings a Literal member of `expected` allows."""
+    """Return the strings a Literal member of `expected` allows.
+
+    Usage:
+    >>> _list_choices(Literal["linear", "log"] | None)
+    ('linear', 'log')
+    """
 
     choices: list[str] = []
     for member in _split_union(expected):
@@ -306,7 +318,14 @@ def _list_choices(expected: Any) -> tuple[str, ...]:
 
 
 def _describe(expected: Any) -> str:
-    """Name a declared type for error messages: `int | None`, `date`."""
+    """Name a declared type for error messages: `int | None`, `date`.
+
+    Usage:
+    >>> _describe(int | None)
+    'int | None'
+    >>> _describe(dt.date)
+    'date'
+    """
 
     if isinstance(expected, type):
         return expected.__name__

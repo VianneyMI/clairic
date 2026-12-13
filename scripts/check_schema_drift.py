@@ -66,6 +66,10 @@ def diff(old: Any, new: Any, path: tuple[str, ...] = ()) -> list[Change]:
             The published JSON value.
         path: tuple[str, ...]
             The keys leading to both values, from the document's root.
+
+    Usage:
+    >>> diff({"enum": ["a"]}, {"enum": ["a", "b"]})
+    [Change(kind='values_added', path=('enum',), old=None, new=['b'])]
     """
 
     if isinstance(old, dict) and isinstance(new, dict):
@@ -149,6 +153,11 @@ def _make_readable(path: tuple[str, ...]) -> _Path:
     `properties.answers.additionalProperties.properties.span.type` becomes `answers.*.span.type`:
     `properties` introduces a property name, `additionalProperties` is any key (`*`), `items` is
     a list item (`[]`) and a number is a position in a list.
+
+    Usage:
+    >>> path = ("properties", "answers", "additionalProperties", "properties", "span", "type")
+    >>> _make_readable(path).text
+    'answers.*.span.type'
     """
 
     out = _Path()
@@ -177,7 +186,14 @@ def _make_readable(path: tuple[str, ...]) -> _Path:
 
 
 def _format_value(value: Any, limit: int = 100) -> str:
-    """Return a JSON value as inline Markdown code, cut to `limit` characters."""
+    """Return a JSON value as inline Markdown code, cut to `limit` characters.
+
+    Usage:
+    >>> _format_value({"type": "text"})
+    '`{"type": "text"}`'
+    >>> _format_value("abcdefghij", limit=5)
+    '`"abc…`'
+    """
 
     text = json.dumps(value, ensure_ascii=False)
     if len(text) > limit:
@@ -229,7 +245,17 @@ class _Sections:
 
 
 def summarize(name: str, changes: list[Change]) -> str:
-    """Render the changes of one schema file as a Markdown section, most disruptive first."""
+    """Render the changes of one schema file as a Markdown section, most disruptive first.
+
+    Usage:
+    >>> change = Change("values_added", ("properties", "fields", "enum"), new=["x"])
+    >>> print(summarize("schema-input.json", [change]), end="")
+    ### `schema-input.json`: 1 change
+    <BLANKLINE>
+    **Added**
+    <BLANKLINE>
+    - `fields.enum`: new values `"x"`
+    """
 
     sections = _Sections()
     for change in changes:

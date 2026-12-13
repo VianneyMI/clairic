@@ -119,7 +119,13 @@ def _build_integer_key(type_argument: Any) -> TypeArgumentKeys:
 
 
 def _build_enum_key(type_argument: Any) -> TypeArgumentKeys:
-    """Return the allowed values of an enum, read from its `Literal` of strings."""
+    """Return the allowed values of an enum, read from its `Literal` of strings.
+
+    Usage:
+    >>> from typing import Literal
+    >>> _build_enum_key(Literal["card", "cash"])
+    {'enum': ['card', 'cash']}
+    """
 
     values: list[str | float] = list(get_args(type_argument))
     return {"enum": values}
@@ -149,6 +155,10 @@ def _build_items_keys(field_path: str, item_type: Any) -> TypeArgumentKeys:
             `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
         item_type: Any
             The type of the list's items: a Python type such as `str`, or a plain Pydantic model.
+
+    Usage:
+    >>> _build_items_keys("Invoice.quantities", int)
+    {'integer': True, 'items': 'number'}
     """
 
     if is_plain_model(item_type):

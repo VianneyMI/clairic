@@ -128,7 +128,14 @@ def parse_response(response: httpx2.Response, model: type[M]) -> Result[M]:
 
 
 def _describe_invalid_answers(answers: dict[str, RawAnswer]) -> str:
-    """Name the fields whose raw answer Clairic marks invalid or incomplete."""
+    """Name the fields whose raw answer Clairic marks invalid or incomplete.
+
+    Usage:
+    >>> invalid_total: RawAnswer = {"type": "number", "value": None, "valid": False}
+    >>> owner: RawAnswer = {"type": "text", "value": "Alice"}
+    >>> _describe_invalid_answers({"total": invalid_total, "owner": owner})
+    'Clairic returned 1 invalid answer: total'
+    """
 
     invalid: list[str] = []
     for name, answer in answers.items():
@@ -178,6 +185,13 @@ def _build_api_error(
             The parsed response, whose first error gives the message and code.
         request_id: str | None
             The Workers AI request id, kept on the error.
+
+    Usage:
+    >>> failure = _CloudflareError(code=10000, message="Authentication error")
+    >>> cloudflare_response = _CloudflareResponse[_ClairicResult | _EmptyResult](errors=[failure])
+    >>> error = _build_api_error(401, cloudflare_response, None)
+    >>> type(error).__name__, error.code
+    ('AuthenticationError', 10000)
     """
 
     first = cloudflare_response.errors[0] if cloudflare_response.errors else _CloudflareError()

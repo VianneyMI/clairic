@@ -54,6 +54,20 @@ def compile_properties(field_path: str, model: type[BaseModel]) -> dict[str, Pro
             `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
         model: type[BaseModel]
             The plain Pydantic model that describes the object.
+
+    Usage:
+    >>> from typing import Literal
+    >>> from pydantic import Field, create_model
+    >>> Party = create_model(
+    ...     "Party",
+    ...     name=(str, Field(description="Legal name")),
+    ...     role=Literal["buyer", "seller"],
+    ... )
+    >>> properties = compile_properties("Invoice.party", Party)
+    >>> properties["name"]
+    {'type': 'text', 'instructions': 'Legal name'}
+    >>> properties["role"]
+    {'type': 'enum', 'enum': ['buyer', 'seller']}
     """
 
     if not model.model_fields:
@@ -81,6 +95,10 @@ def _compile_property(field_path: str, annotation: Any) -> PropertyDefinition:
             `Invoice.total`, or `Invoice.party (Party.name)` for a property of an object.
         annotation: Any
             The property's annotation, such as `str` or `int | None`.
+
+    Usage:
+    >>> _compile_property("Invoice.party (Party.count)", int | None)
+    {'type': 'number', 'integer': True}
     """
 
     if get_origin(annotation) in (Union, UnionType):

@@ -71,6 +71,10 @@ def build_endpoint(base_url: str, account_id: str) -> str:
             The Cloudflare API root, such as `https://api.cloudflare.com/client/v4`.
         account_id: str
             The Cloudflare account id.
+
+    Usage:
+    >>> build_endpoint("https://api.cloudflare.com/client/v4/", "abc123")
+    'https://api.cloudflare.com/client/v4/accounts/abc123/ai/run/@cf/cloudflare/clairic'
     """
 
     api_root = base_url.rstrip("/")
@@ -84,6 +88,10 @@ def build_headers(api_token: str) -> dict[str, str]:
     Args:
         api_token: str
             The Cloudflare API token, sent as a bearer token.
+
+    Usage:
+    >>> build_headers("my-token")
+    {'Authorization': 'Bearer my-token', 'User-Agent': 'clairic-python/...'}
     """
 
     return {
@@ -104,6 +112,16 @@ def build_body(
             The extraction model, compiled into the Clairic `fields`.
         reference_date: dt.date | None
             The date relative dates are resolved against, or `None` for Clairic's default.
+
+    Usage:
+    >>> from pydantic import create_model
+    >>> from clairic.answers import NumberAnswer
+    >>> Invoice = create_model("Invoice", total=NumberAnswer[float])
+    >>> body = build_body("Total due: $120.", Invoice, dt.date(2026, 12, 1))
+    >>> body["fields"]
+    {'total': {'type': 'number'}}
+    >>> body["reference_date"]
+    '2026-12-01'
     """
 
     fields = compile_fields(model)
