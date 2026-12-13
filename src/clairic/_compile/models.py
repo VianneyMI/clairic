@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import copy
-import functools
 from collections.abc import Mapping
 from typing import Any, TypeVar
 
@@ -21,14 +19,20 @@ M = TypeVar("M", bound=BaseModel)
 
 
 def compile_fields(model: type[BaseModel]) -> dict[str, dict[str, Any]]:
-    """Return the Clairic `fields` object for an extraction model.
+    """Return the Clairic `fields` object for an extraction model, one definition per field.
 
     Raises:
         ModelDefinitionError:
             When a field of `model` cannot be sent to Clairic. The message names the field.
     """
 
-    return {name: copy.deepcopy(field) for name, field in _compile(model)}
+    if not model.model_fields:
+        raise ModelDefinitionError(f"{model.__name__} has no fields; Clairic needs at least one")
+    fields: dict[str, dict[str, Any]] = {}
+    for attribute, info in model.model_fields.items():
+        name, field = _compile_field(model, attribute, info)
+        fields[name] = field
+    return fields
 
 
 def build_data(model: type[M], answers: Mapping[str, RawAnswer]) -> M:
@@ -42,17 +46,6 @@ def build_data(model: type[M], answers: Mapping[str, RawAnswer]) -> M:
     """
 
     return model.model_validate(answers)
-
-
-@functools.cache
-def _compile(model: type[BaseModel]) -> tuple[tuple[str, dict[str, Any]], ...]:
-    """Compile every field of `model` once; `compile_fields` hands out copies."""
-
-    if not model.model_fields:
-        raise ModelDefinitionError(f"{model.__name__} has no fields; Clairic needs at least one")
-    return tuple(
-        _compile_field(model, attribute, info) for attribute, info in model.model_fields.items()
-    )
 
 
 def _compile_field(

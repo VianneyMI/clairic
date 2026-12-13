@@ -292,7 +292,7 @@ def test_knowledge_lets_text_answers_come_from_prior_knowledge() -> None:
 
 
 def test_nested_payload_values_are_copied() -> None:
-    """Should not let a caller mutate a cached list option."""
+    """Should not let a caller mutate a list shared with the settings class."""
 
     class OpenOrClosed(TextSettings):
         enum = ("open", "closed")
@@ -306,7 +306,7 @@ def test_nested_payload_values_are_copied() -> None:
 
 
 def test_payload_is_a_fresh_copy_on_every_call() -> None:
-    """Should not let a caller mutate the cached compilation."""
+    """Should build a new payload on every call, unaffected by changes to an earlier one."""
 
     compile_fields(Invoice)["total"]["decimals"] = 6
 
