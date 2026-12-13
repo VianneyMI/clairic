@@ -2,7 +2,7 @@
 
 Prints a summary of what changed, property by property, then the full line diff. Exits with
 status 1 when a schema changed. Clairic is in preview and Cloudflare does not announce schema
-changes, so a change here means the answer models or specs may need an update.
+changes, so a change here means the answer models or settings may need an update.
 
 Options:
     --update         Overwrite the vendored copies with the published schemas and exit 0.
@@ -33,7 +33,18 @@ Kind = Literal["added", "removed", "changed", "values_added", "values_removed"]
 
 @dataclass(frozen=True)
 class Change:
-    """One difference between two JSON documents, located by its key path."""
+    """One difference between two JSON documents, located by its key path.
+
+    Attributes:
+        kind: Kind
+            What changed: a key added, removed or changed, or list values added or removed.
+        path: tuple[str, ...]
+            Keys leading to the change, from the document's root.
+        old: Any
+            Value before the change, for removals and changes.
+        new: Any
+            Value after the change, for additions and changes.
+    """
 
     kind: Kind
     path: tuple[str, ...]
@@ -47,7 +58,20 @@ def diff(old: Any, new: Any, path: tuple[str, ...] = ()) -> list[Change]:
     Objects are compared key by key. Lists of plain values (enums, `required`, `type` unions)
     are compared as sets, so a new enum member shows up as one added value. Lists of objects
     of the same length are compared item by item.
+
+    Args:
+        old: Any
+            Vendored JSON value.
+        new: Any
+            Published JSON value.
+        path: tuple[str, ...]
+            Keys leading to both values, from the document's root.
+
+    Usage:
+    >>> diff({"enum": ["a"]}, {"enum": ["a", "b"]})
+    [Change(kind='values_added', path=('enum',), old=None, new=['b'])]
     """
+
     if isinstance(old, dict) and isinstance(new, dict):
         old_obj, new_obj = cast("dict[str, Any]", old), cast("dict[str, Any]", new)
         changes: list[Change] = []
@@ -73,40 +97,69 @@ def diff(old: Any, new: Any, path: tuple[str, ...] = ()) -> list[Change]:
                 changes.append(Change("changed", path, old=old_list, new=new_list))
             return changes
         if len(old_list) == len(new_list):
-            return [
-                change
-                for i, (o, n) in enumerate(zip(old_list, new_list, strict=True))
-                for change in diff(o, n, (*path, str(i)))
-            ]
-        return [Change("changed", path, old=old_list, new=new_list)]
-    if _same(cast("object", old), cast("object", new)):
+            changes = []
+            pairs = zip(old_list, new_list, strict=True)
+            for position, (old_item, new_item) in enumerate(pairs):
+                item_path = (*path, str(position))
+                changes.extend(diff(old_item, new_item, item_path))
+            return changes
+        change = Change("changed", path, old=old_list, new=new_list)
+        return [change]
+    if _is_same(cast("object", old), cast("object", new)):
         return []
-    return [Change("changed", path, old=old, new=new)]
+    change = Change("changed", path, old=old, new=new)
+    return [change]
 
 
-def _same(old: object, new: object) -> bool:
-    # `True == 1` in Python, but a schema that swaps one for the other has changed.
-    return type(old) is type(new) and old == new
+def _is_same(old: object, new: object) -> bool:
+    """Return whether two JSON scalars are equal and of the same type.
+
+    `True == 1` in Python, but a schema that swaps one for the other has changed.
+    """
+
+    is_same_type = type(old) is type(new)
+    is_same = is_same_type and old == new
+    return is_same
 
 
 def _is_scalar(value: Any) -> bool:
-    return value is None or isinstance(value, (str, int, float, bool))
+    """Return whether a JSON value is a scalar: null, a string, a number or a boolean."""
+
+    is_scalar = value is None or isinstance(value, (str, int, float, bool))
+    return is_scalar
 
 
 @dataclass
 class _Path:
+    """JSON Schema key path, rewritten as the property path a reader expects.
+
+    Attributes:
+        text: str
+            Readable path, such as `answers.*.span.type`.
+        names_property: bool
+            Whether the last segment is a property name, not a schema keyword.
+        keyword: str
+            Last segment, when it is a schema keyword.
+    """
+
     text: str = ""
-    names_property: bool = False  # the last segment is a property name, not a schema keyword
-    keyword: str = ""  # the last segment when it is a schema keyword
+    names_property: bool = False
+    keyword: str = ""
 
 
-def _readable(path: tuple[str, ...]) -> _Path:
+def _make_readable(path: tuple[str, ...]) -> _Path:
     """Turn a JSON Schema key path into the property path a reader expects.
 
     `properties.answers.additionalProperties.properties.span.type` becomes `answers.*.span.type`:
     `properties` introduces a property name, `additionalProperties` is any key (`*`), `items` is
     a list item (`[]`) and a number is a position in a list.
+
+    Usage:
+    >>> path = ("properties", "answers", "additionalProperties", "properties", "span", "type")
+    >>> _make_readable(path).text
+    'answers.*.span.type'
     """
+
     out = _Path()
     i = 0
     while i < len(path):
@@ -132,25 +185,59 @@ def _readable(path: tuple[str, ...]) -> _Path:
     return out
 
 
-def _value(value: Any, limit: int = 100) -> str:
+def _format_value(value: Any, limit: int = 100) -> str:
+    """Return a JSON value as inline Markdown code, cut to `limit` characters.
+
+    Usage:
+    >>> _format_value({"type": "text"})
+    '`{"type": "text"}`'
+    >>> _format_value("abcdefghij", limit=5)
+    '`"abc…`'
+    """
+
     text = json.dumps(value, ensure_ascii=False)
-    return f"`{text if len(text) <= limit else text[: limit - 1] + '…'}`"
+    if len(text) > limit:
+        text = text[: limit - 1] + "…"
+    code = f"`{text}`"
+    return code
 
 
-def _values(values: list[Any]) -> str:
-    return ", ".join(_value(v) for v in values)
+def _format_values(values: list[Any]) -> str:
+    """Return JSON values as a comma-separated list of inline Markdown code."""
+
+    codes: list[str] = []
+    for value in values:
+        codes.append(_format_value(value))
+    joined = ", ".join(codes)
+    return joined
 
 
 def _describe_new_property(schema: Any) -> str:
+    """Return the description of a new property's schema, or the schema itself."""
+
     if isinstance(schema, dict):
         description = cast("dict[str, Any]", schema).get("description")
         if isinstance(description, str):
             return description
-    return _value(schema)
+    code = _format_value(schema)
+    return code
 
 
 @dataclass
 class _Sections:
+    """Lines of a report section, grouped from the most to the least disruptive.
+
+    Attributes:
+        removed: list[str]
+            Properties and values removed.
+        changed: list[str]
+            Values changed.
+        added: list[str]
+            Properties and values added.
+        descriptions: list[str]
+            Descriptions added, removed or changed.
+    """
+
     removed: list[str] = field(default_factory=list[str])
     changed: list[str] = field(default_factory=list[str])
     added: list[str] = field(default_factory=list[str])
@@ -158,17 +245,28 @@ class _Sections:
 
 
 def summarize(name: str, changes: list[Change]) -> str:
-    """Render the changes of one schema file as a Markdown section, most disruptive first."""
+    """Render the changes of one schema file as a Markdown section, most disruptive first.
+
+    Usage:
+    >>> change = Change("values_added", ("properties", "fields", "enum"), new=["x"])
+    >>> print(summarize("schema-input.json", [change]), end="")
+    ### `schema-input.json`: 1 change
+    <BLANKLINE>
+    **Added**
+    <BLANKLINE>
+    - `fields.enum`: new values `"x"`
+    """
+
     sections = _Sections()
     for change in changes:
-        where = _readable(change.path)
+        where = _make_readable(change.path)
         path = f"`{where.text}`"
         if where.keyword == "additionalProperties" and _is_scalar(change.new or change.old):
-            owner = f"`{_readable(change.path[:-1]).text}`"
+            owner = f"`{_make_readable(change.path[:-1]).text}`"
             rule = {True: "extra keys allowed", False: "extra keys rejected"}.get(change.new)
             sections.changed.append(f"- {owner}: {rule or 'extra-keys rule removed'}")
         elif where.keyword == "description":
-            owner = f"`{_readable(change.path[:-1]).text}`"
+            owner = f"`{_make_readable(change.path[:-1]).text}`"
             if change.kind == "added":
                 sections.descriptions.append(f"- {owner} (new): {change.new}")
             elif change.kind == "removed":
@@ -180,16 +278,18 @@ def summarize(name: str, changes: list[Change]) -> str:
         elif change.kind == "added" and where.names_property:
             sections.added.append(f"- {path}: {_describe_new_property(change.new)}")
         elif change.kind == "added":
-            sections.added.append(f"- {path}: {_value(change.new)}")
+            sections.added.append(f"- {path}: {_format_value(change.new)}")
         elif change.kind == "values_added":
-            sections.added.append(f"- {path}: new values {_values(change.new)}")
+            sections.added.append(f"- {path}: new values {_format_values(change.new)}")
         elif change.kind == "removed":
             what = "property removed" if where.names_property else "was"
-            sections.removed.append(f"- {path}: {what} {_value(change.old)}")
+            sections.removed.append(f"- {path}: {what} {_format_value(change.old)}")
         elif change.kind == "values_removed":
-            sections.removed.append(f"- {path}: values removed {_values(change.old)}")
+            sections.removed.append(f"- {path}: values removed {_format_values(change.old)}")
         else:
-            sections.changed.append(f"- {path}: {_value(change.old)} → {_value(change.new)}")
+            sections.changed.append(
+                f"- {path}: {_format_value(change.old)} → {_format_value(change.new)}"
+            )
 
     lines = [f"### `{name}`: {len(changes)} change{'s' if len(changes) != 1 else ''}"]
     for title, items in (
@@ -200,31 +300,39 @@ def summarize(name: str, changes: list[Change]) -> str:
     ):
         if items:
             lines += ["", f"**{title}**", "", *items]
-    return "\n".join(lines) + "\n"
+    section = "\n".join(lines) + "\n"
+    return section
 
 
-def report(sections: list[str]) -> str:
+def render_report(sections: list[str]) -> str:
     """Render the full Markdown report from the per-file sections."""
+
     if not sections:
         return "## Clairic schema drift\n\nThe published schemas match the vendored copies.\n"
-    return "\n".join(
-        [
-            "## Clairic schema drift",
-            "",
-            f"Cloudflare's published schemas ({BASE_URL}/) differ from the copies in "
-            "`tests/fixtures/schemas/`. Paths read like the request and response: "
-            "`*` is any field name, `[]` a list item.",
-            "",
-            *sections,
-        ]
-    )
+    lines = [
+        "## Clairic schema drift",
+        "",
+        f"Cloudflare's published schemas ({BASE_URL}/) differ from the copies in "
+        "`tests/fixtures/schemas/`. Paths read like the request and response: "
+        "`*` is any field name, `[]` a list item.",
+        "",
+        *sections,
+    ]
+    report = "\n".join(lines)
+    return report
 
 
-def _normalized(text: str) -> str:
-    return json.dumps(json.loads(text), indent=2, sort_keys=True) + "\n"
+def _normalize(text: str) -> str:
+    """Return JSON text indented and with sorted keys, so that diffs show real changes only."""
+
+    value = json.loads(text)
+    normalized = json.dumps(value, indent=2, sort_keys=True) + "\n"
+    return normalized
 
 
 def main(argv: list[str]) -> int:
+    """Compare the published schemas with the vendored copies; return 1 when they differ."""
+
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
     parser.add_argument("--update", action="store_true", help="overwrite the vendored copies")
     parser.add_argument("--report", type=Path, help="also write the summary as Markdown here")
@@ -233,14 +341,15 @@ def main(argv: list[str]) -> int:
     sections: list[str] = []
     line_diffs: list[str] = []
     for name in NAMES:
-        published = _normalized(
-            httpx2.get(f"{BASE_URL}/{name}", timeout=30).raise_for_status().text
-        )
+        response = httpx2.get(f"{BASE_URL}/{name}", timeout=30)
+        response.raise_for_status()
+        published = _normalize(response.text)
         vendored_path = SCHEMAS / name
-        vendored = _normalized(vendored_path.read_text())
+        vendored = _normalize(vendored_path.read_text())
         if published == vendored:
             continue
-        sections.append(summarize(name, diff(json.loads(vendored), json.loads(published))))
+        changes = diff(json.loads(vendored), json.loads(published))
+        sections.append(summarize(name, changes))
         line_diffs += difflib.unified_diff(
             vendored.splitlines(keepends=True),
             published.splitlines(keepends=True),
@@ -250,14 +359,16 @@ def main(argv: list[str]) -> int:
         if args.update:
             vendored_path.write_text(published)
 
-    summary = report(sections)
+    summary = render_report(sections)
     print(summary)
     if line_diffs:
         print("## Full diff\n")
         sys.stdout.writelines(line_diffs)
     if args.report:
         args.report.write_text(summary)
-    return 1 if sections and not args.update else 0
+    drifted = bool(sections) and not args.update
+    exit_code = 1 if drifted else 0
+    return exit_code
 
 
 if __name__ == "__main__":

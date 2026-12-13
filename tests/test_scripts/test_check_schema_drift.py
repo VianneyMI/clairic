@@ -1,6 +1,6 @@
 from typing import Any
 
-from check_schema_drift import Change, diff, report, summarize
+from check_schema_drift import Change, diff, render_report, summarize
 
 
 def _field_schema(field: dict[str, Any]) -> dict[str, Any]:
@@ -105,4 +105,4 @@ def test_summary_of_list_items_and_extra_keys() -> None:
 
 
 def test_report_without_changes() -> None:
-    assert "match the vendored copies" in report([])
+    assert "match the vendored copies" in render_report([])
