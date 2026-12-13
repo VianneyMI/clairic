@@ -348,10 +348,10 @@ emits `ClairicInvalidAnswerWarning` naming the fields. Turn it into an error wit
 
 ## Cost
 
-Cloudflare prices Clairic per input token, at $0.10 per million at the time of writing.
-`result.usage.input_tokens` counts every prompt token, retries included, and `output_tokens` the
-tokens Clairic generates for its generated answers. In December 2026 the invoice extraction with
-its estimate took 1,808 input tokens over 9 decode steps (`usage.passes`).
+Cloudflare bills Clairic by token: see the
+[Clairic model page](https://developers.cloudflare.com/workers-ai/models/clairic/) for the current
+price. `result.usage.input_tokens` counts every prompt token, retries included, and `output_tokens`
+the tokens Clairic generates for its generated answers.
 
 ## Preview status
 
