@@ -8,13 +8,13 @@ live API does.
 
 from __future__ import annotations
 
-from typing import Any
-
 from clairic._compile.annotations import AnswerAnnotation, is_plain_model
 from clairic._compile.type_systems import (
     NUMBER_TYPES,
     PYTHON_TO_CLAIRIC_LIST_ITEM_TYPE,
     ClairicType,
+    TypeArgument,
+    read_python_type,
 )
 from clairic.answers import EstimateAnswer, ListAnswer, SourceOnlyAnswer, SourceOnlyListAnswer
 from clairic.errors import ModelDefinitionError
@@ -68,11 +68,12 @@ def _check_source_only_settings(field_path: str, answer: AnswerAnnotation) -> No
     """
 
     payload = build_settings_payload(answer.settings)
-    is_number = answer.type_argument in NUMBER_TYPES
+    python_type = read_python_type(answer.type_argument)
+    is_number = python_type in NUMBER_TYPES
     if payload and not is_number:
         settings_names = ", ".join(payload)
         raise ModelDefinitionError(
-            f"{field_path}: SourceOnlyAnswer[{answer.type_argument.__name__}] takes no settings; "
+            f"{field_path}: SourceOnlyAnswer[{python_type.__name__}] takes no settings; "
             f"{settings_names} apply to numbers only"
         )
 
@@ -108,7 +109,7 @@ def _check_list_settings(field_path: str, answer: AnswerAnnotation) -> None:
         )
 
 
-def _resolve_items_type(item_type: Any) -> ClairicType:
+def _resolve_items_type(item_type: TypeArgument | None) -> ClairicType:
     """Return the Clairic type of a list's items: `object` for a plain Pydantic model.
 
     Usage:
@@ -122,7 +123,8 @@ def _resolve_items_type(item_type: Any) -> ClairicType:
     if is_plain_model(item_type):
         items: ClairicType = "object"
     else:
-        items = PYTHON_TO_CLAIRIC_LIST_ITEM_TYPE[item_type]
+        python_type = read_python_type(item_type)
+        items = PYTHON_TO_CLAIRIC_LIST_ITEM_TYPE[python_type]
     return items
 
 

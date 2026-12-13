@@ -50,7 +50,7 @@ dev = [
 requires-dist = [
     { name = "httpx2", specifier = ">=2.16" },
     { name = "pydantic", specifier = ">=2.11" },
-    { name = "typing-extensions", specifier = ">=4.12.2" },
+    { name = "typing-extensions", specifier = ">=4.13.0" },
 ]
 
 [package.metadata.requires-dev]

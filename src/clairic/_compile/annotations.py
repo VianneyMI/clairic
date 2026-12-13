@@ -7,13 +7,16 @@ from typing import Any, Literal, cast, get_args, get_origin
 
 from pydantic import BaseModel
 from pydantic.fields import FieldInfo
+from typing_extensions import TypeIs
 
 from clairic._compile.type_systems import (
     NUMBER_TYPES,
     PYTHON_TO_CLAIRIC_LIST_ITEM_TYPE,
     PYTHON_TO_CLAIRIC_SOURCE_ONLY_TYPE,
     AnswerType,
+    ObjectModelType,
     PythonNativeType,
+    TypeArgument,
 )
 from clairic.answers import (
     Answer,
@@ -47,14 +50,14 @@ class AnswerAnnotation:
     Attributes:
         origin: AnswerType
             The unparametrized answer class, such as `NumberAnswer`.
-        type_argument: Any
+        type_argument: TypeArgument | None
             The type argument, such as `float`, or `None` for answers without one.
         settings: type[FieldSettings]
             The settings class, the TypeVar's default when the annotation gives none.
     """
 
     origin: AnswerType
-    type_argument: Any
+    type_argument: TypeArgument | None
     settings: type[FieldSettings]
 
 
@@ -92,7 +95,7 @@ def is_settings(item: Any) -> bool:
     return is_settings_class
 
 
-def is_plain_model(argument: Any) -> bool:
+def is_plain_model(argument: Any) -> TypeIs[ObjectModelType]:
     """Return whether `argument` is a Pydantic model other than an answer, to describe objects."""
 
     if not isinstance(argument, type):
@@ -101,6 +104,22 @@ def is_plain_model(argument: Any) -> bool:
     is_answer = issubclass(argument, Answer)
     is_plain = is_model and not is_answer
     return is_plain
+
+
+def read_object_model(type_argument: TypeArgument | None) -> ObjectModelType:
+    """Return a type argument that is a plain Pydantic model, such as `Party`.
+
+    `read_annotation` checks the type argument of `ObjectAnswer` and of lists of objects first, so
+    anything else here is a bug in the compiler.
+
+    Args:
+        type_argument: TypeArgument | None
+            Type argument of an answer class that takes a plain Pydantic model.
+    """
+
+    if not is_plain_model(type_argument):
+        raise TypeError(f"expected a plain Pydantic model as type argument, got {type_argument!r}")
+    return type_argument
 
 
 def is_str_literal(argument: Any) -> bool:
