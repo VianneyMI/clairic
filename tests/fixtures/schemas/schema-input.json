@@ -1,7 +1,7 @@
 {
   "properties": {
     "documents": {
-      "description": "Optional embedded PDFs (4 MiB each). Rendered pages plus images must total at most 4. Encrypted PDFs are rejected.",
+      "description": "Optional embedded PDFs (max 32; 4 MiB each). Rendered pages plus images must total at most 32. Encrypted PDFs are rejected.",
       "items": {
         "anyOf": [
           {
@@ -30,7 +30,7 @@
           }
         ]
       },
-      "maxItems": 4,
+      "maxItems": 32,
       "type": "array"
     },
     "fields": {
@@ -241,7 +241,7 @@
       "type": "object"
     },
     "images": {
-      "description": "Optional embedded PNG, JPEG or WebP images placed before the state (max 4; 4 MiB each, 8 MiB total decoded across images and documents; request body max 16 MiB). Remote URLs are not accepted.",
+      "description": "Optional embedded PNG, JPEG or WebP images placed before the state (max 32 images and PDF pages combined; 4 MiB each; request body max 16 MiB). Remote URLs are not accepted.",
       "items": {
         "anyOf": [
           {
@@ -277,7 +277,7 @@
           }
         ]
       },
-      "maxItems": 4,
+      "maxItems": 32,
       "type": "array"
     },
     "model": {
