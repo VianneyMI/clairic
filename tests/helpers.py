@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import types
 from collections.abc import Callable
@@ -47,6 +48,18 @@ INVOICE_STATE = (
     "Invoice INV-2291 from Northwind Supply, issued 2026-09-02, net 30. 4 pallets at $250.00 "
     "each, shipping $80.00. Contact: Dana Ruiz, Priya Shah."
 )
+
+
+class Receipt(BaseModel):
+    total: NumberAnswer[float]
+
+
+def receipt_image() -> bytes:
+    """Return the PNG reading 'TOTAL 42.50' sent in the live recording."""
+
+    request = load("receipt")["request"]
+    assert isinstance(request, dict)
+    return base64.b64decode(request["images"][0]["base64"])
 
 
 class UsdAmount(NumberSettings):

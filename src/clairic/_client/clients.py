@@ -4,19 +4,22 @@ from __future__ import annotations
 
 import contextlib
 import datetime as dt
-from collections.abc import Generator
+from collections.abc import Generator, Sequence
 from types import TracebackType
 from typing import Self, TypeVar
 
 import httpx2
+from anyio import to_thread
 from pydantic import BaseModel
 
+from clairic._client.images import ImageInput
 from clairic._client.request import (
     DEFAULT_BASE_URL,
     DEFAULT_TIMEOUT,
     build_body,
     build_endpoint,
     build_headers,
+    build_request,
     resolve_credentials,
 )
 from clairic._client.response import parse_response
@@ -93,9 +96,14 @@ class Clairic(_ClientBase):
         self._http_client = http_client or httpx2.Client(timeout=timeout)
 
     def extract(
-        self, state: str, model: type[M], *, reference_date: dt.date | None = None
+        self,
+        state: str,
+        model: type[M],
+        *,
+        images: Sequence[ImageInput] | None = None,
+        reference_date: dt.date | None = None,
     ) -> Result[M]:
-        """Extract the fields of `model` from `state`.
+        """Extract the fields of `model` from text, images or both.
 
         Each field of `model` declares its Clairic type through its answer type, its
         settings through the answer's last type argument, and its instructions through
@@ -103,10 +111,15 @@ class Clairic(_ClientBase):
 
         Args:
             state: str
-                Text to read. With the field definitions, each prompt must fit in 65,273
-                tokens.
+                Text to read. Pass `""` for images alone. The text, images and field definitions
+                must fit in 65,273 tokens per prompt.
             model: type[M]
                 Extraction model whose fields are answer types.
+            images: Sequence[bytes | Path | str] | None
+                Up to 32 PNG, JPEG or WebP images, read in order before the text. Pass each as
+                bytes, a `pathlib.Path` or a base64 data URL. Remote URLs are not accepted.
+                Each image may be up to 4 MiB before encoding. The whole JSON request must
+                fit in 16 MiB. Image tokens count toward billed input.
             reference_date: date | None
                 Date that anchors dates written without a year and relative computations, such
                 as "net 30". Set it whenever a field depends on today's date.
@@ -117,21 +130,26 @@ class Clairic(_ClientBase):
         Raises:
             ModelDefinitionError:
                 When `model` cannot be sent to Clairic, before any request.
+            ValueError:
+                When both inputs are empty, an image is unsupported or a size limit is exceeded.
+            OSError:
+                When an image file cannot be read.
             AuthenticationError:
                 When Cloudflare rejects the credentials.
             InvalidRequestError:
                 When Cloudflare rejects the content of the request `extract` sends.
             ContextWindowExceededError:
-                When `state` is too long.
+                When the input and field definitions exceed the context window.
             APIError:
                 For any other error response, or answers that do not fit `model`.
             APIConnectionError:
                 When Cloudflare cannot be reached; `APITimeoutError` on timeout.
         """
 
-        payload = build_body(state, model, reference_date)
+        payload = build_body(state, model, reference_date, images)
+        request = build_request(self._http_client, self._url, self._headers, payload)
         with _transport_errors():
-            response = self._http_client.post(self._url, json=payload, headers=self._headers)
+            response = self._http_client.send(request)
         result = parse_response(response, model)
         return result
 
@@ -194,13 +212,22 @@ class AsyncClairic(_ClientBase):
         self._http_client = http_client or httpx2.AsyncClient(timeout=timeout)
 
     async def extract(
-        self, state: str, model: type[M], *, reference_date: dt.date | None = None
+        self,
+        state: str,
+        model: type[M],
+        *,
+        images: Sequence[ImageInput] | None = None,
+        reference_date: dt.date | None = None,
     ) -> Result[M]:
-        """Extract the fields of `model` from `state`. See `Clairic.extract`."""
+        """Extract the fields of `model` from text, images or both. See `Clairic.extract`."""
 
-        payload = build_body(state, model, reference_date)
+        if images:
+            payload = await to_thread.run_sync(build_body, state, model, reference_date, images)
+        else:
+            payload = build_body(state, model, reference_date)
+        request = build_request(self._http_client, self._url, self._headers, payload)
         with _transport_errors():
-            response = await self._http_client.post(self._url, json=payload, headers=self._headers)
+            response = await self._http_client.send(request)
         result = parse_response(response, model)
         return result
 

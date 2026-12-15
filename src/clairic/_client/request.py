@@ -4,8 +4,12 @@ from __future__ import annotations
 
 import datetime as dt
 import os
+from collections.abc import Sequence
 from typing import Literal, NotRequired, TypedDict
 
+import httpx2
+
+from clairic._client.images import EncodedImage, ImageInput, encode_image
 from clairic._compile import FieldDefinition, compile_fields
 from clairic._compile.type_systems import ExtractionModelType
 from clairic._version import __version__
@@ -27,6 +31,8 @@ class ClairicRequest(TypedDict):
             Text to extract from.
         fields: dict[str, FieldDefinition]
             Definition of each field to extract, keyed by Clairic field name.
+        images: NotRequired[list[EncodedImage]]
+            Inline images that Clairic reads before the text.
         reference_date: NotRequired[str]
             ISO date that relative dates are resolved against; Clairic's default when absent.
     """
@@ -34,6 +40,7 @@ class ClairicRequest(TypedDict):
     model: Literal["clairic"]
     state: str
     fields: dict[str, FieldDefinition]
+    images: NotRequired[list[EncodedImage]]
     reference_date: NotRequired[str]
 
 
@@ -98,7 +105,10 @@ def build_headers(api_token: str) -> dict[str, str]:
 
 
 def build_body(
-    state: str, model: ExtractionModelType, reference_date: dt.date | None
+    state: str,
+    model: ExtractionModelType,
+    reference_date: dt.date | None,
+    images: Sequence[ImageInput] | None = None,
 ) -> ClairicRequest:
     """Return the body of a Clairic request; `model` is compiled first, so its errors come first.
 
@@ -109,6 +119,8 @@ def build_body(
             Extraction model, compiled into the `fields` of the request.
         reference_date: dt.date | None
             Date that relative dates are resolved against, or `None` for Clairic's default.
+        images: Sequence[ImageInput] | None
+            PNG, JPEG or WebP images, in reading order.
 
     Usage:
     >>> from pydantic import create_model
@@ -122,11 +134,51 @@ def build_body(
     """
 
     fields = compile_fields(model)
-    if not state:
-        raise ValueError("state must be a non-empty text")
+    if not state and not images:
+        raise ValueError("state must be non-empty unless images are provided")
     body: ClairicRequest = {"model": "clairic", "state": state, "fields": fields}
+    if images:
+        body["images"] = _encode_images(images)
     if reference_date is not None:
         if isinstance(reference_date, dt.datetime):
             reference_date = reference_date.date()
         body["reference_date"] = reference_date.isoformat()
     return body
+
+
+def _encode_images(images: Sequence[ImageInput]) -> list[EncodedImage]:
+    """Bound the batch before reading files and while accumulating base64 data."""
+
+    if isinstance(images, (str, bytes)):
+        raise ValueError("Pass images as a sequence of bytes, Path objects or data URLs")
+    if len(images) > 32:
+        raise ValueError("A request accepts at most 32 images")
+
+    encoded: list[EncodedImage] = []
+    size = 0
+    for image in images:
+        item = encode_image(image)
+        size += len(item["base64"])
+        _check_body_size(size)
+        encoded.append(item)
+    return encoded
+
+
+def build_request(
+    client: httpx2.Client | httpx2.AsyncClient,
+    url: str,
+    headers: dict[str, str],
+    body: ClairicRequest,
+) -> httpx2.Request:
+    """Check the exact JSON bytes the client will send, including text and field definitions."""
+
+    request = client.build_request("POST", url, headers=headers, json=body)
+    _check_body_size(len(request.content))
+    return request
+
+
+def _check_body_size(size: int) -> None:
+    """Reject a request exceeding Clairic's limit on encoded bytes."""
+
+    if size > 16 * 1024 * 1024:
+        raise ValueError("The request body must be at most 16 MiB")

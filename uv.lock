@@ -32,6 +32,7 @@ wheels = [
 name = "clairic"
 source = { editable = "." }
 dependencies = [
+    { name = "anyio" },
     { name = "httpx2" },
     { name = "pydantic" },
     { name = "typing-extensions" },
@@ -39,7 +40,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "anyio" },
     { name = "pyright" },
     { name = "pytest" },
     { name = "python-dotenv" },
@@ -48,6 +48,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "anyio", specifier = ">=4.4" },
     { name = "httpx2", specifier = ">=2.16" },
     { name = "pydantic", specifier = ">=2.11" },
     { name = "typing-extensions", specifier = ">=4.13.0" },
@@ -55,7 +56,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "anyio", specifier = ">=4.4" },
     { name = "pyright", specifier = ">=1.1.400" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "python-dotenv", specifier = ">=1.0" },

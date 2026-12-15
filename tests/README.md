@@ -71,7 +71,8 @@ opens a pull request when they differ (see the project README).
 ## Live tests
 
 `live/` calls the real Clairic API with every field type, estimates, a forecast, the async client
-and an invalid token. The tests are marked `live` and deselected by default. They read
+and an invalid token. Image-only tests read the receipt from its recording and the table from
+`examples/cecrl-sample.png`. The tests are marked `live` and deselected by default. They read
 `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` from the environment, or from a `.env` file found
 by python-dotenv in the current folder or a parent, and are skipped without them.
 

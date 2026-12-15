@@ -1,0 +1,57 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json",
+    "cf-ai-req-id": "b974a56c-b6c0-42fd-ad07-15a18284cd45",
+    "CF-RAY": "a6a5803f0ecb2a43-CDG"
+  },
+  "request": {
+    "model": "clairic",
+    "state": "",
+    "fields": {
+      "total": {
+        "type": "number"
+      }
+    },
+    "images": [
+      {
+        "content_type": "image/png",
+        "base64": "iVBORw0KGgoAAAANSUhEUgAAAeAAAADAAQAAAAD0dI26AAACUklEQVR42u2ZvW7bMBCAP8pCoiGANXaLxo55gkYB+kAdOzV01y59oxKdOuYRmE4dWaADGyi6DrJkWRYVOVOHu0GmKX26X94ZsBFeLxkKK6ywwgorrLDCCiussMIKK6ywwgr/X7AYewYtgzgwEtiKB6RFxN2LiEizlXgpIhHTLXqZan7gz8n7G/jxtF//elow2/HcLVoG+yM46T7xsgBbmHPa9rtufHsCC+B6W3sJSL+L7RczcMs9fvBgL364pFN1G7dtY6wL182lQDl+58b3mfQ+7fMFN32U/CGI5GWAcN2SlemAxYIinkaroQCoaPMipDWX5PvV2/F2saY8wxDnQBhlYF1tV6dHpYWLgwn5mlPl34++mADgH23T1dk8PM5m/1QzOOy/LptdY9rJViz7C3FlM3CfG+bO15mdJFT7NEB7NuxrwFeMj8QL8O7YdwfwTs7W7Cxga+BucidPtbZDU9h9BMHCh61ZqTk7KsvWANtpl3nZbMkOOarXmd0+G+QOoM2BmK05GI6Tbvy3+G3D1Qq4SuW6PGdWNRwVhauAn9O+MIX9tAQ5hKqCPDbpgJVhPoZWAMHZL8tmd6+O1xL80SyYGSUTuIjESbPbSNx+6krLWppYpjU/8TB0wjAe2+VjzTeTtSGtORdbl/ukFbAz5ciV+jtIVSXhjF0y11RkZsln0xewP+1YQI4d13dyPtfjlMX9NCmoF+YzNZvk+brihsos5PmGq6HtTNvnBsebi/lfQ51wK6vF6N9sCiussMIKK6ywwgorrLDCCiussMIKv0b+AXQUDb1VTiHsAAAAAElFTkSuQmCC"
+      }
+    ]
+  },
+  "response": {
+    "result": {
+      "model": "clairic-27b",
+      "answers": {
+        "total": {
+          "type": "number",
+          "value": 42.5,
+          "valid": true,
+          "complete": true,
+          "decoder": "parallel-ar-json-scalar-v1",
+          "tokens": 5,
+          "raw": "42.5",
+          "span": null,
+          "p_null": 4.0523308950088475e-7,
+          "p_null_method": "ar_first_token_null_probability",
+          "confidence": 0.999876866984722,
+          "log_probability": -0.00012314059677009936,
+          "confidence_method": "ar_sequence_probability"
+        }
+      },
+      "truncated": false,
+      "usage": {
+        "state_tokens": 0,
+        "image_tokens": 90,
+        "schema_tokens": 103,
+        "input_tokens": 193,
+        "output_tokens": 5,
+        "passes": 5
+      }
+    },
+    "success": true,
+    "errors": [],
+    "messages": []
+  }
+}
