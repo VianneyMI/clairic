@@ -1,8 +1,8 @@
 # clairic
 
 clairic is a typed Python SDK for [Clairic](https://developers.cloudflare.com/workers-ai/models/clairic/),
-Cloudflare's Workers AI extraction model. Clairic reads a text and returns values for the fields you
-name, whether extracted, computed, estimated or forecast. Each value comes with signals for
+Cloudflare's Workers AI extraction model. Clairic reads text and images and returns values for the
+fields you name, whether extracted, computed, estimated or forecast. Each value comes with signals for
 deciding what to automate: a confidence score, a probability of absence, a source span or a
 percentile range. clairic turns your Pydantic model into the request and gives the answers back as
 that model.
@@ -33,7 +33,7 @@ Cloudflare dashboard with access to Workers AI.
 
 ## Usage
 
-> The examples below extract the same invoice. Outputs come from a call to Clairic.
+> The invoice examples build on each other. Outputs come from calls to Clairic.
 
 ### Basic usage
 
@@ -80,9 +80,54 @@ invoice.po_number.value  # None
 invoice.po_number.p_null  # 0.9996, the probability that the PO number is absent
 ```
 
+### Images
+
+Pass `images` to either client to read receipts, scans or screenshots. Clairic reads the images
+in order before the text. Use an empty string for `state` when the image contains everything
+you need.
+
+```python
+from pathlib import Path
+
+from pydantic import BaseModel
+
+from clairic import Clairic, NumberAnswer
+
+
+class Receipt(BaseModel):
+    total: NumberAnswer[float]
+
+
+with Clairic() as clairic:
+    result = clairic.extract("", Receipt, images=[Path("receipt.png")])
+
+print(result.data.total.value)
+```
+
+You can mix PNG, JPEG and WebP files in the same request. Each entry can be raw `bytes`, a
+`pathlib.Path` or a base64 data URL such as `data:image/jpeg;base64,...`. The client sends the
+images inline and rejects remote URLs. It raises `ValueError` before sending more than 32 images,
+an image over 4 MiB before encoding, or a JSON body over 16 MiB including base64, text and fields.
+
+Clairic bills the images on each pass. `result.usage.input_tokens` already includes the image
+tokens reported in `result.usage.image_tokens`.
+
+[examples/images.py](examples/images.py) reads the indicators and ranking table on a
+[sample French report](examples/cecrl-sample.png) with fictional data. Each row is a typed
+object with a rank, university name, score out of 20 and B2 pass rate. The live test checks
+the extracted values against all ten rows.
+
+```sh
+uv run python examples/images.py
+uv run pytest -m live tests/live/test_image_example.py
+```
+
+Each command sends the image to Cloudflare. To try a similar page, pass its path after
+`examples/images.py`.
+
 ### Estimates
 
-An estimate field asks Clairic for a number the text only hints at. Continuing from the previous
+An estimate field asks Clairic for a number the text only hints at. Continuing from the basic
 example:
 
 ```python

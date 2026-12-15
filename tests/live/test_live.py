@@ -4,7 +4,9 @@ import datetime as dt
 from typing import Literal
 
 import pytest
+from helpers import Receipt, receipt_image
 from pydantic import BaseModel, Field
+from recorded import load
 
 from clairic import (
     AsyncClairic,
@@ -94,6 +96,17 @@ def test_every_single_value_and_list_type(clairic: Clairic) -> None:
     assert data.tracking_number.value is None
     assert result.request_id is not None
     assert result.values_as(Claimed).tracking_number is None
+
+
+def test_image_only_receipt(clairic: Clairic) -> None:
+    """Should recover the recorded total from the image alone."""
+
+    response = load("receipt")["response"]
+    assert isinstance(response, dict)
+    result = clairic.extract("", Receipt, images=[receipt_image()])
+
+    assert result.data.total.value == response["result"]["answers"]["total"]["value"]
+    assert 0 < result.usage.image_tokens <= result.usage.input_tokens
 
 
 class LogPrice(EstimateSettings):

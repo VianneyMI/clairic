@@ -29,11 +29,11 @@ class Usage(BaseModel):
         state_tokens: int
             Tokens of the input text.
         image_tokens: int
-            Tokens of the input images.
+            Tokens of the images, included in billed `input_tokens` on every pass.
         schema_tokens: int
             Tokens of the field definitions.
         input_tokens: int
-            All prompt tokens, including those spent on retries.
+            All billed prompt tokens, including images and retries.
         output_tokens: int
             Tokens Clairic generated for text, number and list answers.
         passes: int
